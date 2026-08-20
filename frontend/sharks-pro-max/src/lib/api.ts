@@ -1,5 +1,7 @@
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:7037";
 
+console.log("API_BASE_URL:", API_BASE_URL);
+
 export async function initializePayment(data: {
   name: string;
   fplTeamName: string;
