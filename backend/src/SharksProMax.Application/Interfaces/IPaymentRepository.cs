@@ -1,0 +1,18 @@
+﻿using SharksProMax.Domain.Entities;
+
+namespace SharksProMax.Application.Payments.Interfaces;
+
+public interface IPaymentRepository
+{
+    Task AddAsync(
+        Payment payment,
+        CancellationToken cancellationToken = default);
+
+    Task<Payment?> GetByReferenceAsync(
+        string reference,
+        CancellationToken cancellationToken = default);
+
+    Task UpdateAsync(
+        Payment payment,
+        CancellationToken cancellationToken = default);
+}
