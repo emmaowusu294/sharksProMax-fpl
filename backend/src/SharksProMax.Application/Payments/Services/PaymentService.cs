@@ -125,4 +125,13 @@ public class PaymentService
             })
             .ToList();
     }
+
+    public async Task<Payment?> GetPaymentByReferenceAsync(
+    string reference,
+    CancellationToken cancellationToken = default)
+    {
+        return await _paymentRepository.GetByReferenceAsync(
+            reference,
+            cancellationToken);
+    }
 }

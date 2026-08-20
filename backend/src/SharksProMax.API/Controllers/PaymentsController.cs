@@ -38,4 +38,21 @@ public class PaymentsController : ControllerBase
 
         return Ok(payments);
     }
+
+    [HttpGet("{reference}")]
+    public async Task<IActionResult> GetPayment(
+     string reference,
+     CancellationToken cancellationToken)
+    {
+        var payment = await _paymentService.GetPaymentByReferenceAsync(
+            reference,
+            cancellationToken);
+
+        if (payment is null)
+        {
+            return NotFound();
+        }
+
+        return Ok(payment);
+    }
 }
