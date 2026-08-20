@@ -43,4 +43,22 @@ public class PaymentRepository : IPaymentRepository
 
         await _dbContext.SaveChangesAsync(cancellationToken);
     }
+
+    public async Task<IReadOnlyList<Payment>> GetAsync(
+    int? gameweek = null,
+    CancellationToken cancellationToken = default)
+    {
+        var query = _dbContext.Payments
+            .AsNoTracking();
+
+        if (gameweek.HasValue)
+        {
+            query = query.Where(
+                payment => payment.Gameweek == gameweek.Value);
+        }
+
+        return await query
+            .OrderByDescending(payment => payment.CreatedAt)
+            .ToListAsync(cancellationToken);
+    }
 }

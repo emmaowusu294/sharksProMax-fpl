@@ -1,6 +1,7 @@
-﻿using System.Net.Http.Json;
-using SharksProMax.Application.Fpl;
+﻿using SharksProMax.Application.Fpl;
+using SharksProMax.Application.Fpl.DTOs;
 using SharksProMax.Infrastructure.Fpl.Models;
+using System.Net.Http.Json;
 
 namespace SharksProMax.Infrastructure.Fpl;
 
@@ -30,5 +31,27 @@ public class FplService : IFplService
         }
 
         return nextGameweek.Id;
+    }
+
+    public async Task<IReadOnlyList<GameweekDto>> GetGameweeksAsync(
+    CancellationToken cancellationToken = default)
+    {
+        var response = await _httpClient.GetFromJsonAsync<FplBootstrapResponse>(
+            "api/bootstrap-static/",
+            cancellationToken);
+
+        if (response is null)
+        {
+            throw new InvalidOperationException(
+                "Unable to retrieve FPL Gameweeks.");
+        }
+
+        return response.Events
+        .Select(e => new GameweekDto
+        {
+            Id = e.Id,
+            Name = $"Gameweek {e.Id}"
+        })
+        .ToList();
     }
 }

@@ -101,4 +101,28 @@ public class PaymentService
 
         Console.WriteLine($"New status: {payment.Status}");
     }
+
+
+    public async Task<IReadOnlyList<PaymentSummaryDto>> GetPaymentsAsync(
+    int? gameweek = null,
+    CancellationToken cancellationToken = default)
+    {
+        var payments = await _paymentRepository.GetAsync(
+            gameweek,
+            cancellationToken);
+
+        return payments
+            .Select(payment => new PaymentSummaryDto
+            {
+                Name = payment.Name,
+                FplTeamName = payment.FplTeamName,
+                Gameweek = payment.Gameweek,
+                Amount = payment.Amount,
+                Currency = payment.Currency,
+                Status = payment.Status,
+                PaymentChannel = payment.PaymentChannel,
+                PaidAt = payment.PaidAt
+            })
+            .ToList();
+    }
 }

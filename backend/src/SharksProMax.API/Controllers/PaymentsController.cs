@@ -26,4 +26,16 @@ public class PaymentsController : ControllerBase
 
         return Ok(result);
     }
+
+    [HttpGet]
+    public async Task<ActionResult<IReadOnlyList<PaymentSummaryDto>>> GetPayments(
+    [FromQuery] int? gameweek,
+    CancellationToken cancellationToken)
+    {
+        var payments = await _paymentService.GetPaymentsAsync(
+            gameweek,
+            cancellationToken);
+
+        return Ok(payments);
+    }
 }

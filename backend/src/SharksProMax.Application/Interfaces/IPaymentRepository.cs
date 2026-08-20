@@ -15,4 +15,8 @@ public interface IPaymentRepository
     Task UpdateAsync(
         Payment payment,
         CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<Payment>> GetAsync(
+       int? gameweek = null,
+       CancellationToken cancellationToken = default);
 }
