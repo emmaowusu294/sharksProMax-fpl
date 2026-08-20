@@ -1,0 +1,9 @@
+<Solution>
+  <Project Path="src/SharksProMax.API/SharksProMax.API.csproj" Id="6f939974-6033-4343-aef2-d14dae9fe7bb" />
+  <Project Path="src/SharksProMax.Application/SharksProMax.Application.csproj" Id="7005b313-2544-4458-8567-b50b53efb7f2" />
+  <Project Path="src/SharksProMax.Domain/SharksProMax.Domain.csproj" Id="466e93ba-5248-4fa1-bad9-38b38df9ef1a" />
+  <Project Path="src/SharksProMax.Infrastructure/SharksProMax.Infrastructure.csproj" Id="f429ee18-214b-4823-b53c-a6f09f16b5aa" />
+  <Project Path="tests/SharksProMax.Application.Tests/SharksProMax.Application.Tests.csproj" Id="6ddcebf9-d8ed-4fb6-b246-aaaefe10bed2" />
+  <Project Path="tests/SharksProMax.Domain.Tests/SharksProMax.Domain.Tests.csproj" Id="549762b9-bc63-48d9-bd48-30d650b93c20" />
+  <Project Path="tests/SharksProMax.Integration.Tests/SharksProMax.Integration.Tests.csproj" Id="111ff6f8-6dc3-42fd-86c6-0f07975a0ffa" />
+</Solution>
