@@ -39,13 +39,13 @@ builder.Services.AddMemoryCache();
 
 var app = builder.Build();
 
-using (var scope = app.Services.CreateScope())
-{
-    var db = scope.ServiceProvider
-        .GetRequiredService<AppDbContext>();
+//using (var scope = app.Services.CreateScope())
+//{
+//    var db = scope.ServiceProvider
+//        .GetRequiredService<AppDbContext>();
 
-    await db.Database.MigrateAsync();
-}
+//    await db.Database.MigrateAsync();
+//}
 
 // Configure the HTTP request pipeline.
 
