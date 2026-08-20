@@ -15,3 +15,5 @@
 # VS Code
 .vscode/
 frontend/.env.local
+/frontend/.env
+/frontend/.env.local
