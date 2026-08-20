@@ -1,20 +1,79 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+using Scalar.AspNetCore;
+using SharksProMax.Application.Payments.Interfaces;
+using SharksProMax.Infrastructure.Payments.Paystack;
+using SharksProMax.Infrastructure.Persistence;
+using SharksProMax.Infrastructure;
+using SharksProMax.Application;
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 
 builder.Services.AddControllers();
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
+
 builder.Services.AddOpenApi();
+
+builder.Services.AddDbContext<AppDbContext>(options =>
+    options.UseNpgsql(
+        builder.Configuration.GetConnectionString("DefaultConnection")));
+
+builder.Services.AddApplication();
+builder.Services.AddInfrastructure(builder.Configuration);
+
+//cors
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("Frontend", policy =>
+    {
+        policy
+            .WithOrigins("http://localhost:3000")
+            .AllowAnyHeader()
+            .AllowAnyMethod();
+    });
+});
+
+builder.Services.AddMemoryCache();
+
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
-if (app.Environment.IsDevelopment())
+using (var scope = app.Services.CreateScope())
 {
-    app.MapOpenApi();
+    var db = scope.ServiceProvider
+        .GetRequiredService<AppDbContext>();
+
+    await db.Database.MigrateAsync();
+}
+
+// Configure the HTTP request pipeline.
+
+app.MapOpenApi();
+
+if (app.Environment.IsProduction())
+{
+    app.MapScalarApiReference("", options =>
+    {
+        options.Theme = ScalarTheme.BluePlanet;
+        options.WithTitle("Sharks API Documentation");
+
+        //todo
+        //add servers options
+    });
+}
+else
+{
+    app.MapScalarApiReference("", options =>
+    {
+        options.Theme = ScalarTheme.BluePlanet;
+        options.WithTitle("Sharks API Documentation");
+    });
 }
 
 app.UseHttpsRedirection();
+
+app.UseCors("Frontend");
 
 app.UseAuthorization();
 

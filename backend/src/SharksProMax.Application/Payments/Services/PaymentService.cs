@@ -1,0 +1,137 @@
+﻿using SharksProMax.Application.Fpl;
+using SharksProMax.Application.Payments.DTOs;
+using SharksProMax.Application.Payments.Interfaces;
+using SharksProMax.Domain.Entities;
+
+namespace SharksProMax.Application.Payments.Services;
+
+public class PaymentService
+{
+    private readonly IFplService _fplService;
+    private readonly IPaystackService _paystackService;
+    private readonly IPaymentRepository _paymentRepository;
+
+    public PaymentService(
+        IFplService fplService,
+        IPaystackService paystackService,
+        IPaymentRepository paymentRepository)
+    {
+        _fplService = fplService;
+        _paystackService = paystackService;
+        _paymentRepository = paymentRepository;
+    }
+
+    public async Task<PaystackInitializationResult> InitializePaymentAsync(
+        InitializePaymentRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var gameweek = await _fplService.GetNextGameweekAsync(
+            cancellationToken);
+
+        var reference = $"SP-{Guid.NewGuid():N}";
+
+        const int amount = 500;
+        const string currency = "GHS";
+
+        var result = await _paystackService.InitializeTransactionAsync(
+            request.Email,
+            amount,
+            reference,
+            cancellationToken);
+
+        var payment = new Payment
+        {
+            Id = Guid.NewGuid(),
+            Gameweek = gameweek,
+            Name = request.Name,
+            FplTeamName = request.FplTeamName,
+            Email = request.Email,
+            CustomerPhone = request.CustomerPhone,
+            Amount = amount,
+            Currency = currency,
+            Status = "pending",
+            Reference = result.Reference,
+            CreatedAt = DateTimeOffset.UtcNow
+        };
+
+        await _paymentRepository.AddAsync(
+            payment,
+            cancellationToken);
+
+        return result;
+    }
+
+
+    public async Task ConfirmPaymentAsync(
+    string reference,
+    CancellationToken cancellationToken = default)
+    {
+        Console.WriteLine($"Webhook reference: {reference}");
+
+        var verification = await _paystackService.VerifyTransactionAsync(
+            reference,
+            cancellationToken);
+
+        Console.WriteLine($"Paystack status: {verification.Status}");
+        Console.WriteLine($"Paystack reference: {verification.Reference}");
+
+        var payment = await _paymentRepository.GetByReferenceAsync(
+            reference,
+            cancellationToken);
+
+        if (payment is null)
+        {
+            Console.WriteLine(
+                $"Payment not found for Paystack reference: {reference}");
+
+            return;
+        }
+
+        Console.WriteLine($"Payment found: {payment.Id}");
+        Console.WriteLine($"Old status: {payment.Status}");
+
+        payment.Status = verification.Status;
+        payment.PaystackId = verification.PaystackId;
+        payment.PaymentChannel = verification.Channel;
+        payment.PaidAt = verification.PaidAt;
+
+        await _paymentRepository.UpdateAsync(
+            payment,
+            cancellationToken);
+
+        Console.WriteLine($"New status: {payment.Status}");
+    }
+
+
+    public async Task<IReadOnlyList<PaymentSummaryDto>> GetPaymentsAsync(
+    int? gameweek = null,
+    CancellationToken cancellationToken = default)
+    {
+        var payments = await _paymentRepository.GetAsync(
+            gameweek,
+            cancellationToken);
+
+        return payments
+            .Select(payment => new PaymentSummaryDto
+            {
+                Name = payment.Name,
+                FplTeamName = payment.FplTeamName,
+                Gameweek = payment.Gameweek,
+                Amount = payment.Amount,
+                Currency = payment.Currency,
+                Status = payment.Status,
+                PaymentChannel = payment.PaymentChannel,
+                PaidAt = payment.PaidAt
+            })
+            .ToList();
+    }
+
+    public async Task<Payment?> GetPaymentByReferenceAsync(
+    string reference,
+    CancellationToken cancellationToken = default)
+    {
+        return await _paymentRepository.GetByReferenceAsync(
+            reference,
+            cancellationToken);
+    }
+}
