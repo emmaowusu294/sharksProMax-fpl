@@ -1,4 +1,4 @@
-const API_BASE_URL = "https://localhost:7037";
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:7037";
 
 export async function initializePayment(data: {
   name: string;
