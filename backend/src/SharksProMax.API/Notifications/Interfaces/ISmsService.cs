@@ -2,6 +2,8 @@
 {
     public interface ISmsService
     {
+
+        //Interface of the sms service
         Task SendAsync(
             string phoneNumber,
             string message,
