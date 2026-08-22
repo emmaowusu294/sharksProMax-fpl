@@ -1,6 +1,9 @@
 ﻿using FluentValidation;
 using FluentValidation.AspNetCore;
 using Microsoft.Extensions.DependencyInjection;
+using SharksProMax.API.Notifications.Interfaces;
+using SharksProMax.Application.Common.Events;
+using SharksProMax.Application.Payments.Events;
 using SharksProMax.Application.Payments.Services;
 using SharksProMax.Application.Payments.Validators;
 
@@ -12,6 +15,12 @@ public static class DependencyInjection
         this IServiceCollection services)
     {
         services.AddScoped<PaymentService>();
+
+        services.AddScoped<
+            IEventHandler<PaymentConfirmedEvent>,
+            PaymentConfirmedEventHandler>();
+
+        services.AddScoped<IEventPublisher, EventPublisher>();
 
         services.AddValidatorsFromAssemblyContaining<
             InitializePaymentRequestValidator>();

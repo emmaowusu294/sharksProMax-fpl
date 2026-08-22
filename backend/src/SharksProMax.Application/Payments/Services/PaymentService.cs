@@ -1,5 +1,7 @@
-﻿using SharksProMax.Application.Fpl;
+﻿using SharksProMax.Application.Common.Events;
+using SharksProMax.Application.Fpl;
 using SharksProMax.Application.Payments.DTOs;
+using SharksProMax.Application.Payments.Events;
 using SharksProMax.Application.Payments.Interfaces;
 using SharksProMax.Domain.Entities;
 
@@ -10,15 +12,18 @@ public class PaymentService
     private readonly IFplService _fplService;
     private readonly IPaystackService _paystackService;
     private readonly IPaymentRepository _paymentRepository;
+    private readonly IEventPublisher _eventPublisher;
 
     public PaymentService(
         IFplService fplService,
         IPaystackService paystackService,
-        IPaymentRepository paymentRepository)
+        IPaymentRepository paymentRepository,
+       IEventPublisher eventPublisher)
     {
         _fplService = fplService;
         _paystackService = paystackService;
         _paymentRepository = paymentRepository;
+        _eventPublisher = eventPublisher;
     }
 
     public async Task<PaystackInitializationResult> InitializePaymentAsync(
@@ -87,6 +92,14 @@ public class PaymentService
             return;
         }
 
+        if (payment.Status == "success")
+        {
+            Console.WriteLine(
+                $"Payment {payment.Reference} has already been confirmed.");
+
+            return;
+        }
+
         Console.WriteLine($"Payment found: {payment.Id}");
         Console.WriteLine($"Old status: {payment.Status}");
 
@@ -100,6 +113,24 @@ public class PaymentService
             cancellationToken);
 
         Console.WriteLine($"New status: {payment.Status}");
+
+        if (verification.Status != "success")
+        {
+            return;
+        }
+
+        var paymentConfirmedEvent = new PaymentConfirmedEvent(
+            payment.Id,
+            payment.Name,
+            payment.FplTeamName,
+            payment.CustomerPhone,
+            payment.Amount,
+            payment.Gameweek,
+            payment.Reference);
+
+        await _eventPublisher.PublishAsync(
+            paymentConfirmedEvent,
+            cancellationToken);
     }
 
 
