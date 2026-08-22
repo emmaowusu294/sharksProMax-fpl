@@ -3,7 +3,7 @@
     public interface ISmsService
     {
 
-        //Interface of the sms service
+        //Interface of the sms service for abstraction
         Task SendAsync(
             string phoneNumber,
             string message,
