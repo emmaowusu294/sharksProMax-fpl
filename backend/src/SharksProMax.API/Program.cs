@@ -31,7 +31,7 @@ builder.Services.AddCors(options =>
             .WithOrigins(
                 "http://localhost:3000",
                 "https://the-sharks-pro-max.vercel.app",
-                "https://sharkspromax.vercel.app/"
+                "https://sharkspromax.vercel.app"
             )
             .AllowAnyHeader()
             .AllowAnyMethod();
