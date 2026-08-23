@@ -1,4 +1,5 @@
 import PageContainer from "@/components/layout/PageContainer";
+import { FaWhatsapp } from "react-icons/fa";
 
 const STEPS = [
   "Enter the gameweek",
@@ -22,7 +23,6 @@ export default function InfoPage() {
           follows along as the table takes shape.
         </p>
       </div>
-
       <section className="flex flex-col gap-4">
         <h2 className="font-display text-xl font-bold text-ink">
           How it works
@@ -38,7 +38,6 @@ export default function InfoPage() {
           ))}
         </ol>
       </section>
-
       <section className="grid gap-4 sm:grid-cols-2">
         <div className="surface-card px-6 py-6">
           <h2 className="font-display text-lg font-bold text-ink">Payment</h2>
@@ -61,15 +60,18 @@ export default function InfoPage() {
 
       <section className="surface-card flex flex-col items-center gap-3 px-6 py-10 text-center">
         <h2 className="font-display text-xl font-bold text-ink">Community</h2>
+
         <p className="max-w-sm text-sm text-ink-muted">
           Join fellow managers to talk tactics and follow the competition.
         </p>
+
         <a
           href="https://chat.whatsapp.com/KBxt1swn6LrKkQ7qt8tI0Y"
           target="_blank"
           rel="noopener noreferrer"
-          className="btn-secondary mt-2"
+          className="btn-secondary mt-2 inline-flex items-center gap-2"
         >
+          <FaWhatsapp className="h-5 w-5" aria-hidden="true" />
           Join on WhatsApp
         </a>
       </section>
