@@ -1,0 +1,50 @@
+// Types that mirror the existing backend API contract exactly.
+// Do not add fields here that the backend does not actually return.
+
+export interface Gameweek {
+  id: number;
+  name: string;
+}
+
+export type PaymentStatus = "success" | "pending" | "failed" | string;
+
+export interface Payment {
+  id: string;
+  gameweek: number;
+  name: string;
+  fplTeamName: string;
+  email: string;
+  customerPhone: string;
+  paymentChannel: string | null;
+  amount: number; // smallest currency unit, e.g. 500 = GHS 5.00
+  currency: string;
+  status: PaymentStatus;
+  reference: string;
+  paystackId: number | null;
+  createdAt: string;
+  paidAt: string | null;
+}
+
+export interface InitializePaymentPayload {
+  name: string;
+  fplTeamName: string;
+  email: string;
+  customerPhone: string;
+}
+
+// Shape returned by POST /api/payments. The backend initializes a Paystack
+// transaction; we only rely on an authorization URL being present.
+export interface InitializePaymentResponse {
+  authorizationUrl?: string;
+  authorization_url?: string;
+  reference?: string;
+  [key: string]: unknown;
+}
+
+// Public-safe projection of a Payment used anywhere participant data is
+// rendered outside of the payer's own confirmation flow.
+export interface PublicParticipant {
+  name: string;
+  fplTeamName: string;
+  status: PaymentStatus;
+}

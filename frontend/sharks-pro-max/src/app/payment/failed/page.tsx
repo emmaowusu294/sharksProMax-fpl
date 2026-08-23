@@ -1,0 +1,54 @@
+"use client";
+
+import { Suspense } from "react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import PageContainer from "@/components/layout/PageContainer";
+
+function PaymentFailedContent() {
+  const searchParams = useSearchParams();
+  const reference = searchParams.get("reference") ?? searchParams.get("trxref");
+
+  return (
+    <div className="surface-card flex flex-col items-center gap-4 px-8 py-14 text-center">
+      <div className="flex h-16 w-16 items-center justify-center rounded-full bg-danger/15 text-danger">
+        <CloseIcon />
+      </div>
+
+      <h1 className="font-display text-2xl font-bold text-ink">Payment unsuccessful</h1>
+
+      <p className="max-w-xs text-sm text-ink-muted">
+        Your payment didn&apos;t go through. No charge was completed. You can try again
+        whenever you&apos;re ready.
+      </p>
+
+      {reference && (
+        <p className="font-mono text-xs text-ink-faint">Reference: {reference}</p>
+      )}
+
+      <Link href="/" className="btn-primary mt-6 w-full">
+        Back to Sharks Pro Max
+      </Link>
+    </div>
+  );
+}
+
+function CloseIcon() {
+  return (
+    <svg width="26" height="26" viewBox="0 0 26 26" fill="none" aria-hidden="true">
+      <path d="M7 7l12 12M19 7 7 19" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export default function PaymentFailedPage() {
+  return (
+    <PageContainer className="flex items-center justify-center py-16">
+      <div className="w-full max-w-sm">
+        <Suspense fallback={<div className="skeleton h-72 rounded-2xl" />}>
+          <PaymentFailedContent />
+        </Suspense>
+      </div>
+    </PageContainer>
+  );
+}

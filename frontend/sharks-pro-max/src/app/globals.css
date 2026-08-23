@@ -1,77 +1,103 @@
-@import "tailwindcss";
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
 
-:root {
-  /* Brand */
-  --primary: #05f0ff;
-  --primary-dark: #963cff;
-  --navy: #1e0021;
+@layer base {
+  html {
+    background-color: #0C0918;
+  }
 
-  /* Backgrounds */
-  --background: #1e0021;
-  --surface: #28002b;
-  --primary-light: #d7eff5;
+  body {
+    @apply bg-bg text-ink font-body antialiased;
+    -webkit-font-smoothing: antialiased;
+  }
 
-  /* Text */
-  --foreground: #ffffff;
-  --text-muted: #d7e0dc;
+  ::selection {
+    background-color: rgba(46, 233, 226, 0.25);
+    color: #fff;
+  }
 
-  /* Borders */
-  --border: #4a234d;
-
-  /* FPL */
-  --fpl-green: #03632f;
-
-  /* External brands */
-  --whatsapp: #25d366;
-  --whatsapp-hover: #20bd5a;
-
-  /* Gradients */
-  --gradient-primary: linear-gradient(135deg, #05f0ff 0%, #963cff 100%);
-
-  --gradient-secondary: linear-gradient(
-    135deg,
-    #05f0ff 0%,
-    #3b8cff 45%,
-    #963cff 100%
-  );
-
-  --navy-hover: #07152a;
+  *:focus-visible {
+    outline: 2px solid #2EE9E2;
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
 }
 
-@theme inline {
-  /* Brand */
-  --color-primary: var(--primary);
-  --color-primary-dark: var(--primary-dark);
-  --color-navy: var(--navy);
+@layer components {
+  .container-content {
+    @apply mx-auto w-full max-w-content px-5 sm:px-6 lg:px-8;
+  }
 
-  /* Backgrounds */
-  --color-background: var(--background);
-  --color-surface: var(--surface);
-  --color-primary-light: var(--primary-light);
+  .eyebrow {
+    @apply font-mono text-[11px] uppercase tracking-[0.18em] text-lavender-soft;
+  }
 
-  /* Text */
-  --color-foreground: var(--foreground);
-  --color-text-muted: var(--text-muted);
+  .surface-card {
+    @apply rounded-2xl border border-line bg-bg-surface shadow-card;
+  }
 
-  /* Borders */
-  --color-border: var(--border);
+  /* Signature scoreboard digit style used for stat numbers */
+  .scoreboard-digit {
+    @apply font-mono tabular-nums tracking-tight;
+    font-variant-numeric: tabular-nums;
+  }
 
-  /* FPL */
-  --color-fpl-green: var(--fpl-green);
+  .scoreboard-underline {
+    @apply relative inline-block;
+  }
+  .scoreboard-underline::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    bottom: -6px;
+    height: 2px;
+    width: 100%;
+    background: linear-gradient(90deg, #2EE9E2, transparent);
+    animation: scoreboard-fill 1s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
 
-  /* External brands */
-  --color-whatsapp: var(--whatsapp);
-  --color-whatsapp-hover: var(--whatsapp-hover);
+  /* Shark-fin shaped divider used sparingly between major sections */
+  .fin-divider {
+    width: 22px;
+    height: 14px;
+    background: #2EE9E2;
+    clip-path: polygon(0% 100%, 35% 0%, 100% 100%);
+    opacity: 0.9;
+  }
 
-  /* Fonts */
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  .skeleton {
+    @apply relative overflow-hidden rounded-xl bg-bg-raised;
+  }
+  .skeleton::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      rgba(255, 255, 255, 0.045),
+      transparent
+    );
+    background-size: 400px 100%;
+    animation: shimmer 1.6s linear infinite;
+  }
 
-  --color-navy-hover: var(--navy-hover);
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-cyan px-6 py-3.5 text-sm font-semibold text-bg transition-transform duration-150 ease-out hover:brightness-110 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100;
+  }
+
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-full border border-line bg-bg-raised px-6 py-3.5 text-sm font-medium text-ink transition-colors duration-150 hover:border-lavender-dim active:scale-[0.98];
+  }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
 }
