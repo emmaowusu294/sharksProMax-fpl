@@ -63,7 +63,7 @@ public class PaymentService
             FplTeamName = request.FplTeamName,
             Email = request.Email,
             CustomerPhone = formattedPhoneNumber,
-            Amount = amount,
+            Amount = entryFee,
             Currency = currency,
             Status = "pending",
             Reference = result.Reference,
