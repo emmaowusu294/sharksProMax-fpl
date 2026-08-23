@@ -2,6 +2,7 @@ interface StatCardProps {
   label: string;
   value: string;
   accent?: "cyan" | "lavender" | "success" | "neutral";
+  className?: string;
 }
 
 const accentClasses: Record<NonNullable<StatCardProps["accent"]>, string> = {
@@ -11,14 +12,22 @@ const accentClasses: Record<NonNullable<StatCardProps["accent"]>, string> = {
   neutral: "text-ink",
 };
 
-export default function StatCard({ label, value, accent = "neutral" }: StatCardProps) {
+export default function StatCard({
+  label,
+  value,
+  accent = "neutral",
+  className = "",
+}: StatCardProps) {
   return (
-    <div className="surface-card flex flex-col gap-1.5 px-5 py-5">
+    <div
+      className={`surface-card min-w-0 flex flex-1 flex-col gap-1.5 px-2.5 py-4 sm:px-5 sm:py-5 ${className}`}
+    >
       <span
-        className={`scoreboard-digit scoreboard-underline text-3xl font-bold sm:text-4xl ${accentClasses[accent]}`}
+        className={`scoreboard-digit scoreboard-underline whitespace-nowrap text-xl font-bold tracking-tight sm:text-4xl ${accentClasses[accent]}`}
       >
         {value}
       </span>
+
       <span className="eyebrow mt-2 text-ink-muted">{label}</span>
     </div>
   );

@@ -60,7 +60,11 @@ export default function ParticipantsPage() {
         </p>
       </div>
 
-      <ParticipantList participants={participants} loading={loading} showSearch />
+      <ParticipantList
+        participants={participants}
+        loading={loading}
+        showSearch
+      />
     </PageContainer>
   );
 }

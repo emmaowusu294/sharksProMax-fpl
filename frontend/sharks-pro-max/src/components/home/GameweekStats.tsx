@@ -26,21 +26,29 @@ export default function GameweekStats({
   }
 
   return (
-    <section className="grid grid-cols-3 gap-3 sm:gap-4" aria-label="Gameweek overview">
+    <section
+      className="flex w-full gap-2.5 sm:gap-4"
+      aria-label="Gameweek overview"
+    >
       <StatCard
         label="Managers"
         value={String(participantCount).padStart(2, "0")}
         accent="cyan"
+        className="flex-[0.9]"
       />
+
       <StatCard
         label="Collected"
         value={formatCurrency(totalCollectedMinorUnits)}
         accent="lavender"
+        className="flex-[1.2]"
       />
+
       <StatCard
         label="Status"
         value={status === "open" ? "Open" : "Closed"}
         accent={status === "open" ? "success" : "neutral"}
+        className="flex-[0.9]"
       />
     </section>
   );
