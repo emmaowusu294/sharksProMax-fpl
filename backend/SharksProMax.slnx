@@ -1,8 +1,15 @@
 <Solution>
-  <Folder Name="/src/">
+  <Folder Name="/src/" />
+  <Folder Name="/src/API/">
     <Project Path="src/SharksProMax.API/SharksProMax.API.csproj" Id="6f939974-6033-4343-aef2-d14dae9fe7bb" />
+  </Folder>
+  <Folder Name="/src/Application/">
     <Project Path="src/SharksProMax.Application/SharksProMax.Application.csproj" Id="7005b313-2544-4458-8567-b50b53efb7f2" />
+  </Folder>
+  <Folder Name="/src/Domain/">
     <Project Path="src/SharksProMax.Domain/SharksProMax.Domain.csproj" Id="466e93ba-5248-4fa1-bad9-38b38df9ef1a" />
+  </Folder>
+  <Folder Name="/src/Infrastructure/">
     <Project Path="src/SharksProMax.Infrastructure/SharksProMax.Infrastructure.csproj" Id="f429ee18-214b-4823-b53c-a6f09f16b5aa" />
   </Folder>
   <Folder Name="/tests/">

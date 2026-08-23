@@ -27,6 +27,9 @@ public static class DependencyInjection
         services.Configure<PaystackOptions>(
             configuration.GetSection("Paystack"));
 
+        services.Configure<HubtelOptions>(
+            configuration.GetSection("Hubtel"));
+
         services.AddHttpClient<IPaystackService, PaystackService>(
             (serviceProvider, client) =>
             {
@@ -37,7 +40,15 @@ public static class DependencyInjection
                 client.BaseAddress = new Uri(options.BaseUrl);
             });
 
-        services.AddScoped<ISmsService, MockSmsService>();
+        //services.AddScoped<ISmsService, MockSmsService>();
+
+        services.AddHttpClient<ISmsService, HubtelSmsService>(client =>
+        {
+            client.BaseAddress = new Uri(
+                "https://smsc.hubtel.com/");
+        });
+
+
         services.AddScoped<IPaymentRepository, PaymentRepository>();
         services.AddSingleton<PaystackSignatureValidator>();
 
