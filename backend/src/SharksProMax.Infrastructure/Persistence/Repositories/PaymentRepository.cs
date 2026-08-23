@@ -61,4 +61,12 @@ public class PaymentRepository : IPaymentRepository
             .OrderByDescending(payment => payment.CreatedAt)
             .ToListAsync(cancellationToken);
     }
+
+    public async Task<IReadOnlyList<Payment>> GetAllAsync(
+    CancellationToken cancellationToken = default)
+    {
+        return await _dbContext.Payments
+            .AsNoTracking()
+            .ToListAsync(cancellationToken);
+    }
 }

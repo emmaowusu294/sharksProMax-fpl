@@ -1,6 +1,7 @@
 ﻿using SharksProMax.Application.Common.Events;
 using SharksProMax.Application.Common.PhoneNumbers;
 using SharksProMax.Application.Fpl;
+using SharksProMax.Application.Fpl.DTOs;
 using SharksProMax.Application.Payments.DTOs;
 using SharksProMax.Application.Payments.Events;
 using SharksProMax.Application.Payments.Interfaces;
@@ -172,5 +173,53 @@ public class PaymentService
         return await _paymentRepository.GetByReferenceAsync(
             reference,
             cancellationToken);
+    }
+
+
+    public async Task<IReadOnlyList<GameweekSummaryDto>>
+        GetGameweekSummariesAsync(
+            CancellationToken cancellationToken = default)
+    {
+        var gameweeksTask = _fplService.GetGameweeksAsync(
+            cancellationToken);
+
+        var currentGameweekTask = _fplService.GetNextGameweekAsync(
+            cancellationToken);
+
+        var paymentsTask = _paymentRepository.GetAllAsync(
+            cancellationToken);
+
+        await Task.WhenAll(
+            gameweeksTask,
+            currentGameweekTask,
+            paymentsTask);
+
+        var gameweeks = await gameweeksTask;
+        var currentGameweek = await currentGameweekTask;
+        var payments = await paymentsTask;
+
+        return gameweeks
+            .Select(gameweek =>
+            {
+                var successfulPayments = payments
+                    .Where(payment =>
+                        payment.Gameweek == gameweek.Id &&
+                        string.Equals(
+                            payment.Status,
+                            "success",
+                            StringComparison.OrdinalIgnoreCase))
+                    .ToList();
+
+                return new GameweekSummaryDto
+                {
+                    Id = gameweek.Id,
+                    Name = gameweek.Name,
+                    EntryCount = successfulPayments.Count,
+                    CollectedMinorUnits = successfulPayments.Sum(
+                        payment => payment.Amount),
+                    IsCurrent = gameweek.Id == currentGameweek
+                };
+            })
+            .ToList();
     }
 }

@@ -19,4 +19,7 @@ public interface IPaymentRepository
     Task<IReadOnlyList<Payment>> GetAsync(
        int? gameweek = null,
        CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<Payment>> GetAllAsync(
+    CancellationToken cancellationToken = default);
 }
