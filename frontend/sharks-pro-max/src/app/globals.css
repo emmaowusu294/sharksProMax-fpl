@@ -4,7 +4,7 @@
 
 @layer base {
   html {
-    background-color: #0C0918;
+    background-color: #0c0918;
   }
 
   body {
@@ -18,7 +18,7 @@
   }
 
   *:focus-visible {
-    outline: 2px solid #2EE9E2;
+    outline: 2px solid #2ee9e2;
     outline-offset: 2px;
     border-radius: 4px;
   }
@@ -53,7 +53,7 @@
     bottom: -6px;
     height: 2px;
     width: 100%;
-    background: linear-gradient(90deg, #2EE9E2, transparent);
+    background: linear-gradient(90deg, #2ee9e2, transparent);
     animation: scoreboard-fill 1s cubic-bezier(0.16, 1, 0.3, 1) both;
   }
 
@@ -61,7 +61,7 @@
   .fin-divider {
     width: 22px;
     height: 14px;
-    background: #2EE9E2;
+    background: #2ee9e2;
     clip-path: polygon(0% 100%, 35% 0%, 100% 100%);
     opacity: 0.9;
   }
