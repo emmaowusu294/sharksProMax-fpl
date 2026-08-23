@@ -4,10 +4,9 @@ using System.Text;
 
 namespace SharksProMax.Infrastructure.Notifications
 {
-    public class HubtelOptions
+    public class BmsOptions
     {
-        public string ClientId { get; set; } = string.Empty;
-        public string ClientSecret { get; set; } = string.Empty;
+        public string ApiKey { get; set; } = string.Empty;
         public string SenderId { get; set; } = string.Empty;
 
     }

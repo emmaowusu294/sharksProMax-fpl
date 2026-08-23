@@ -1,5 +1,5 @@
 ﻿using Microsoft.Extensions.Logging;
-using SharksProMax.API.Notifications.Interfaces;
+using SharksProMax.Application.Notifications.Interfaces;
 //using SharksProMax.Application.Notifications.Interfaces;
 
 namespace SharksProMax.Infrastructure.Notifications;

@@ -1,4 +1,4 @@
-﻿using SharksProMax.API.Notifications.Interfaces;
+﻿using SharksProMax.Application.Notifications.Interfaces;
 using SharksProMax.Application.Common.Events;
 //using SharksProMax.Application.Notifications.Interfaces;
 

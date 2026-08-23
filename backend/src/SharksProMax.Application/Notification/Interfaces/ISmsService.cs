@@ -1,4 +1,4 @@
-﻿namespace SharksProMax.API.Notifications.Interfaces
+﻿namespace SharksProMax.Application.Notifications.Interfaces
 {
     public interface ISmsService
     {
