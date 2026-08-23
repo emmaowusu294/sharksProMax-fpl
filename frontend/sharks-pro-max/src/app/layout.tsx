@@ -1,31 +1,68 @@
-import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Sora, Inter, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
-import { GameweekProvider } from "@/context/GameweekContext";
+import Header from "@/components/layout/Header";
+import BottomNavigation from "@/components/layout/BottomNavigation";
+import Footer from "@/components/layout/Footer";
+import { getCurrentGameweek } from "@/lib/api";
+import type { Gameweek } from "@/lib/types";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const sora = Sora({
   subsets: ["latin"],
+  weight: ["600", "700", "800"],
+  variable: "--font-sora",
+  display: "swap",
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const inter = Inter({
   subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  variable: "--font-inter",
+  display: "swap",
+});
+
+const jbMono = JetBrains_Mono({
+  subsets: ["latin"],
+  weight: ["500", "600", "700"],
+  variable: "--font-jbmono",
+  display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: "Sharks Pro Max",
-  description: "Sharks Pro Max FPL Competition",
+  title: "Sharks Pro Max — FPL Competition",
+  description:
+    "The digital home of the Sharks Pro Max Fantasy Premier League competition. See who's in, follow the gameweek, and enter in seconds.",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export const viewport: Viewport = {
+  themeColor: "#0C0918",
+  width: "device-width",
+  initialScale: 1,
+};
+
+export default async function RootLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  let currentGameweek: Gameweek | null = null;
+  try {
+    currentGameweek = await getCurrentGameweek();
+  } catch (error) {
+    console.error("Failed to load current gameweek:", error);
+    currentGameweek = null;
+  }
+
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${sora.variable} ${inter.variable} ${jbMono.variable}`}
     >
-      <body className="min-h-full flex flex-col">
-        <GameweekProvider>{children}</GameweekProvider>
+      <body>
+        <Header currentGameweek={currentGameweek} />
+        <main className="pb-16 md:pb-0">{children}</main>
+        <Footer />
+        <BottomNavigation />
       </body>
     </html>
   );

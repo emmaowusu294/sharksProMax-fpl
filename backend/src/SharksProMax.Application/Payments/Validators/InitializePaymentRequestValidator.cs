@@ -1,4 +1,5 @@
 ﻿using FluentValidation;
+using SharksProMax.Application.Common.PhoneNumbers;
 using SharksProMax.Application.Payments.DTOs;
 
 namespace SharksProMax.Application.Payments.Validators;
@@ -6,7 +7,8 @@ namespace SharksProMax.Application.Payments.Validators;
 public class InitializePaymentRequestValidator
     : AbstractValidator<InitializePaymentRequest>
 {
-    public InitializePaymentRequestValidator()
+    public InitializePaymentRequestValidator(
+        IPhoneNumberFormatter phoneNumberFormatter)
     {
         RuleFor(x => x.Name)
             .NotEmpty()
@@ -23,6 +25,10 @@ public class InitializePaymentRequestValidator
 
         RuleFor(x => x.CustomerPhone)
             .NotEmpty()
-            .MaximumLength(30);
+            .MaximumLength(30)
+            .Must(phone =>
+                phoneNumberFormatter.IsValid(phone))
+            .WithMessage(
+                "Please enter a valid Ghanaian phone number.");
     }
 }

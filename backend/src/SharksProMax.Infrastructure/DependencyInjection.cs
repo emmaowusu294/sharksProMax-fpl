@@ -1,10 +1,12 @@
 ﻿using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using SharksProMax.API.Notifications.Interfaces;
 using SharksProMax.Application.Fpl;
 using SharksProMax.Application.Payments.Interfaces;
 using SharksProMax.Application.Payments.Services;
 using SharksProMax.Infrastructure.Fpl;
+using SharksProMax.Infrastructure.Notifications;
 using SharksProMax.Infrastructure.Payments.Paystack;
 using SharksProMax.Infrastructure.Persistence.Repositories;
 
@@ -25,6 +27,9 @@ public static class DependencyInjection
         services.Configure<PaystackOptions>(
             configuration.GetSection("Paystack"));
 
+        services.Configure<HubtelOptions>(
+            configuration.GetSection("Hubtel"));
+
         services.AddHttpClient<IPaystackService, PaystackService>(
             (serviceProvider, client) =>
             {
@@ -34,6 +39,14 @@ public static class DependencyInjection
 
                 client.BaseAddress = new Uri(options.BaseUrl);
             });
+
+        services.AddScoped<ISmsService, MockSmsService>();
+
+        //services.AddHttpClient<ISmsService, HubtelSmsService>(client =>
+        //{
+        //    client.BaseAddress = new Uri(
+        //        "https://smsc.hubtel.com/");
+        //});
 
 
         services.AddScoped<IPaymentRepository, PaymentRepository>();

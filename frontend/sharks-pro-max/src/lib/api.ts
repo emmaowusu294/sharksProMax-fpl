@@ -1,109 +1,100 @@
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:7037";
+import type {
+  Gameweek,
+  InitializePaymentPayload,
+  InitializePaymentResponse,
+  Payment,
+} from "./types";
 
-console.log("API_BASE_URL:", API_BASE_URL);
+const API_URL =
+  process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ??
+  "https://localhost:7037";
 
-export async function initializePayment(data: {
-  name: string;
-  fplTeamName: string;
-  email: string;
-  customerPhone: string;
-}) {
-  const response = await fetch(`${API_BASE_URL}/api/payments`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(data),
-  });
+console.log("API_URL:", API_URL);
 
-  const responseText = await response.text();
+class ApiError extends Error {
+  status?: number;
 
-  console.log("Status:", response.status);
-  console.log("Response:", responseText);
+  constructor(message: string, status?: number) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+  }
+}
 
-  if (!response.ok) {
-    throw new Error(`API request failed: ${response.status} ${responseText}`);
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  let response: Response;
+
+  try {
+    response = await fetch(`${API_URL}${path}`, {
+      ...init,
+      headers: {
+        "Content-Type": "application/json",
+        ...init?.headers,
+      },
+      cache: "no-store",
+    });
+  } catch {
+    throw new ApiError("We couldn't reach the Sharks Pro Max server.");
   }
 
-  return JSON.parse(responseText);
-}
-
-export interface Gameweek {
-  id: number;
-  name: string;
-}
-
-export async function getCurrentGameweek(): Promise<Gameweek> {
-  const response = await fetch(`${API_BASE_URL}/api/gameweeks/current`, {
-    cache: "no-store",
-  });
-
   if (!response.ok) {
-    throw new Error("Failed to fetch current gameweek.");
-  }
+    let message = "Something went wrong. Please try again.";
 
-  return response.json();
-}
+    try {
+      const body = await response.json();
 
-export interface Payment {
-  id: string;
-  gameweek: number;
-  name: string;
-  fplTeamName: string;
-  email: string;
-  customerPhone: string;
-  paymentChannel: string | null;
-  amount: number;
-  currency: string;
-  status: string;
-  reference: string;
-  paystackId: number | null;
-  createdAt: string;
-  paidAt: string | null;
-}
+      if (body?.errors) {
+        const errors = Object.values(body.errors)
+          .flat()
+          .filter((error): error is string => typeof error === "string");
 
-export async function getPaymentByReference(
-  reference: string,
-): Promise<Payment> {
-  const response = await fetch(`${API_BASE_URL}/api/payments/${reference}`, {
-    cache: "no-store",
-  });
-
-  if (!response.ok) {
-    if (response.status === 404) {
-      throw new Error("Payment not found.");
+        if (errors.length > 0) {
+          message = errors.join(" ");
+        }
+      } else if (typeof body?.message === "string") {
+        message = body.message;
+      } else if (typeof body?.title === "string") {
+        message = body.title;
+      }
+    } catch {
+      // Response had no JSON body.
     }
 
-    throw new Error("Failed to fetch payment.");
+    throw new ApiError(message, response.status);
   }
 
-  return response.json();
+  if (response.status === 204) {
+    return undefined as T;
+  }
+
+  return (await response.json()) as T;
 }
 
-export async function getPayments(gameweek?: number): Promise<Payment[]> {
-  const url = gameweek
-    ? `${API_BASE_URL}/api/payments?gameweek=${gameweek}`
-    : `${API_BASE_URL}/api/payments`;
+export function getCurrentGameweek(): Promise<Gameweek> {
+  return request<Gameweek>("/api/gameweeks/current");
+}
 
-  const response = await fetch(url, {
-    cache: "no-store",
+export function getGameweeks(): Promise<Gameweek[]> {
+  return request<Gameweek[]>("/api/gameweeks");
+}
+
+export function getPayments(gameweek?: number): Promise<Payment[]> {
+  const query = typeof gameweek === "number" ? `?gameweek=${gameweek}` : "";
+
+  return request<Payment[]>(`/api/payments${query}`);
+}
+
+export function getPaymentByReference(reference: string): Promise<Payment> {
+  return request<Payment>(`/api/payments/${encodeURIComponent(reference)}`);
+}
+
+export function initializePayment(
+  data: InitializePaymentPayload,
+): Promise<InitializePaymentResponse> {
+  return request<InitializePaymentResponse>("/api/payments", {
+    method: "POST",
+    body: JSON.stringify(data),
   });
-
-  if (!response.ok) {
-    throw new Error("Failed to fetch payments.");
-  }
-
-  return response.json();
 }
 
-export async function getGameweeks(): Promise<Gameweek[]> {
-  const response = await fetch(`${API_BASE_URL}/api/gameweeks`, {
-    cache: "no-store",
-  });
-
-  if (!response.ok) {
-    throw new Error("Failed to fetch gameweeks.");
-  }
-
-  return response.json();
-}
+export { ApiError };
