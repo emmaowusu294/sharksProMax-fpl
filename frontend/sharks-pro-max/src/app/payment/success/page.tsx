@@ -16,7 +16,7 @@ function PaymentSuccessContent() {
   const [payment, setPayment] = useState<Payment | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const processingFee = 18; // 0.18 cedis
+  // const processingFee = 18; // 0.18 cedis
 
   async function loadPayment(ref: string) {
     setLoading(true);
@@ -96,10 +96,7 @@ function PaymentSuccessContent() {
 
         <Row
           label="Amount"
-          value={formatCurrency(
-            payment.amount + processingFee,
-            payment.currency,
-          )}
+          value={formatCurrency(payment.amount, payment.currency)}
         />
       </div>
 
