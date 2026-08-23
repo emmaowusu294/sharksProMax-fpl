@@ -8,6 +8,8 @@ interface PaymentModalProps {
   onClose: () => void;
   gameweekLabel: string;
   entryFeeLabel: string;
+  processingFeeLabel: string;
+  totalLabel: string;
 }
 
 export default function PaymentModal({
@@ -15,17 +17,21 @@ export default function PaymentModal({
   onClose,
   gameweekLabel,
   entryFeeLabel,
+  processingFeeLabel,
+  totalLabel,
 }: PaymentModalProps) {
   const closeButtonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (!open) return;
+
     document.body.style.overflow = "hidden";
     closeButtonRef.current?.focus();
 
     function onKeyDown(e: KeyboardEvent) {
       if (e.key === "Escape") onClose();
     }
+
     window.addEventListener("keydown", onKeyDown);
 
     return () => {
@@ -65,6 +71,8 @@ export default function PaymentModal({
         <PaymentForm
           gameweekLabel={gameweekLabel}
           entryFeeLabel={entryFeeLabel}
+          processingFeeLabel={processingFeeLabel}
+          totalLabel={totalLabel}
           onCancel={onClose}
         />
       </div>
@@ -74,8 +82,19 @@ export default function PaymentModal({
 
 function CloseIcon() {
   return (
-    <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
-      <path d="M4 4l10 10M14 4 4 14" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 18 18"
+      fill="none"
+      aria-hidden="true"
+    >
+      <path
+        d="M4 4l10 10M14 4 4 14"
+        stroke="currentColor"
+        strokeWidth="1.7"
+        strokeLinecap="round"
+      />
     </svg>
   );
 }

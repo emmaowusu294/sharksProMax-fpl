@@ -20,7 +20,9 @@ import {
 } from "@/lib/utils";
 import type { Gameweek, Payment } from "@/lib/types";
 
-const ENTRY_FEE_MINOR_UNITS = 500; // GHS 5.00
+const ENTRY_FEE_MINOR_UNITS = 500;
+const PROCESSING_FEE_MINOR_UNITS = 18;
+const TOTAL_MINOR_UNITS = ENTRY_FEE_MINOR_UNITS + PROCESSING_FEE_MINOR_UNITS;
 
 export default function HomePage() {
   const [currentGameweek, setCurrentGameweek] = useState<Gameweek | null>(null);
@@ -34,7 +36,10 @@ export default function HomePage() {
     setLoading(true);
     setError(false);
     try {
-      const [gw, gws] = await Promise.all([getCurrentGameweek(), getGameweeks()]);
+      const [gw, gws] = await Promise.all([
+        getCurrentGameweek(),
+        getGameweeks(),
+      ]);
       setCurrentGameweek(gw);
       setGameweeks(gws);
       const gwPayments = await getPayments(gw.id);
@@ -106,6 +111,8 @@ export default function HomePage() {
         onClose={() => setModalOpen(false)}
         gameweekLabel={currentGameweek?.name ?? "Gameweek"}
         entryFeeLabel={formatCurrency(ENTRY_FEE_MINOR_UNITS)}
+        processingFeeLabel={formatCurrency(PROCESSING_FEE_MINOR_UNITS)}
+        totalLabel={formatCurrency(TOTAL_MINOR_UNITS)}
       />
     </>
   );
