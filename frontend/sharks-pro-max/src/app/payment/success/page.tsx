@@ -16,7 +16,7 @@ function PaymentSuccessContent() {
   const [payment, setPayment] = useState<Payment | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const proccessingFee = 0.18;
+  const processingFee = 18; // 0.18 cedis
 
   async function loadPayment(ref: string) {
     setLoading(true);
@@ -93,10 +93,12 @@ function PaymentSuccessContent() {
 
       <div className="mt-4 flex w-full flex-col gap-3 border-t border-line pt-6 text-left">
         <Row label="FPL team" value={payment.fplTeamName} />
+        <Row label="FPL team" value={payment.fplTeamName} />
+
         <Row
           label="Amount"
           value={formatCurrency(
-            payment.amount + proccessingFee,
+            payment.amount + processingFee,
             payment.currency,
           )}
         />
