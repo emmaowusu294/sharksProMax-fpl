@@ -1,4 +1,5 @@
 ﻿using SharksProMax.Application.Common.Events;
+using SharksProMax.Application.Common.PhoneNumbers;
 using SharksProMax.Application.Fpl;
 using SharksProMax.Application.Payments.DTOs;
 using SharksProMax.Application.Payments.Events;
@@ -13,17 +14,20 @@ public class PaymentService
     private readonly IPaystackService _paystackService;
     private readonly IPaymentRepository _paymentRepository;
     private readonly IEventPublisher _eventPublisher;
+    private readonly IPhoneNumberFormatter _phoneNumberFormatter;
 
     public PaymentService(
         IFplService fplService,
         IPaystackService paystackService,
         IPaymentRepository paymentRepository,
-       IEventPublisher eventPublisher)
+       IEventPublisher eventPublisher,
+       IPhoneNumberFormatter phoneNumberFormatter)
     {
         _fplService = fplService;
         _paystackService = paystackService;
         _paymentRepository = paymentRepository;
         _eventPublisher = eventPublisher;
+        _phoneNumberFormatter = phoneNumberFormatter;
     }
 
     public async Task<PaystackInitializationResult> InitializePaymentAsync(
@@ -44,6 +48,10 @@ public class PaymentService
             reference,
             cancellationToken);
 
+        var formattedPhoneNumber =
+            _phoneNumberFormatter.FormatToE164(
+                request.CustomerPhone);
+
         var payment = new Payment
         {
             Id = Guid.NewGuid(),
@@ -51,7 +59,7 @@ public class PaymentService
             Name = request.Name,
             FplTeamName = request.FplTeamName,
             Email = request.Email,
-            CustomerPhone = request.CustomerPhone,
+            CustomerPhone = formattedPhoneNumber,
             Amount = amount,
             Currency = currency,
             Status = "pending",

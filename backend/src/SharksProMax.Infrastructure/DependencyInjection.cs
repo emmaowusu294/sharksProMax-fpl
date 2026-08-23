@@ -40,13 +40,13 @@ public static class DependencyInjection
                 client.BaseAddress = new Uri(options.BaseUrl);
             });
 
-        //services.AddScoped<ISmsService, MockSmsService>();
+        services.AddScoped<ISmsService, MockSmsService>();
 
-        services.AddHttpClient<ISmsService, HubtelSmsService>(client =>
-        {
-            client.BaseAddress = new Uri(
-                "https://smsc.hubtel.com/");
-        });
+        //services.AddHttpClient<ISmsService, HubtelSmsService>(client =>
+        //{
+        //    client.BaseAddress = new Uri(
+        //        "https://smsc.hubtel.com/");
+        //});
 
 
         services.AddScoped<IPaymentRepository, PaymentRepository>();

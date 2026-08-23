@@ -3,6 +3,7 @@ using FluentValidation.AspNetCore;
 using Microsoft.Extensions.DependencyInjection;
 using SharksProMax.API.Notifications.Interfaces;
 using SharksProMax.Application.Common.Events;
+using SharksProMax.Application.Common.PhoneNumbers;
 using SharksProMax.Application.Payments.Events;
 using SharksProMax.Application.Payments.Services;
 using SharksProMax.Application.Payments.Validators;
@@ -21,6 +22,10 @@ public static class DependencyInjection
             PaymentConfirmedEventHandler>();
 
         services.AddScoped<IEventPublisher, EventPublisher>();
+
+        services.AddScoped<
+            IPhoneNumberFormatter,
+            PhoneNumberFormatter>();
 
         services.AddValidatorsFromAssemblyContaining<
             InitializePaymentRequestValidator>();
