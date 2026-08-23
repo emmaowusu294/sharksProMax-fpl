@@ -49,7 +49,7 @@ export default async function RootLayout({
   try {
     currentGameweek = await getCurrentGameweek();
   } catch (error) {
-    console.error("Failed to load current gameweek:", error);
+    // console.error("Failed to load current gameweek:", error);
     currentGameweek = null;
   }
 

@@ -48,3 +48,11 @@ export interface PublicParticipant {
   fplTeamName: string;
   status: PaymentStatus;
 }
+
+export interface GameweekSummary {
+  id: number;
+  name: string;
+  entryCount: number;
+  collectedMinorUnits: number;
+  isCurrent: boolean;
+}
