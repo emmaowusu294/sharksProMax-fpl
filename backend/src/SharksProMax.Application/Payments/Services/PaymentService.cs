@@ -40,12 +40,14 @@ public class PaymentService
 
         var reference = $"SP-{Guid.NewGuid():N}";
 
-        const int amount = 500;
+        const int entryFee = 500;
+        const int processingFee = 18;
+        const int customerCharge = entryFee + processingFee;
         const string currency = "GHS";
 
         var result = await _paystackService.InitializeTransactionAsync(
             request.Email,
-            amount,
+            customerCharge,
             reference,
             cancellationToken);
 
