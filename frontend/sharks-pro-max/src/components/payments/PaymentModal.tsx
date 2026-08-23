@@ -55,7 +55,7 @@ export default function PaymentModal({
         aria-hidden="true"
       />
 
-      <div className="relative w-full max-w-md animate-fin-rise rounded-t-[28px] border border-line bg-bg-surface px-6 pb-8 pt-6 sm:rounded-[28px] sm:px-8 sm:py-8">
+      <div className="relative max-h-[calc(100dvh-1rem)] w-full max-w-md overflow-y-auto overscroll-contain animate-fin-rise rounded-t-[28px] border border-line bg-bg-surface px-6 pb-8 pt-6 sm:max-h-[90dvh] sm:rounded-[28px] sm:px-8 sm:py-8">
         <button
           ref={closeButtonRef}
           type="button"

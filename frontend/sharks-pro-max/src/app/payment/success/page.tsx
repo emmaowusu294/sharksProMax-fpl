@@ -16,6 +16,7 @@ function PaymentSuccessContent() {
   const [payment, setPayment] = useState<Payment | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const proccessingFee = 0.18;
 
   async function loadPayment(ref: string) {
     setLoading(true);
@@ -24,7 +25,11 @@ function PaymentSuccessContent() {
       const result = await getPaymentByReference(ref);
       setPayment(result);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "We couldn't confirm your payment.");
+      setError(
+        err instanceof ApiError
+          ? err.message
+          : "We couldn't confirm your payment.",
+      );
     } finally {
       setLoading(false);
     }
@@ -54,7 +59,9 @@ function PaymentSuccessContent() {
     return (
       <ErrorState
         title="We couldn't confirm this payment."
-        description={error ?? "Please check the payment reference and try again."}
+        description={
+          error ?? "Please check the payment reference and try again."
+        }
         onRetry={reference ? () => loadPayment(reference) : undefined}
       />
     );
@@ -66,7 +73,9 @@ function PaymentSuccessContent() {
     <div className="surface-card flex flex-col items-center gap-4 px-8 py-14 text-center">
       <div
         className={`flex h-16 w-16 items-center justify-center rounded-full ${
-          successful ? "bg-success/15 text-success" : "bg-pending/15 text-pending"
+          successful
+            ? "bg-success/15 text-success"
+            : "bg-pending/15 text-pending"
         }`}
       >
         {successful ? <CheckIcon /> : <ClockIcon />}
@@ -84,7 +93,13 @@ function PaymentSuccessContent() {
 
       <div className="mt-4 flex w-full flex-col gap-3 border-t border-line pt-6 text-left">
         <Row label="FPL team" value={payment.fplTeamName} />
-        <Row label="Amount" value={formatCurrency(payment.amount, payment.currency)} />
+        <Row
+          label="Amount"
+          value={formatCurrency(
+            payment.amount + proccessingFee,
+            payment.currency,
+          )}
+        />
       </div>
 
       {successful && (
@@ -111,16 +126,40 @@ function Row({ label, value }: { label: string; value: string }) {
 
 function CheckIcon() {
   return (
-    <svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true">
-      <path d="M6 14.5 11.5 20 22 8" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+    <svg
+      width="28"
+      height="28"
+      viewBox="0 0 28 28"
+      fill="none"
+      aria-hidden="true"
+    >
+      <path
+        d="M6 14.5 11.5 20 22 8"
+        stroke="currentColor"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </svg>
   );
 }
 function ClockIcon() {
   return (
-    <svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+    <svg
+      width="28"
+      height="28"
+      viewBox="0 0 28 28"
+      fill="none"
+      aria-hidden="true"
+    >
       <circle cx="14" cy="14" r="9.5" stroke="currentColor" strokeWidth="2.2" />
-      <path d="M14 8.5V14l4 2.5" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+      <path
+        d="M14 8.5V14l4 2.5"
+        stroke="currentColor"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </svg>
   );
 }
