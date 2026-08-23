@@ -93,7 +93,6 @@ function PaymentSuccessContent() {
 
       <div className="mt-4 flex w-full flex-col gap-3 border-t border-line pt-6 text-left">
         <Row label="FPL team" value={payment.fplTeamName} />
-        <Row label="FPL team" value={payment.fplTeamName} />
 
         <Row
           label="Amount"
