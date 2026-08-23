@@ -6,6 +6,7 @@ using SharksProMax.Application.Payments.DTOs;
 using SharksProMax.Application.Payments.Events;
 using SharksProMax.Application.Payments.Interfaces;
 using SharksProMax.Domain.Entities;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace SharksProMax.Application.Payments.Services;
 
@@ -16,19 +17,24 @@ public class PaymentService
     private readonly IPaymentRepository _paymentRepository;
     private readonly IEventPublisher _eventPublisher;
     private readonly IPhoneNumberFormatter _phoneNumberFormatter;
+    private readonly IMemoryCache _cache;
+    private const string GameweekSummariesCacheKey =
+    "gameweek-summaries";
 
     public PaymentService(
         IFplService fplService,
         IPaystackService paystackService,
         IPaymentRepository paymentRepository,
        IEventPublisher eventPublisher,
-       IPhoneNumberFormatter phoneNumberFormatter)
+       IPhoneNumberFormatter phoneNumberFormatter,
+         IMemoryCache cache)
     {
         _fplService = fplService;
         _paystackService = paystackService;
         _paymentRepository = paymentRepository;
         _eventPublisher = eventPublisher;
         _phoneNumberFormatter = phoneNumberFormatter;
+        _cache = cache;
     }
 
     public async Task<PaystackInitializationResult> InitializePaymentAsync(
@@ -111,6 +117,8 @@ public class PaymentService
             return;
         }
 
+        _cache.Remove(GameweekSummariesCacheKey);
+
         Console.WriteLine($"Payment found: {payment.Id}");
         Console.WriteLine($"Old status: {payment.Status}");
 
@@ -179,9 +187,17 @@ public class PaymentService
 
 
     public async Task<IReadOnlyList<GameweekSummaryDto>>
-        GetGameweekSummariesAsync(
-            CancellationToken cancellationToken = default)
+    GetGameweekSummariesAsync(
+        CancellationToken cancellationToken = default)
     {
+        if (_cache.TryGetValue(
+            GameweekSummariesCacheKey,
+            out IReadOnlyList<GameweekSummaryDto>? cachedSummaries)
+            && cachedSummaries is not null)
+        {
+            return cachedSummaries;
+        }
+
         var gameweeksTask = _fplService.GetGameweeksAsync(
             cancellationToken);
 
@@ -200,7 +216,7 @@ public class PaymentService
         var currentGameweek = await currentGameweekTask;
         var payments = await paymentsTask;
 
-        return gameweeks
+        var summaries = gameweeks
             .Select(gameweek =>
             {
                 var successfulPayments = payments
@@ -223,5 +239,12 @@ public class PaymentService
                 };
             })
             .ToList();
+
+        _cache.Set(
+            GameweekSummariesCacheKey,
+            summaries,
+            TimeSpan.FromMinutes(5));
+
+        return summaries;
     }
 }
