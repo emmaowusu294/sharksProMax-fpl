@@ -16,7 +16,7 @@ function PaymentSuccessContent() {
   const [payment, setPayment] = useState<Payment | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  // const processingFee = 18; // 0.18 cedis
+  // const processingFee = 8; // 0.18 cedis
 
   async function loadPayment(ref: string) {
     setLoading(true);
@@ -102,7 +102,7 @@ function PaymentSuccessContent() {
 
       {successful && (
         <p className="mt-2 text-xs text-ink-faint">
-          A confirmation SMS has been sent to your phone.
+          Your entry has been confirmed successfully.
         </p>
       )}
 
