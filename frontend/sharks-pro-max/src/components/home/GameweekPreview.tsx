@@ -18,19 +18,29 @@ export default function GameweekPreview({
   currentGameweekId,
   loading,
 }: GameweekPreviewProps) {
+  const containerRef = useRef<HTMLDivElement | null>(null);
   const currentGameweekRef = useRef<HTMLAnchorElement | null>(null);
 
   useEffect(() => {
     if (loading || currentGameweekId === null) return;
 
+    const container = containerRef.current;
     const currentGameweek = currentGameweekRef.current;
 
-    if (!currentGameweek) return;
+    if (!container || !currentGameweek) return;
 
-    currentGameweek.scrollIntoView({
+    const containerRect = container.getBoundingClientRect();
+    const currentRect = currentGameweek.getBoundingClientRect();
+
+    const currentCenter = currentRect.left + currentRect.width / 2;
+
+    const containerCenter = containerRect.left + containerRect.width / 2;
+
+    const scrollAmount = currentCenter - containerCenter;
+
+    container.scrollBy({
+      left: scrollAmount,
       behavior: "smooth",
-      block: "nearest",
-      inline: "center",
     });
   }, [loading, currentGameweekId, gameweeks]);
 
@@ -58,7 +68,11 @@ export default function GameweekPreview({
       ) : gameweeks.length === 0 ? (
         <EmptyState title="No gameweeks available." />
       ) : (
-        <div className="flex gap-3 overflow-x-auto pb-1" role="list">
+        <div
+          ref={containerRef}
+          className="flex gap-3 overflow-x-auto pb-1"
+          role="list"
+        >
           {gameweeks.map((gw) => {
             const isCurrent = gw.id === currentGameweekId;
 
