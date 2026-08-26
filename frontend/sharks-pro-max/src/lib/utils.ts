@@ -5,7 +5,10 @@ export function toDisplayAmount(minorUnitAmount: number): number {
   return minorUnitAmount / 100;
 }
 
-export function formatCurrency(minorUnitAmount: number, currency = "GHS"): string {
+export function formatCurrency(
+  minorUnitAmount: number,
+  currency = "GHS",
+): string {
   const value = toDisplayAmount(minorUnitAmount);
   return `${currency} ${value.toFixed(2)}`;
 }
@@ -30,7 +33,7 @@ export function getSuccessfulPayments(payments: Payment[]): Payment[] {
 export function getTotalCollectedMinorUnits(payments: Payment[]): number {
   return getSuccessfulPayments(payments).reduce(
     (total, payment) => total + payment.amount,
-    0
+    0,
   );
 }
 
@@ -61,6 +64,43 @@ export function formatDate(iso: string | null): string {
   }
 }
 
-export function cn(...classes: Array<string | false | null | undefined>): string {
+export function cn(
+  ...classes: Array<string | false | null | undefined>
+): string {
   return classes.filter(Boolean).join(" ");
+}
+
+export function formatRelativeTime(date: string | Date): string {
+  const timestamp = new Date(date).getTime();
+  const now = Date.now();
+
+  const differenceInSeconds = Math.floor((now - timestamp) / 1000);
+
+  if (differenceInSeconds < 0) {
+    return "just now";
+  }
+
+  if (differenceInSeconds < 60) {
+    return `${differenceInSeconds}s ago`;
+  }
+
+  const differenceInMinutes = Math.floor(differenceInSeconds / 60);
+
+  if (differenceInMinutes < 60) {
+    return `${differenceInMinutes} ${
+      differenceInMinutes === 1 ? "min" : "mins"
+    } ago`;
+  }
+
+  const differenceInHours = Math.floor(differenceInMinutes / 60);
+
+  if (differenceInHours < 24) {
+    return `${differenceInHours} ${
+      differenceInHours === 1 ? "hour" : "hours"
+    } ago`;
+  }
+
+  const differenceInDays = Math.floor(differenceInHours / 24);
+
+  return `${differenceInDays} ${differenceInDays === 1 ? "day" : "days"} ago`;
 }
