@@ -4,8 +4,9 @@ import "./globals.css";
 import Header from "@/components/layout/Header";
 import BottomNavigation from "@/components/layout/BottomNavigation";
 import Footer from "@/components/layout/Footer";
-import { getCurrentGameweek } from "@/lib/api";
+import { getCurrentGameweekCached } from "@/lib/server-api";
 import type { Gameweek } from "@/lib/types";
+import { GameweekProvider } from "@/context/GameweekContext";
 
 const sora = Sora({
   subsets: ["latin"],
@@ -46,10 +47,10 @@ export default async function RootLayout({
   children: React.ReactNode;
 }) {
   let currentGameweek: Gameweek | null = null;
+
   try {
-    currentGameweek = await getCurrentGameweek();
-  } catch (error) {
-    // console.error("Failed to load current gameweek:", error);
+    currentGameweek = await getCurrentGameweekCached();
+  } catch {
     currentGameweek = null;
   }
 
@@ -59,10 +60,14 @@ export default async function RootLayout({
       className={`${sora.variable} ${inter.variable} ${jbMono.variable}`}
     >
       <body>
-        <Header currentGameweek={currentGameweek} />
-        <main className="pb-16 md:pb-0">{children}</main>
-        <Footer />
-        <BottomNavigation />
+        <GameweekProvider currentGameweek={currentGameweek}>
+          <Header currentGameweek={currentGameweek} />
+
+          <main className="pb-16 md:pb-0">{children}</main>
+
+          <Footer />
+          <BottomNavigation />
+        </GameweekProvider>
       </body>
     </html>
   );

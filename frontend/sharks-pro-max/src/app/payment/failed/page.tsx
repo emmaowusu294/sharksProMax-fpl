@@ -15,15 +15,19 @@ function PaymentFailedContent() {
         <CloseIcon />
       </div>
 
-      <h1 className="font-display text-2xl font-bold text-ink">Payment unsuccessful</h1>
+      <h1 className="font-display text-2xl font-bold text-ink">
+        Payment unsuccessful
+      </h1>
 
       <p className="max-w-xs text-sm text-ink-muted">
-        Your payment didn&apos;t go through. No charge was completed. You can try again
-        whenever you&apos;re ready.
+        We couldn&apos;t complete your payment. Please try again when
+        you&apos;re ready.
       </p>
 
       {reference && (
-        <p className="font-mono text-xs text-ink-faint">Reference: {reference}</p>
+        <p className="font-mono text-xs text-ink-faint">
+          Reference: {reference}
+        </p>
       )}
 
       <Link href="/" className="btn-primary mt-6 w-full">
@@ -35,8 +39,19 @@ function PaymentFailedContent() {
 
 function CloseIcon() {
   return (
-    <svg width="26" height="26" viewBox="0 0 26 26" fill="none" aria-hidden="true">
-      <path d="M7 7l12 12M19 7 7 19" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+    <svg
+      width="26"
+      height="26"
+      viewBox="0 0 26 26"
+      fill="none"
+      aria-hidden="true"
+    >
+      <path
+        d="M7 7l12 12M19 7 7 19"
+        stroke="currentColor"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+      />
     </svg>
   );
 }
