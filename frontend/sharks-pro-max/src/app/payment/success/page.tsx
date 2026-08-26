@@ -16,11 +16,11 @@ function PaymentSuccessContent() {
   const [payment, setPayment] = useState<Payment | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  // const processingFee = 8; // 0.18 cedis
 
   async function loadPayment(ref: string) {
     setLoading(true);
     setError(null);
+    setPayment(null);
     try {
       const result = await getPaymentByReference(ref);
       setPayment(result);

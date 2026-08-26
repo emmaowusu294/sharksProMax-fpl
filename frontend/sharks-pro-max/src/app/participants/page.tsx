@@ -4,26 +4,31 @@ import { useEffect, useState } from "react";
 import PageContainer from "@/components/layout/PageContainer";
 import ParticipantList from "@/components/participants/ParticipantList";
 import ErrorState from "@/components/ui/ErrorState";
-import { getCurrentGameweek, getPayments } from "@/lib/api";
+import { getPayments } from "@/lib/api";
+import { useGameweek } from "@/context/GameweekContext";
 import { getSuccessfulPayments, toPublicParticipant } from "@/lib/utils";
-import type { Gameweek, Payment } from "@/lib/types";
+import type { Payment } from "@/lib/types";
 
 export default function ParticipantsPage() {
-  const [gameweek, setGameweek] = useState<Gameweek | null>(null);
+  const { currentGameweek } = useGameweek();
+
   const [payments, setPayments] = useState<Payment[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [copied, setCopied] = useState(false);
 
   async function loadData() {
+    if (!currentGameweek) {
+      setError(true);
+      setLoading(false);
+      return;
+    }
+
     setLoading(true);
     setError(false);
 
     try {
-      const gw = await getCurrentGameweek();
-      setGameweek(gw);
-
-      const gwPayments = await getPayments(gw.id);
+      const gwPayments = await getPayments(currentGameweek.id);
       setPayments(gwPayments);
     } catch {
       setError(true);
@@ -34,9 +39,11 @@ export default function ParticipantsPage() {
 
   useEffect(() => {
     loadData();
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentGameweek]);
 
   const successfulPayments = getSuccessfulPayments(payments);
+
   const participants = successfulPayments.map(toPublicParticipant);
 
   async function handleCopyParticipants() {
@@ -80,7 +87,7 @@ export default function ParticipantsPage() {
               ? "Loading entries…"
               : `${participants.length} manager${
                   participants.length === 1 ? "" : "s"
-                } entered ${gameweek?.name ?? "this gameweek"}`}
+                } entered ${currentGameweek?.name ?? "this gameweek"}`}
           </p>
         </div>
 

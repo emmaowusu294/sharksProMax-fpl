@@ -10,8 +10,8 @@ import RecentActivity from "@/components/home/RecentActivity";
 import CommunityCTA from "@/components/home/CommunityCTA";
 import PaymentModal from "@/components/payments/PaymentModal";
 import ErrorState from "@/components/ui/ErrorState";
-import { HeroSkeleton } from "@/components/ui/LoadingSkeleton";
-import { getCurrentGameweek, getGameweeks, getPayments } from "@/lib/api";
+import { getGameweeks, getPayments } from "@/lib/api";
+import { useGameweek } from "@/context/GameweekContext";
 import {
   formatCurrency,
   getSuccessfulPayments,
@@ -25,42 +25,66 @@ const PROCESSING_FEE_MINOR_UNITS = 18;
 const TOTAL_MINOR_UNITS = ENTRY_FEE_MINOR_UNITS + PROCESSING_FEE_MINOR_UNITS;
 
 export default function HomePage() {
-  const [currentGameweek, setCurrentGameweek] = useState<Gameweek | null>(null);
+  const { currentGameweek } = useGameweek();
+
   const [gameweeks, setGameweeks] = useState<Gameweek[]>([]);
   const [payments, setPayments] = useState<Payment[]>([]);
-  const [loading, setLoading] = useState(true);
+
+  const [gameweeksLoading, setGameweeksLoading] = useState(true);
+  const [paymentsLoading, setPaymentsLoading] = useState(true);
+
   const [error, setError] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
 
   async function loadData() {
-    setLoading(true);
-    setError(false);
-    try {
-      const [gw, gws] = await Promise.all([
-        getCurrentGameweek(),
-        getGameweeks(),
-      ]);
-      setCurrentGameweek(gw);
-      setGameweeks(gws);
-      const gwPayments = await getPayments(gw.id);
-      setPayments(gwPayments);
-    } catch {
+    if (!currentGameweek) {
       setError(true);
-    } finally {
-      setLoading(false);
+      setGameweeksLoading(false);
+      setPaymentsLoading(false);
+      return;
     }
+
+    setError(false);
+    setGameweeksLoading(true);
+    setPaymentsLoading(true);
+
+    // Load gameweeks independently
+    getGameweeks()
+      .then((gws) => {
+        setGameweeks(gws);
+      })
+      .catch(() => {
+        setError(true);
+      })
+      .finally(() => {
+        setGameweeksLoading(false);
+      });
+
+    // Load payments independently
+    getPayments(currentGameweek.id)
+      .then((gwPayments) => {
+        setPayments(gwPayments);
+      })
+      .catch(() => {
+        setError(true);
+      })
+      .finally(() => {
+        setPaymentsLoading(false);
+      });
   }
 
   useEffect(() => {
     loadData();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [currentGameweek]);
 
   const successfulPayments = getSuccessfulPayments(payments);
+
   const participants = successfulPayments.map(toPublicParticipant);
+
   const totalCollected = getTotalCollectedMinorUnits(payments);
 
-  if (error && !loading) {
+  if (error && !gameweeksLoading && !paymentsLoading) {
     return (
       <PageContainer className="py-16">
         <ErrorState
@@ -75,9 +99,9 @@ export default function HomePage() {
   return (
     <>
       <PageContainer className="flex flex-col gap-12 py-6 sm:gap-16 sm:py-10">
-        {loading ? (
-          <HeroSkeleton />
-        ) : (
+        {/* Hero can render immediately because currentGameweek
+            comes from GameweekContext */}
+        {currentGameweek && (
           <GameweekHero
             gameweek={currentGameweek}
             participantCount={successfulPayments.length}
@@ -86,22 +110,29 @@ export default function HomePage() {
           />
         )}
 
+        {/* Stats only wait for payments */}
         <GameweekStats
           participantCount={successfulPayments.length}
           totalCollectedMinorUnits={totalCollected}
           status="open"
-          loading={loading}
+          loading={paymentsLoading}
         />
 
-        <CurrentParticipants participants={participants} loading={loading} />
+        {/* Participants only wait for payments */}
+        <CurrentParticipants
+          participants={participants}
+          loading={paymentsLoading}
+        />
 
+        {/* Gameweeks load independently */}
         <GameweekPreview
           gameweeks={gameweeks}
           currentGameweekId={currentGameweek?.id ?? null}
-          loading={loading}
+          loading={gameweeksLoading}
         />
 
-        {!loading && <RecentActivity payments={payments} />}
+        {/* Recent activity only needs payments */}
+        {!paymentsLoading && <RecentActivity payments={payments} />}
 
         <CommunityCTA />
       </PageContainer>
