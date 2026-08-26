@@ -1,13 +1,18 @@
 "use client";
 
-import { Suspense } from "react";
+import { Suspense, useEffect } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { sendGAEvent } from "@next/third-parties/google";
 import PageContainer from "@/components/layout/PageContainer";
 
 function PaymentFailedContent() {
   const searchParams = useSearchParams();
   const reference = searchParams.get("reference") ?? searchParams.get("trxref");
+
+  useEffect(() => {
+    sendGAEvent("event", "payment_failed");
+  }, []);
 
   return (
     <div className="surface-card flex flex-col items-center gap-4 px-8 py-14 text-center">

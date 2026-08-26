@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-
+import { sendGAEvent } from "@next/third-parties/google";
 import { initializePayment, ApiError } from "@/lib/api";
 
 import type { InitializePaymentPayload } from "@/lib/types";
@@ -101,6 +101,10 @@ export default function PaymentForm({
     }
 
     setSubmitting(true);
+
+    sendGAEvent("event", "payment_started", {
+      gameweek: gameweekLabel,
+    });
 
     try {
       const response = await initializePayment(form);
