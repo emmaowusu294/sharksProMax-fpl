@@ -40,21 +40,21 @@ export default function GameweekStats({
         label="Managers"
         value={String(participantCount).padStart(2, "0")}
         accent="cyan"
-        className="flex-[0.9]"
+        className="flex-[0.8]"
       />
 
       <StatCard
         label="Collected"
         value={formatCurrency(totalCollectedMinorUnits)}
         accent="lavender"
-        className="flex-[1.2]"
+        className="flex-[1.4]"
       />
 
       <StatCard
         label="Status"
         value={statusValue}
         accent={statusAccent}
-        className="flex-[0.9]"
+        className="flex-[0.8]"
       />
     </section>
   );
