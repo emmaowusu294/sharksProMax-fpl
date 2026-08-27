@@ -21,8 +21,8 @@ public class FplService : IFplService
         _cache = cache;
     }
 
-    public async Task<int> GetNextGameweekAsync(
-        CancellationToken cancellationToken = default)
+    public async Task<GameweekStatusDto> GetNextGameweekAsync(
+    CancellationToken cancellationToken = default)
     {
         var response = await GetBootstrapAsync(
             cancellationToken);
@@ -36,7 +36,15 @@ public class FplService : IFplService
                 "Unable to determine the next FPL Gameweek.");
         }
 
-        return nextGameweek.Id;
+        return new GameweekStatusDto
+        {
+            Id = nextGameweek.Id,
+            DeadlineTime = nextGameweek.DeadlineTime,
+            IsCurrent = nextGameweek.IsCurrent,
+            IsNext = nextGameweek.IsNext,
+            Finished = nextGameweek.Finished,
+            DataChecked = nextGameweek.DataChecked
+        };
     }
 
     public async Task<IReadOnlyList<GameweekDto>> GetGameweeksAsync(
@@ -82,5 +90,64 @@ public class FplService : IFplService
             TimeSpan.FromHours(1));
 
         return response;
+    }
+
+
+    public async Task<EntryStatusDto> GetEntryStatusAsync(
+    CancellationToken cancellationToken = default)
+    {
+        var response = await GetBootstrapAsync(
+            cancellationToken);
+
+        var now = DateTimeOffset.UtcNow;
+
+        var nextGameweek = response.Events
+            .FirstOrDefault(e => e.IsNext);
+
+        var currentGameweek = response.Events
+            .FirstOrDefault(e => e.IsCurrent);
+
+        if (nextGameweek is null)
+        {
+            return new EntryStatusDto
+            {
+                IsOpen = false,
+                Message = "Entries are currently closed."
+            };
+        }
+
+        if (currentGameweek is not null &&
+            (!currentGameweek.Finished ||
+             !currentGameweek.DataChecked))
+        {
+            return new EntryStatusDto
+            {
+                IsOpen = false,
+                GameweekId = nextGameweek.Id,
+                DeadlineTime = nextGameweek.DeadlineTime,
+                Message = "Entries are currently closed."
+            };
+        }
+
+        if (now >= nextGameweek.DeadlineTime)
+        {
+            return new EntryStatusDto
+            {
+                IsOpen = false,
+                GameweekId = nextGameweek.Id,
+                DeadlineTime = nextGameweek.DeadlineTime,
+                Message =
+                    $"Entries for Gameweek {nextGameweek.Id} are closed."
+            };
+        }
+
+        return new EntryStatusDto
+        {
+            IsOpen = true,
+            GameweekId = nextGameweek.Id,
+            DeadlineTime = nextGameweek.DeadlineTime,
+            Message =
+                $"Entries are open for Gameweek {nextGameweek.Id}."
+        };
     }
 }

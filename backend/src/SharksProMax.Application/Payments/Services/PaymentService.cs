@@ -38,11 +38,25 @@ public class PaymentService
     }
 
     public async Task<PaystackInitializationResult> InitializePaymentAsync(
-        InitializePaymentRequest request,
-        CancellationToken cancellationToken = default)
+    InitializePaymentRequest request,
+    CancellationToken cancellationToken = default)
     {
-        var gameweek = await _fplService.GetNextGameweekAsync(
-            cancellationToken);
+        var entryStatus = await _fplService.GetEntryStatusAsync(
+    cancellationToken);
+
+        if (!entryStatus.IsOpen)
+        {
+            throw new InvalidOperationException(
+                entryStatus.Message);
+        }
+
+        if (entryStatus.GameweekId is null)
+        {
+            throw new InvalidOperationException(
+                "No gameweek is currently available for entry.");
+        }
+
+        var gameweek = entryStatus.GameweekId.Value;
 
         var reference = $"SP-{Guid.NewGuid():N}";
 
@@ -235,7 +249,7 @@ public class PaymentService
                     EntryCount = successfulPayments.Count,
                     CollectedMinorUnits = successfulPayments.Sum(
                         payment => payment.Amount),
-                    IsCurrent = gameweek.Id == currentGameweek
+                    IsCurrent = gameweek.Id == currentGameweek.Id
                 };
             })
             .ToList();
