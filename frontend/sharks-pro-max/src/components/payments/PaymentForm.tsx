@@ -56,13 +56,6 @@ export default function PaymentForm({
   totalLabel,
   onCancel,
 }: PaymentFormProps) {
-  console.log("PAYMENT FORM PROPS:", {
-    gameweekLabel,
-    entryFeeLabel,
-    processingFeeLabel,
-    totalLabel,
-  });
-
   const [form, setForm] = useState<FormState>({
     name: "",
     fplTeamName: "",

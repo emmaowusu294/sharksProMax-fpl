@@ -37,11 +37,17 @@ public class GameweeksController : ControllerBase
         var gameweek = await _fplService.GetNextGameweekAsync(
             cancellationToken);
 
-        return Ok(new
-        {
-            id = gameweek,
-            name = $"Gameweek {gameweek}"
-        });
+        return Ok(gameweek);
+    }
+
+    [HttpGet("entry-status")]
+    public async Task<ActionResult<EntryStatusDto>> GetEntryStatus(
+    CancellationToken cancellationToken)
+    {
+        var status = await _fplService.GetEntryStatusAsync(
+            cancellationToken);
+
+        return Ok(status);
     }
 
     [HttpGet("summary")]
