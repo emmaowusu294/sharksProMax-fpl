@@ -1,5 +1,6 @@
 "use client";
 
+import { sendGAEvent } from "@next/third-parties/google";
 import { useEffect, useState } from "react";
 import PageContainer from "@/components/layout/PageContainer";
 import GameweekHero from "@/components/home/GameweekHero";
@@ -106,7 +107,13 @@ export default function HomePage() {
             gameweek={currentGameweek}
             participantCount={successfulPayments.length}
             entryFeeLabel={formatCurrency(ENTRY_FEE_MINOR_UNITS)}
-            onEnter={() => setModalOpen(true)}
+            onEnter={() => {
+              sendGAEvent("event", "enter_gameweek", {
+                gameweek: currentGameweek?.name ?? "unknown",
+              });
+
+              setModalOpen(true);
+            }}
           />
         )}
 

@@ -3,6 +3,7 @@
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { sendGAEvent } from "@next/third-parties/google";
 import PageContainer from "@/components/layout/PageContainer";
 import ErrorState from "@/components/ui/ErrorState";
 import { getPaymentByReference, ApiError } from "@/lib/api";
@@ -21,6 +22,7 @@ function PaymentSuccessContent() {
     setLoading(true);
     setError(null);
     setPayment(null);
+
     try {
       const result = await getPaymentByReference(ref);
       setPayment(result);
@@ -41,9 +43,25 @@ function PaymentSuccessContent() {
       setError("Missing payment reference.");
       return;
     }
+
     loadPayment(reference);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reference]);
+
+  useEffect(() => {
+    if (!payment || !reference || !isSuccessful(payment)) return;
+
+    const storageKey = `ga_payment_success_${reference}`;
+    const alreadyTracked = sessionStorage.getItem(storageKey);
+
+    if (alreadyTracked) return;
+
+    sendGAEvent("event", "payment_success", {
+      gameweek: payment.gameweek,
+    });
+
+    sessionStorage.setItem(storageKey, "true");
+  }, [payment, reference]);
 
   if (loading) {
     return (
@@ -141,6 +159,7 @@ function CheckIcon() {
     </svg>
   );
 }
+
 function ClockIcon() {
   return (
     <svg

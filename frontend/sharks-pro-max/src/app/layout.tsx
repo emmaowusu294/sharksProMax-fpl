@@ -31,9 +31,56 @@ const jbMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Sharks Pro Max — FPL Competition",
+  metadataBase: new URL("https://sharkspromax.vercel.app"),
+
+  title: {
+    default: "Sharks Pro Max — FPL Competition",
+    template: "%s | Sharks Pro Max",
+  },
+
   description:
-    "The digital home of the Sharks Pro Max Fantasy Premier League competition. See who's in, follow the gameweek, and enter in seconds.",
+    "Sharks Pro Max is a weekly Fantasy Premier League competition. Enter the current gameweek, compete with other managers, and follow the competition.",
+
+  keywords: [
+    "Sharks Pro Max",
+    "FPL",
+    "Fantasy Premier League",
+    "FPL competition",
+    "Fantasy Football Ghana",
+    "FPL Ghana",
+    "Ghana FPL",
+  ],
+
+  robots: {
+    index: true,
+    follow: true,
+  },
+
+  openGraph: {
+    title: "Sharks Pro Max — FPL Competition",
+    description:
+      "Enter the Sharks Pro Max FPL competition, follow the gameweek, and see who's in.",
+    url: "https://sharkspromax.vercel.app",
+    siteName: "Sharks Pro Max",
+    type: "website",
+    locale: "en_GH",
+    images: [
+      {
+        url: "/opengraph-image.png",
+        width: 1200,
+        height: 630,
+        alt: "Sharks Pro Max — FPL Competition",
+      },
+    ],
+  },
+
+  twitter: {
+    card: "summary_large_image",
+    title: "Sharks Pro Max — FPL Competition",
+    description:
+      "Weekly Fantasy Premier League competition. Enter, compete, and follow the gameweek.",
+    images: ["/opengraph-image.jpg"],
+  },
 };
 
 export const viewport: Viewport = {
@@ -69,6 +116,7 @@ export default async function RootLayout({
           <Footer />
           <BottomNavigation />
         </GameweekProvider>
+
         <GoogleAnalytics gaId={process.env.NEXT_PUBLIC_GA_ID ?? ""} />
       </body>
     </html>
