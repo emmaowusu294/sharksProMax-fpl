@@ -5,7 +5,7 @@ import { formatCurrency } from "@/lib/utils";
 interface GameweekStatsProps {
   participantCount: number;
   totalCollectedMinorUnits: number;
-  status: "open" | "closed";
+  status: "open" | "upcoming" | "closed";
   loading?: boolean;
 }
 
@@ -24,6 +24,12 @@ export default function GameweekStats({
       </section>
     );
   }
+
+  const statusValue =
+    status === "open" ? "Open" : status === "upcoming" ? "Upcoming" : "Closed";
+
+  const statusAccent =
+    status === "open" ? "success" : status === "upcoming" ? "cyan" : "neutral";
 
   return (
     <section
@@ -46,8 +52,8 @@ export default function GameweekStats({
 
       <StatCard
         label="Status"
-        value={status === "open" ? "Open" : "Closed"}
-        accent={status === "open" ? "success" : "neutral"}
+        value={statusValue}
+        accent={statusAccent}
         className="flex-[0.9]"
       />
     </section>

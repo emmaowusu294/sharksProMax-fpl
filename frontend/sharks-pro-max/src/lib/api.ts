@@ -1,6 +1,7 @@
 import type {
   GameweekSummary,
   Gameweek,
+  GameweekEntryStatus,
   InitializePaymentPayload,
   InitializePaymentResponse,
   Payment,
@@ -9,8 +10,6 @@ import type {
 const API_URL =
   process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ??
   "https://localhost:7037";
-
-// console.log("API_URL:", API_URL);
 
 class ApiError extends Error {
   status?: number;
@@ -100,6 +99,10 @@ export function initializePayment(
 
 export function getGameweekSummary(): Promise<GameweekSummary[]> {
   return request<GameweekSummary[]>("/api/gameweeks/summary");
+}
+
+export function getGameweekEntryStatus(): Promise<GameweekEntryStatus> {
+  return request<GameweekEntryStatus>("/api/gameweeks/entry-status");
 }
 
 export { ApiError };

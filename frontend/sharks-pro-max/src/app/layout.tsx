@@ -98,7 +98,7 @@ export default async function RootLayout({
 
   try {
     currentGameweek = await getCurrentGameweekCached();
-  } catch {
+  } catch (error) {
     currentGameweek = null;
   }
 

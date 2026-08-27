@@ -56,3 +56,11 @@ export interface GameweekSummary {
   collectedMinorUnits: number;
   isCurrent: boolean;
 }
+
+export interface GameweekEntryStatus {
+  isOpen: boolean;
+  status: "open" | "upcoming" | "closed";
+  gameweekId?: number;
+  deadlineTime?: string;
+  message: string;
+}
