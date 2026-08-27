@@ -107,15 +107,23 @@ public class FplService : IFplService
         var currentGameweek = response.Events
             .FirstOrDefault(e => e.IsCurrent);
 
+        // No upcoming gameweek
         if (nextGameweek is null)
         {
             return new EntryStatusDto
             {
                 IsOpen = false,
+                Status = "closed",
                 Message = "Entries are currently closed."
             };
         }
 
+        // Sharks Pro Max entries close 3 hours before
+        // the official FPL deadline.
+        var entryDeadline = nextGameweek.DeadlineTime.AddHours(-3);
+
+        // Current gameweek has not finished completely yet.
+        // The next gameweek exists, but entries are not open yet.
         if (currentGameweek is not null &&
             (!currentGameweek.Finished ||
              !currentGameweek.DataChecked))
@@ -123,29 +131,35 @@ public class FplService : IFplService
             return new EntryStatusDto
             {
                 IsOpen = false,
+                Status = "upcoming",
                 GameweekId = nextGameweek.Id,
-                DeadlineTime = nextGameweek.DeadlineTime,
-                Message = "Entries are currently closed."
+                DeadlineTime = entryDeadline,
+                Message =
+                    $"Entries for Gameweek {nextGameweek.Id} are not open yet."
             };
         }
 
-        if (now >= nextGameweek.DeadlineTime)
+        // Sharks Pro Max entry deadline has passed.
+        if (now >= entryDeadline)
         {
             return new EntryStatusDto
             {
                 IsOpen = false,
+                Status = "closed",
                 GameweekId = nextGameweek.Id,
-                DeadlineTime = nextGameweek.DeadlineTime,
+                DeadlineTime = entryDeadline,
                 Message =
                     $"Entries for Gameweek {nextGameweek.Id} are closed."
             };
         }
 
+        // Entries are currently available.
         return new EntryStatusDto
         {
             IsOpen = true,
+            Status = "open",
             GameweekId = nextGameweek.Id,
-            DeadlineTime = nextGameweek.DeadlineTime,
+            DeadlineTime = entryDeadline,
             Message =
                 $"Entries are open for Gameweek {nextGameweek.Id}."
         };

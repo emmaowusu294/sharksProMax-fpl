@@ -17,5 +17,5 @@ public class GameweekStatusDto
     public bool DataChecked { get; set; }
 
     public bool IsEntryOpen =>
-        DateTimeOffset.UtcNow < DeadlineTime;
+        DateTimeOffset.UtcNow < DeadlineTime.AddHours(-3);
 }
