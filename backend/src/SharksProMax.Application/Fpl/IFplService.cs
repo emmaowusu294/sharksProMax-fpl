@@ -4,8 +4,8 @@ namespace SharksProMax.Application.Fpl;
 
 public interface IFplService
 {
-    Task<GameweekStatusDto> GetNextGameweekAsync(
-        CancellationToken cancellationToken = default);
+    Task<GameweekStatusDto> GetCurrentGameweekAsync(
+     CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<GameweekDto>> GetGameweeksAsync(
         CancellationToken cancellationToken = default);
