@@ -154,18 +154,41 @@ export default function GameweekHero({
         </div>
 
         <h1 className="font-display max-w-lg text-4xl font-bold leading-[1.08] text-ink sm:text-5xl">
-          The Sharks are back.
+          {entriesOpen
+            ? "The Sharks are back!"
+            : entriesUpcoming
+              ? "Entries will open soon."
+              : "All the best to the managers!"}
         </h1>
 
         <p className="max-w-sm text-[15px] leading-relaxed text-ink-muted">
-          {participantCount > 0 ? (
-            <>
-              <span className="font-semibold text-ink">{participantCount}</span>{" "}
-              {participantCount === 1 ? "manager has" : "managers have"} already
-              entered this week&apos;s competition.
-            </>
+          {entriesOpen ? (
+            participantCount > 0 ? (
+              <>
+                <span className="font-semibold text-ink">
+                  {participantCount}
+                </span>{" "}
+                {participantCount === 1 ? "manager has" : "managers have"}{" "}
+                already entered this week&apos;s competition.
+              </>
+            ) : (
+              "Be the first to enter this week's competition."
+            )
+          ) : entriesUpcoming ? (
+            "Entries for this gameweek will open soon. Stay ready."
           ) : (
-            "Be the first to enter this week's competition."
+            <>
+              Entries are closed.{" "}
+              {participantCount > 0 && (
+                <>
+                  <span className="font-semibold text-ink">
+                    {participantCount}
+                  </span>{" "}
+                  {participantCount === 1 ? "manager is" : "managers are"}{" "}
+                  competing this gameweek.
+                </>
+              )}
+            </>
           )}
         </p>
 
