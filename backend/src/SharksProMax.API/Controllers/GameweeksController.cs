@@ -34,7 +34,7 @@ public class GameweeksController : ControllerBase
     public async Task<IActionResult> GetCurrentGameweek(
         CancellationToken cancellationToken)
     {
-        var gameweek = await _fplService.GetNextGameweekAsync(
+        var gameweek = await _fplService.GetCurrentGameweekAsync(
             cancellationToken);
 
         return Ok(gameweek);

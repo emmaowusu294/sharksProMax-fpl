@@ -215,7 +215,7 @@ public class PaymentService
         var gameweeksTask = _fplService.GetGameweeksAsync(
             cancellationToken);
 
-        var currentGameweekTask = _fplService.GetNextGameweekAsync(
+        var currentGameweekTask = _fplService.GetCurrentGameweekAsync(
             cancellationToken);
 
         var paymentsTask = _paymentRepository.GetAllAsync(
