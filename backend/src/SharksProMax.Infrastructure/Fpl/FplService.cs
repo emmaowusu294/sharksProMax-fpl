@@ -120,7 +120,7 @@ public class FplService : IFplService
 
         // Sharks Pro Max entries close 3 hours before
         // the official FPL deadline.
-        var entryDeadline = nextGameweek.DeadlineTime.AddHours(-3);
+        var entryDeadline = nextGameweek.DeadlineTime;
 
         // Current gameweek has not finished completely yet.
         // The next gameweek exists, but entries are not open yet.
