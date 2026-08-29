@@ -224,16 +224,33 @@ public class FplService : IFplService
             page++;
         }
 
-        var leaderboard = allStandings
-            .OrderByDescending(entry => entry.EventTotal)
-            .Select((entry, index) => new LeaderboardEntryDto
+        var orderedStandings = allStandings
+    .OrderByDescending(entry => entry.EventTotal)
+    .ToList();
+
+        var leaderboard = new List<LeaderboardEntryDto>();
+
+        var previousPoints = -1;
+        var rank = 0;
+
+        for (var index = 0; index < orderedStandings.Count; index++)
+        {
+            var entry = orderedStandings[index];
+
+            if (entry.EventTotal != previousPoints)
             {
-                Rank = index + 1,
+                rank = index + 1;
+                previousPoints = entry.EventTotal;
+            }
+
+            leaderboard.Add(new LeaderboardEntryDto
+            {
+                Rank = rank,
                 ManagerName = entry.PlayerName,
                 TeamName = entry.EntryName,
                 Points = entry.EventTotal
-            })
-            .ToList();
+            });
+        }
 
         var result = new GameweekLeaderboardDto
         {
