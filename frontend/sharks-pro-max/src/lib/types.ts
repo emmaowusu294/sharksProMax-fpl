@@ -64,3 +64,16 @@ export interface GameweekEntryStatus {
   deadlineTime?: string;
   message: string;
 }
+
+export interface LeaderboardEntry {
+  rank: number;
+  managerName: string;
+  teamName: string;
+  points: number;
+}
+
+export interface GameweekLeaderboard {
+  gameweekId: number;
+  lastUpdated: string;
+  entries: LeaderboardEntry[];
+}

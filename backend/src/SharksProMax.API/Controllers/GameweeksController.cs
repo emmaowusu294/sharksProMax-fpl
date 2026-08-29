@@ -61,4 +61,17 @@ public class GameweeksController : ControllerBase
 
         return Ok(summaries);
     }
+
+
+    [HttpGet("leaderboard")]
+    public async Task<ActionResult<GameweekLeaderboardDto>>
+    GetCurrentGameweekLeaderboard(
+        CancellationToken cancellationToken)
+    {
+        var leaderboard =
+            await _fplService.GetCurrentGameweekLeaderboardAsync(
+                cancellationToken);
+
+        return Ok(leaderboard);
+    }
 }
