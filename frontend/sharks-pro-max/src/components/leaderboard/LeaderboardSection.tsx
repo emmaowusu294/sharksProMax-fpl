@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { GameweekLeaderboard } from "@/lib/types";
 import LeaderboardModal from "./LeaderboardModal";
+import { sendGAEvent } from "@next/third-parties/google";
 
 interface LeaderboardSectionProps {
   leaderboard: GameweekLeaderboard;
@@ -96,7 +97,13 @@ export default function LeaderboardSection({
 
           <button
             type="button"
-            onClick={() => setIsModalOpen(true)}
+            onClick={() => {
+              sendGAEvent("event", "view_full_leaderboard", {
+                gameweek: leaderboard.gameweekId,
+              });
+
+              setIsModalOpen(true);
+            }}
             aria-expanded={isModalOpen}
             className="text-sm font-semibold text-cyan transition hover:opacity-80"
           >
