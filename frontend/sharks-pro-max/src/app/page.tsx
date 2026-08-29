@@ -10,10 +10,16 @@ import CurrentParticipants from "@/components/home/CurrentParticipants";
 import GameweekPreview from "@/components/home/GameweekPreview";
 import RecentActivity from "@/components/home/RecentActivity";
 import CommunityCTA from "@/components/home/CommunityCTA";
+import LeaderboardSection from "@/components/leaderboard/LeaderboardSection";
 import PaymentModal from "@/components/payments/PaymentModal";
 import ErrorState from "@/components/ui/ErrorState";
 
-import { getGameweeks, getPayments, getGameweekEntryStatus } from "@/lib/api";
+import {
+  getCurrentGameweekLeaderboard,
+  getGameweeks,
+  getPayments,
+  getGameweekEntryStatus,
+} from "@/lib/api";
 
 import { useGameweek } from "@/context/GameweekContext";
 
@@ -24,7 +30,12 @@ import {
   toPublicParticipant,
 } from "@/lib/utils";
 
-import type { Gameweek, GameweekEntryStatus, Payment } from "@/lib/types";
+import type {
+  Gameweek,
+  GameweekEntryStatus,
+  GameweekLeaderboard,
+  Payment,
+} from "@/lib/types";
 
 const ENTRY_FEE_MINOR_UNITS = 500;
 const PROCESSING_FEE_MINOR_UNITS = 18;
@@ -39,9 +50,14 @@ export default function HomePage() {
     null,
   );
 
+  const [leaderboard, setLeaderboard] = useState<GameweekLeaderboard | null>(
+    null,
+  );
+
   const [gameweeksLoading, setGameweeksLoading] = useState(true);
   const [paymentsLoading, setPaymentsLoading] = useState(true);
   const [entryStatusLoading, setEntryStatusLoading] = useState(true);
+  const [leaderboardLoading, setLeaderboardLoading] = useState(true);
 
   const [error, setError] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
@@ -52,6 +68,7 @@ export default function HomePage() {
       setGameweeksLoading(false);
       setPaymentsLoading(false);
       setEntryStatusLoading(false);
+      setLeaderboardLoading(false);
       return;
     }
 
@@ -60,13 +77,19 @@ export default function HomePage() {
     setGameweeksLoading(true);
     setPaymentsLoading(true);
     setEntryStatusLoading(true);
+    setLeaderboardLoading(true);
 
-    const [gameweeksResult, paymentsResult, entryStatusResult] =
-      await Promise.allSettled([
-        getGameweeks(),
-        getPayments(currentGameweek.id),
-        getGameweekEntryStatus(),
-      ]);
+    const [
+      gameweeksResult,
+      paymentsResult,
+      entryStatusResult,
+      leaderboardResult,
+    ] = await Promise.allSettled([
+      getGameweeks(),
+      getPayments(currentGameweek.id),
+      getGameweekEntryStatus(),
+      getCurrentGameweekLeaderboard(),
+    ]);
 
     if (gameweeksResult.status === "fulfilled") {
       setGameweeks(gameweeksResult.value);
@@ -86,9 +109,14 @@ export default function HomePage() {
       setError(true);
     }
 
+    if (leaderboardResult.status === "fulfilled") {
+      setLeaderboard(leaderboardResult.value);
+    }
+
     setGameweeksLoading(false);
     setPaymentsLoading(false);
     setEntryStatusLoading(false);
+    setLeaderboardLoading(false);
   }, [currentGameweek]);
 
   const refreshEntryStatus = useCallback(async () => {
@@ -133,6 +161,7 @@ export default function HomePage() {
     !gameweeksLoading &&
     !paymentsLoading &&
     !entryStatusLoading &&
+    !leaderboardLoading &&
     !currentGameweek
   ) {
     return (
@@ -175,6 +204,8 @@ export default function HomePage() {
           status={entryStatus?.status ?? "closed"}
           loading={paymentsLoading || entryStatusLoading}
         />
+
+        {leaderboard && <LeaderboardSection leaderboard={leaderboard} />}
 
         <CurrentParticipants
           participants={participants}

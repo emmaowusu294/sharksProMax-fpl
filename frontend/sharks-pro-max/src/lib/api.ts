@@ -2,6 +2,7 @@ import type {
   GameweekSummary,
   Gameweek,
   GameweekEntryStatus,
+  GameweekLeaderboard,
   InitializePaymentPayload,
   InitializePaymentResponse,
   Payment,
@@ -105,4 +106,7 @@ export function getGameweekEntryStatus(): Promise<GameweekEntryStatus> {
   return request<GameweekEntryStatus>("/api/gameweeks/entry-status");
 }
 
+export function getCurrentGameweekLeaderboard(): Promise<GameweekLeaderboard> {
+  return request<GameweekLeaderboard>("/api/gameweeks/leaderboard");
+}
 export { ApiError };
