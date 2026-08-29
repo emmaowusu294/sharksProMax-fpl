@@ -204,6 +204,8 @@ public class FplService : IFplService
         var page = 1;
         var hasNext = true;
 
+        DateTimeOffset lastUpdated = default;
+
         while (hasNext)
         {
             var response =
@@ -218,6 +220,11 @@ public class FplService : IFplService
                     "Unable to retrieve FPL league standings.");
             }
 
+            if (lastUpdated == default)
+            {
+                lastUpdated = response.LastUpdatedData;
+            }
+
             allStandings.AddRange(response.Standings.Results);
 
             hasNext = response.Standings.HasNext;
@@ -225,8 +232,8 @@ public class FplService : IFplService
         }
 
         var orderedStandings = allStandings
-    .OrderByDescending(entry => entry.EventTotal)
-    .ToList();
+            .OrderByDescending(entry => entry.EventTotal)
+            .ToList();
 
         var leaderboard = new List<LeaderboardEntryDto>();
 
@@ -255,7 +262,7 @@ public class FplService : IFplService
         var result = new GameweekLeaderboardDto
         {
             GameweekId = currentGameweek.Id,
-            LastUpdated = DateTimeOffset.UtcNow,
+            LastUpdated = lastUpdated,
             Entries = leaderboard
         };
 

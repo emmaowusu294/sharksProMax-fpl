@@ -6,6 +6,9 @@ public class FplLeagueStandingsResponse
 {
     [JsonPropertyName("standings")]
     public FplLeagueStandings Standings { get; set; } = null!;
+
+    [JsonPropertyName("last_updated_data")]
+    public DateTimeOffset LastUpdatedData { get; set; }
 }
 
 public class FplLeagueStandings
@@ -15,9 +18,6 @@ public class FplLeagueStandings
 
     [JsonPropertyName("has_next")]
     public bool HasNext { get; set; }
-
-    [JsonPropertyName("page")]
-    public int Page { get; set; }
 }
 
 public class FplLeagueStanding
