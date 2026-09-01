@@ -22,6 +22,9 @@ public class FplLeagueStandings
 
 public class FplLeagueStanding
 {
+    [JsonPropertyName("entry")]
+    public int EntryId { get; set; }
+
     [JsonPropertyName("player_name")]
     public string PlayerName { get; set; } = string.Empty;
 

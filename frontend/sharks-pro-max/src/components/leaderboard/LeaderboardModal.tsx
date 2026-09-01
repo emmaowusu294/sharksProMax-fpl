@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import type { GameweekLeaderboard } from "@/lib/types";
+import ChipIndicator from "./ChipIndicator";
 
 interface LeaderboardModalProps {
   leaderboard: GameweekLeaderboard;
@@ -82,7 +83,7 @@ export default function LeaderboardModal({
       role="presentation"
     >
       <div
-        className="flex max-h-[85vh] w-full max-w-2xl flex-col rounded-[28px] border border-line bg-bg-surface shadow-2xl"
+        className="flex max-h-[92vh] w-full max-w-2xl flex-col rounded-[28px] border border-line bg-bg-surface shadow-2xl"
         onClick={(event) => event.stopPropagation()}
         role="dialog"
         aria-modal="true"
@@ -114,7 +115,7 @@ export default function LeaderboardModal({
         </div>
 
         {/* Search */}
-        <div className="border-b border-line p-6">
+        <div className="border-b border-line px-6 py-4 sm:p-6">
           <input
             type="search"
             value={searchQuery}
@@ -137,9 +138,13 @@ export default function LeaderboardModal({
                 </div>
 
                 <div className="min-w-0 flex-1">
-                  <p className="truncate font-semibold text-ink">
-                    {entry.teamName}
-                  </p>
+                  <div className="flex items-center gap-2">
+                    <p className="truncate font-semibold text-ink">
+                      {entry.teamName}
+                    </p>
+
+                    <ChipIndicator chipUsed={entry.chipUsed} />
+                  </div>
 
                   <p className="truncate text-sm text-ink-muted">
                     {entry.managerName}
@@ -167,11 +172,28 @@ export default function LeaderboardModal({
         </div>
 
         {/* Footer */}
+        {/* Footer */}
         <div className="border-t border-line px-6 py-4">
           <p className="text-xs text-ink-faint">
             Showing {filteredEntries.length} of {leaderboard.entries.length}{" "}
             managers
           </p>
+
+          <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-ink-muted">
+            <span className="font-semibold text-ink-faint">
+              CHIP INDICATOR :
+            </span>
+
+            <span className="flex items-center gap-1.5">
+              <ChipIndicator chipUsed="3xc" />
+              Triple Captain used
+            </span>
+
+            <span className="flex items-center gap-1.5">
+              <ChipIndicator chipUsed="bboost" />
+              Bench Boost used
+            </span>
+          </div>
         </div>
       </div>
     </div>

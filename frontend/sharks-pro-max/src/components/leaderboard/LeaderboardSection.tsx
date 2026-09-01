@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { GameweekLeaderboard } from "@/lib/types";
 import LeaderboardModal from "./LeaderboardModal";
 import { sendGAEvent } from "@next/third-parties/google";
+import ChipIndicator from "./ChipIndicator";
 
 interface LeaderboardSectionProps {
   leaderboard: GameweekLeaderboard;
@@ -64,9 +65,13 @@ export default function LeaderboardSection({
 
               {/* Manager and team */}
               <div className="min-w-0 flex-1">
-                <p className="truncate font-semibold text-ink">
-                  {entry.teamName}
-                </p>
+                <div className="flex items-center gap-2">
+                  <p className="truncate font-semibold text-ink">
+                    {entry.teamName}
+                  </p>
+
+                  <ChipIndicator chipUsed={entry.chipUsed} />
+                </div>
 
                 <p className="truncate text-sm text-ink-muted">
                   {entry.managerName}

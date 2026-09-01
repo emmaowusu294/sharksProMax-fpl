@@ -67,13 +67,20 @@ export interface GameweekEntryStatus {
 
 export interface LeaderboardEntry {
   rank: number;
+
   managerName: string;
+
   teamName: string;
+
   points: number;
+
+  chipUsed: string | null;
 }
 
 export interface GameweekLeaderboard {
   gameweekId: number;
+
   lastUpdated: string;
+
   entries: LeaderboardEntry[];
 }

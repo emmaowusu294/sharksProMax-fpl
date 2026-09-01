@@ -241,6 +241,34 @@ public class FplService : IFplService
             .OrderByDescending(entry => entry.EventTotal)
             .ToList();
 
+
+        // Fetch all managers' chip histories concurrently
+        var managerChipTasks = orderedStandings.Select(async entry =>
+        {
+            var chips = await GetManagerChipsAsync(
+                entry.EntryId,
+                cancellationToken);
+
+            var relevantChip = chips.FirstOrDefault(chip =>
+                chip.Event == currentGameweek.Id &&
+                (chip.Name == "3xc" || chip.Name == "bboost"));
+
+            return new
+            {
+                EntryId = entry.EntryId,
+                ChipUsed = relevantChip?.Name
+            };
+        });
+
+        var managerChips = await Task.WhenAll(managerChipTasks);
+
+
+        // Create fast lookup: EntryId -> ChipUsed
+        var chipLookup = managerChips.ToDictionary(
+            item => item.EntryId,
+            item => item.ChipUsed);
+
+
         var leaderboard = new List<LeaderboardEntryDto>();
 
         var previousPoints = -1;
@@ -261,7 +289,8 @@ public class FplService : IFplService
                 Rank = rank,
                 ManagerName = entry.PlayerName,
                 TeamName = entry.EntryName,
-                Points = entry.EventTotal
+                Points = entry.EventTotal,
+                ChipUsed = chipLookup.GetValueOrDefault(entry.EntryId)
             });
         }
 
@@ -286,7 +315,6 @@ public class FplService : IFplService
 
 
 
-
     //helper functions
 
     private static GameweekStatusDto MapGameweek(FplEvent gameweek)
@@ -300,6 +328,24 @@ public class FplService : IFplService
             Finished = gameweek.Finished,
             DataChecked = gameweek.DataChecked
         };
+    }
+
+    private async Task<IReadOnlyList<FplChip>> GetManagerChipsAsync(
+    int entryId,
+    CancellationToken cancellationToken)
+    {
+        var response =
+            await _httpClient.GetFromJsonAsync<FplManagerHistoryResponse>(
+                $"api/entry/{entryId}/history/",
+                cancellationToken);
+
+        if (response is null)
+        {
+            throw new InvalidOperationException(
+                $"Unable to retrieve history for entry {entryId}.");
+        }
+
+        return response.Chips;
     }
 }
 
