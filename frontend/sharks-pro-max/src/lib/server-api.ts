@@ -8,9 +8,7 @@ const API_URL =
 
 export async function getCurrentGameweekCached(): Promise<Gameweek> {
   const response = await fetch(`${API_URL}/api/gameweeks/current`, {
-    next: {
-      revalidate: 60,
-    },
+    cache: "no-store",
   });
 
   if (!response.ok) {

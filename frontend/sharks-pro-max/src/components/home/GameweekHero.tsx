@@ -154,15 +154,19 @@ export default function GameweekHero({
         </div>
 
         <h1 className="font-display max-w-lg text-4xl font-bold leading-[1.08] text-ink sm:text-5xl">
-          {entriesOpen
-            ? "The Sharks are back!"
-            : entriesUpcoming
-              ? "Entries will open soon."
-              : "All the best to the managers!"}
+          {entryStatusLoading
+            ? "Getting the gameweek ready..."
+            : entriesOpen
+              ? "The Sharks are back!"
+              : entriesUpcoming
+                ? "Entries will open soon."
+                : "All the best to the managers!"}
         </h1>
 
         <p className="max-w-sm text-[15px] leading-relaxed text-ink-muted">
-          {entriesOpen ? (
+          {entryStatusLoading ? (
+            "Checking the gameweek status..."
+          ) : entriesOpen ? (
             participantCount > 0 ? (
               <>
                 <span className="font-semibold text-ink">
