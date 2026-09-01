@@ -24,34 +24,40 @@ public class FplService : IFplService
         _httpClient = httpClient;
         _cache = cache;
     }
-
     public async Task<GameweekStatusDto> GetCurrentGameweekAsync(
         CancellationToken cancellationToken = default)
     {
-        var response = await GetBootstrapAsync(
-            cancellationToken);
+        var response = await GetBootstrapAsync(cancellationToken);
 
         var currentGameweek = response.Events
             .FirstOrDefault(e => e.IsCurrent);
 
-        var gameweek = currentGameweek
-            ?? response.Events.FirstOrDefault(e => e.IsNext);
+        var nextGameweek = response.Events
+            .FirstOrDefault(e => e.IsNext);
 
-        if (gameweek is null)
+        // If the current gameweek is still being played,
+        // it remains the active competition gameweek.
+        if (currentGameweek is not null &&
+            (!currentGameweek.Finished || !currentGameweek.DataChecked))
         {
-            throw new InvalidOperationException(
-                "Unable to determine the current FPL Gameweek.");
+            return MapGameweek(currentGameweek);
         }
 
-        return new GameweekStatusDto
+        // Once the current gameweek is completely finished,
+        // move the competition to the next gameweek.
+        if (nextGameweek is not null)
         {
-            Id = gameweek.Id,
-            DeadlineTime = gameweek.DeadlineTime,
-            IsCurrent = gameweek.IsCurrent,
-            IsNext = gameweek.IsNext,
-            Finished = gameweek.Finished,
-            DataChecked = gameweek.DataChecked
-        };
+            return MapGameweek(nextGameweek);
+        }
+
+        // Fallback to the current gameweek if no next gameweek exists.
+        if (currentGameweek is not null)
+        {
+            return MapGameweek(currentGameweek);
+        }
+
+        throw new InvalidOperationException(
+            "Unable to determine the active FPL Gameweek.");
     }
 
     public async Task<IReadOnlyList<GameweekDto>> GetGameweeksAsync(
@@ -163,9 +169,9 @@ public class FplService : IFplService
         }
 
         _cache.Set(
-            BootstrapCacheKey,
-            response,
-            TimeSpan.FromHours(1));
+    BootstrapCacheKey,
+    response,
+    TimeSpan.FromMinutes(5));
 
         return response;
     }
@@ -273,4 +279,30 @@ public class FplService : IFplService
 
         return result;
     }
+
+
+
+
+
+
+
+
+    //helper functions
+
+    private static GameweekStatusDto MapGameweek(FplEvent gameweek)
+    {
+        return new GameweekStatusDto
+        {
+            Id = gameweek.Id,
+            DeadlineTime = gameweek.DeadlineTime,
+            IsCurrent = gameweek.IsCurrent,
+            IsNext = gameweek.IsNext,
+            Finished = gameweek.Finished,
+            DataChecked = gameweek.DataChecked
+        };
+    }
 }
+
+
+
+
