@@ -9,4 +9,6 @@ public class LeaderboardEntryDto
     public string TeamName { get; set; } = string.Empty;
 
     public int Points { get; set; }
+
+    public string? ChipUsed { get; set; }
 }
