@@ -1,10 +1,14 @@
 "use client";
 
 import { useState } from "react";
+
 import { sendGAEvent } from "@next/third-parties/google";
+
 import { initializePayment, ApiError } from "@/lib/api";
 
 import type { InitializePaymentPayload } from "@/lib/types";
+
+import FplManagerSelect from "./FplManagerSelect";
 
 interface PaymentFormProps {
   gameweekLabel: string;
@@ -23,12 +27,8 @@ const GH_PHONE_REGEX = /^(?:(0)(2|3|5)\d{8}|\+233(2|3|5)\d{8})$/;
 function validate(form: FormState): FormErrors {
   const errors: FormErrors = {};
 
-  if (!form.name.trim()) {
-    errors.name = "Enter your full name.";
-  }
-
-  if (!form.fplTeamName.trim()) {
-    errors.fplTeamName = "Enter your FPL team name.";
+  if (!form.fplEntryId) {
+    errors.fplEntryId = "Select your FPL manager.";
   }
 
   if (!form.email.trim()) {
@@ -57,8 +57,7 @@ export default function PaymentForm({
   onCancel,
 }: PaymentFormProps) {
   const [form, setForm] = useState<FormState>({
-    name: "",
-    fplTeamName: "",
+    fplEntryId: 0,
     email: "",
     customerPhone: "",
   });
@@ -108,6 +107,7 @@ export default function PaymentForm({
         window.location.href = url;
       } else {
         setSubmitError("We couldn't start your payment. Please try again.");
+
         setSubmitting(false);
       }
     } catch (err) {
@@ -131,21 +131,10 @@ export default function PaymentForm({
         <p className="mt-1 text-sm text-ink-muted">Your details</p>
       </div>
 
-      <Field
-        label="Full name"
-        id="name"
-        value={form.name}
-        onChange={(v) => update("name", v)}
-        error={errors.name}
-        autoComplete="name"
-      />
-
-      <Field
-        label="FPL team name"
-        id="fplTeamName"
-        value={form.fplTeamName}
-        onChange={(v) => update("fplTeamName", v)}
-        error={errors.fplTeamName}
+      <FplManagerSelect
+        value={form.fplEntryId}
+        onChange={(entryId) => update("fplEntryId", entryId)}
+        error={errors.fplEntryId}
       />
 
       <Field
@@ -153,7 +142,7 @@ export default function PaymentForm({
         id="email"
         type="email"
         value={form.email}
-        onChange={(v) => update("email", v)}
+        onChange={(value) => update("email", value)}
         error={errors.email}
         autoComplete="email"
       />
@@ -163,7 +152,7 @@ export default function PaymentForm({
         id="customerPhone"
         type="tel"
         value={form.customerPhone}
-        onChange={(v) => update("customerPhone", v)}
+        onChange={(value) => update("customerPhone", value)}
         error={errors.customerPhone}
         placeholder="024XXXXXXX"
         autoComplete="tel"

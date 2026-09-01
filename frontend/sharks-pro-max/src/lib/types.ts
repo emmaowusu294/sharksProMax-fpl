@@ -26,8 +26,7 @@ export interface Payment {
 }
 
 export interface InitializePaymentPayload {
-  name: string;
-  fplTeamName: string;
+  fplEntryId: number;
   email: string;
   customerPhone: string;
 }
@@ -65,7 +64,17 @@ export interface GameweekEntryStatus {
   message: string;
 }
 
+export interface FplLeagueManager {
+  entryId: number;
+
+  managerName: string;
+
+  teamName: string;
+}
+
 export interface LeaderboardEntry {
+  entryId: number;
+
   rank: number;
 
   managerName: string;
@@ -75,6 +84,8 @@ export interface LeaderboardEntry {
   points: number;
 
   chipUsed: string | null;
+
+  isPaid: boolean;
 }
 
 export interface GameweekLeaderboard {

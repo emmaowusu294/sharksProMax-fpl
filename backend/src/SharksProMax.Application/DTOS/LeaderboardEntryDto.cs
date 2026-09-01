@@ -1,7 +1,7 @@
-﻿namespace SharksProMax.Application.Fpl.DTOs;
-
-public class LeaderboardEntryDto
+﻿public class LeaderboardEntryDto
 {
+    public int EntryId { get; set; }
+
     public int Rank { get; set; }
 
     public string ManagerName { get; set; } = string.Empty;
@@ -11,4 +11,6 @@ public class LeaderboardEntryDto
     public int Points { get; set; }
 
     public string? ChipUsed { get; set; }
+
+    public bool IsPaid { get; set; }
 }

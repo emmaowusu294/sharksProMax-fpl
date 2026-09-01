@@ -6,6 +6,8 @@ public class Payment
 
     public int Gameweek { get; set; }
 
+    public int FplEntryId { get; set; }
+
     public string Name { get; set; } = null!;
 
     public string FplTeamName { get; set; } = null!;

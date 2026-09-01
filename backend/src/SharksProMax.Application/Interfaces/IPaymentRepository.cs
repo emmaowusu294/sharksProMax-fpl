@@ -1,4 +1,5 @@
-﻿using SharksProMax.Domain.Entities;
+﻿using SharksProMax.Application.Payments.DTOs;
+using SharksProMax.Domain.Entities;
 
 namespace SharksProMax.Application.Payments.Interfaces;
 
@@ -22,4 +23,8 @@ public interface IPaymentRepository
 
     Task<IReadOnlyList<Payment>> GetAllAsync(
     CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<PaymentGameweekSummaryDto>>
+    GetGameweekPaymentSummariesAsync(
+        CancellationToken cancellationToken = default);
 }

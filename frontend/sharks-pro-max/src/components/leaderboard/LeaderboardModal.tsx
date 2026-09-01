@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { GameweekLeaderboard } from "@/lib/types";
 import ChipIndicator from "./ChipIndicator";
+import UnpaidIndicator from "./UnpaidIndicator";
 
 interface LeaderboardModalProps {
   leaderboard: GameweekLeaderboard;
@@ -144,6 +145,8 @@ export default function LeaderboardModal({
                     </p>
 
                     <ChipIndicator chipUsed={entry.chipUsed} />
+
+                    {/* <UnpaidIndicator isPaid={entry.isPaid} /> */}
                   </div>
 
                   <p className="truncate text-sm text-ink-muted">
@@ -172,7 +175,7 @@ export default function LeaderboardModal({
         </div>
 
         {/* Footer */}
-        {/* Footer */}
+
         <div className="border-t border-line px-6 py-4">
           <p className="text-xs text-ink-faint">
             Showing {filteredEntries.length} of {leaderboard.entries.length}{" "}
@@ -193,6 +196,11 @@ export default function LeaderboardModal({
               <ChipIndicator chipUsed="bboost" />
               Bench Boost used
             </span>
+
+            {/* <span className="flex items-center gap-1.5">
+              <UnpaidIndicator isPaid={false} />
+              Bro did not pay😭
+            </span> */}
           </div>
         </div>
       </div>
