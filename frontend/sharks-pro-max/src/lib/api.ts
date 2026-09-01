@@ -3,6 +3,7 @@ import type {
   Gameweek,
   GameweekEntryStatus,
   GameweekLeaderboard,
+  FplLeagueManager,
   InitializePaymentPayload,
   InitializePaymentResponse,
   Payment,
@@ -109,4 +110,9 @@ export function getGameweekEntryStatus(): Promise<GameweekEntryStatus> {
 export function getCurrentGameweekLeaderboard(): Promise<GameweekLeaderboard> {
   return request<GameweekLeaderboard>("/api/gameweeks/leaderboard");
 }
+
+export function getFplLeagueManagers(): Promise<FplLeagueManager[]> {
+  return request<FplLeagueManager[]>("/api/fpl/managers");
+}
+
 export { ApiError };

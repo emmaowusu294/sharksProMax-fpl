@@ -16,4 +16,12 @@ public interface IFplService
     Task<GameweekLeaderboardDto>
         GetCurrentGameweekLeaderboardAsync(
             CancellationToken cancellationToken = default);
+
+    Task<FplLeagueManagerDto?> GetLeagueManagerByEntryIdAsync(
+    int entryId,
+    CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<FplLeagueManagerDto>>
+    GetLeagueManagersAsync(
+        CancellationToken cancellationToken = default);
 }

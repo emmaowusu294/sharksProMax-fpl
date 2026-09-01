@@ -10,13 +10,8 @@ public class InitializePaymentRequestValidator
     public InitializePaymentRequestValidator(
         IPhoneNumberFormatter phoneNumberFormatter)
     {
-        RuleFor(x => x.Name)
-            .NotEmpty()
-            .MaximumLength(150);
-
-        RuleFor(x => x.FplTeamName)
-            .NotEmpty()
-            .MaximumLength(150);
+        RuleFor(x => x.FplEntryId)
+            .GreaterThan(0);
 
         RuleFor(x => x.Email)
             .NotEmpty()

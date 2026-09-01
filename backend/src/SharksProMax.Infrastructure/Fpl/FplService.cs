@@ -3,26 +3,37 @@
 using Microsoft.Extensions.Caching.Memory;
 using SharksProMax.Application.Fpl;
 using SharksProMax.Application.Fpl.DTOs;
+using SharksProMax.Application.Payments.Interfaces;
 using SharksProMax.Infrastructure.Fpl.Models;
+using SharksProMax.Infrastructure.Persistence.Repositories;
 using System.Net.Http.Json;
 
 namespace SharksProMax.Infrastructure.Fpl;
 
 public class FplService : IFplService
-{
-    private const string BootstrapCacheKey = "fpl-bootstrap";
-    private const string LeaderboardCacheKey = "fpl-current-gameweek-leaderboard";
-    private const string LeagueId = "1289160";
 
+{
     private readonly HttpClient _httpClient;
     private readonly IMemoryCache _cache;
 
+    private const string BootstrapCacheKey = "fpl-bootstrap";
+    private const string LeaderboardCacheKey = "fpl-current-gameweek-leaderboard";
+    private const string LeagueManagersCacheKey =
+    "league-managers";
+    private const string LeagueId = "1289160";
+
+    private readonly IPaymentRepository _paymentRepository;
+
+
+
     public FplService(
         HttpClient httpClient,
-        IMemoryCache cache)
+        IMemoryCache cache,
+        IPaymentRepository paymentRepository)
     {
         _httpClient = httpClient;
         _cache = cache;
+        _paymentRepository = paymentRepository;
     }
     public async Task<GameweekStatusDto> GetCurrentGameweekAsync(
         CancellationToken cancellationToken = default)
@@ -180,8 +191,8 @@ public class FplService : IFplService
     //leaderboard
 
     public async Task<GameweekLeaderboardDto>
-    GetCurrentGameweekLeaderboardAsync(
-        CancellationToken cancellationToken = default)
+        GetCurrentGameweekLeaderboardAsync(
+            CancellationToken cancellationToken = default)
     {
         var bootstrap = await GetBootstrapAsync(cancellationToken);
 
@@ -205,6 +216,22 @@ public class FplService : IFplService
             return cachedLeaderboard;
         }
 
+        // Get payments for the current Gameweek.
+        var payments = await _paymentRepository.GetAsync(
+            currentGameweek.Id,
+            cancellationToken);
+
+        // Create a fast lookup containing only managers
+        // with successful payments.
+        var paidEntryIds = payments
+            .Where(payment =>
+                string.Equals(
+                    payment.Status,
+                    "success",
+                    StringComparison.OrdinalIgnoreCase))
+            .Select(payment => payment.FplEntryId)
+            .ToHashSet();
+
         var allStandings = new List<FplLeagueStanding>();
 
         var page = 1;
@@ -212,6 +239,7 @@ public class FplService : IFplService
 
         DateTimeOffset lastUpdated = default;
 
+        // Fetch all pages of league standings.
         while (hasNext)
         {
             var response =
@@ -231,67 +259,109 @@ public class FplService : IFplService
                 lastUpdated = response.LastUpdatedData;
             }
 
-            allStandings.AddRange(response.Standings.Results);
+            allStandings.AddRange(
+                response.Standings.Results);
 
             hasNext = response.Standings.HasNext;
             page++;
         }
 
+        // Order by points for processing.
         var orderedStandings = allStandings
             .OrderByDescending(entry => entry.EventTotal)
             .ToList();
 
-
-        // Fetch all managers' chip histories concurrently
-        var managerChipTasks = orderedStandings.Select(async entry =>
-        {
-            var chips = await GetManagerChipsAsync(
-                entry.EntryId,
-                cancellationToken);
-
-            var relevantChip = chips.FirstOrDefault(chip =>
-                chip.Event == currentGameweek.Id &&
-                (chip.Name == "3xc" || chip.Name == "bboost"));
-
-            return new
+        // Fetch all managers' chip histories concurrently.
+        var managerChipTasks = orderedStandings.Select(
+            async entry =>
             {
-                EntryId = entry.EntryId,
-                ChipUsed = relevantChip?.Name
-            };
-        });
+                var chips = await GetManagerChipsAsync(
+                    entry.EntryId,
+                    cancellationToken);
 
-        var managerChips = await Task.WhenAll(managerChipTasks);
+                var relevantChip = chips.FirstOrDefault(
+                    chip =>
+                        chip.Event == currentGameweek.Id &&
+                        (chip.Name == "3xc" ||
+                         chip.Name == "bboost"));
 
+                return new
+                {
+                    EntryId = entry.EntryId,
+                    ChipUsed = relevantChip?.Name
+                };
+            });
 
-        // Create fast lookup: EntryId -> ChipUsed
+        var managerChips =
+            await Task.WhenAll(managerChipTasks);
+
+        // Create fast lookup:
+        // EntryId -> ChipUsed
         var chipLookup = managerChips.ToDictionary(
             item => item.EntryId,
             item => item.ChipUsed);
 
+        // Group paid managers first, then unpaid managers.
+        // Within each group, order by points descending.
+        var paymentOrderedStandings = orderedStandings
+            .Select(entry => new
+            {
+                Entry = entry,
+                IsPaid = paidEntryIds.Contains(entry.EntryId)
+            })
+            .OrderByDescending(item => item.IsPaid)
+            .ThenByDescending(item => item.Entry.EventTotal)
+            .ToList();
 
-        var leaderboard = new List<LeaderboardEntryDto>();
+        var leaderboard =
+            new List<LeaderboardEntryDto>();
 
         var previousPoints = -1;
+
+        bool? previousIsPaid = null;
+
         var rank = 0;
 
-        for (var index = 0; index < orderedStandings.Count; index++)
+        for (var index = 0;
+             index < paymentOrderedStandings.Count;
+             index++)
         {
-            var entry = orderedStandings[index];
+            var item = paymentOrderedStandings[index];
+            var entry = item.Entry;
 
-            if (entry.EventTotal != previousPoints)
+            var isNewPaymentGroup =
+                previousIsPaid.HasValue &&
+                item.IsPaid != previousIsPaid.Value;
+
+            var isNewScore =
+                entry.EventTotal != previousPoints;
+
+            // Assign a new rank when:
+            // - this is the first entry
+            // - payment group changes
+            // - points change within the same group
+            if (index == 0 ||
+                isNewPaymentGroup ||
+                isNewScore)
             {
                 rank = index + 1;
-                previousPoints = entry.EventTotal;
             }
 
-            leaderboard.Add(new LeaderboardEntryDto
-            {
-                Rank = rank,
-                ManagerName = entry.PlayerName,
-                TeamName = entry.EntryName,
-                Points = entry.EventTotal,
-                ChipUsed = chipLookup.GetValueOrDefault(entry.EntryId)
-            });
+            previousPoints = entry.EventTotal;
+            previousIsPaid = item.IsPaid;
+
+            leaderboard.Add(
+                new LeaderboardEntryDto
+                {
+                    EntryId = entry.EntryId,
+                    Rank = rank,
+                    ManagerName = entry.PlayerName,
+                    TeamName = entry.EntryName,
+                    Points = entry.EventTotal,
+                    ChipUsed = chipLookup.GetValueOrDefault(
+                        entry.EntryId),
+                    IsPaid = item.IsPaid
+                });
         }
 
         var result = new GameweekLeaderboardDto
@@ -309,7 +379,102 @@ public class FplService : IFplService
         return result;
     }
 
+    public async Task<FplLeagueManagerDto?>
+    GetLeagueManagerByEntryIdAsync(
+        int entryId,
+        CancellationToken cancellationToken = default)
+    {
+        var page = 1;
+        var hasNext = true;
 
+        while (hasNext)
+        {
+            var response =
+                await _httpClient.GetFromJsonAsync<FplLeagueStandingsResponse>(
+                    $"api/leagues-classic/{LeagueId}/standings/" +
+                    $"?page_new_entries=1&page_standings={page}",
+                    cancellationToken);
+
+            if (response?.Standings?.Results is null)
+            {
+                throw new InvalidOperationException(
+                    "Unable to retrieve FPL league standings.");
+            }
+
+            var manager = response.Standings.Results
+                .FirstOrDefault(entry => entry.EntryId == entryId);
+
+            if (manager is not null)
+            {
+                return new FplLeagueManagerDto
+                {
+                    EntryId = manager.EntryId,
+                    ManagerName = manager.PlayerName,
+                    TeamName = manager.EntryName
+                };
+            }
+
+            hasNext = response.Standings.HasNext;
+            page++;
+        }
+
+        return null;
+    }
+
+
+    public async Task<IReadOnlyList<FplLeagueManagerDto>>
+        GetLeagueManagersAsync(
+            CancellationToken cancellationToken = default)
+    {
+        // Return cached managers if available
+        if (_cache.TryGetValue(
+            LeagueManagersCacheKey,
+            out IReadOnlyList<FplLeagueManagerDto>? cachedManagers)
+            && cachedManagers is not null)
+        {
+            return cachedManagers;
+        }
+
+        var allManagers = new List<FplLeagueManagerDto>();
+
+        var page = 1;
+        var hasNext = true;
+
+        while (hasNext)
+        {
+            var response =
+                await _httpClient.GetFromJsonAsync<FplLeagueStandingsResponse>(
+                    $"api/leagues-classic/{LeagueId}/standings/" +
+                    $"?page_new_entries=1&page_standings={page}",
+                    cancellationToken);
+
+            if (response?.Standings?.Results is null)
+            {
+                throw new InvalidOperationException(
+                    "Unable to retrieve FPL league managers.");
+            }
+
+            var managers = response.Standings.Results
+                .Select(entry => new FplLeagueManagerDto
+                {
+                    EntryId = entry.EntryId,
+                    ManagerName = entry.PlayerName,
+                    TeamName = entry.EntryName
+                });
+
+            allManagers.AddRange(managers);
+
+            hasNext = response.Standings.HasNext;
+            page++;
+        }
+
+        _cache.Set(
+            LeagueManagersCacheKey,
+            allManagers,
+            TimeSpan.FromMinutes(5));
+
+        return allManagers;
+    }
 
 
 

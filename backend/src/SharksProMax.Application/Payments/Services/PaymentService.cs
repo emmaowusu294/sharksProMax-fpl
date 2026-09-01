@@ -38,11 +38,11 @@ public class PaymentService
     }
 
     public async Task<PaystackInitializationResult> InitializePaymentAsync(
-    InitializePaymentRequest request,
-    CancellationToken cancellationToken = default)
+        InitializePaymentRequest request,
+        CancellationToken cancellationToken = default)
     {
         var entryStatus = await _fplService.GetEntryStatusAsync(
-    cancellationToken);
+            cancellationToken);
 
         if (!entryStatus.IsOpen)
         {
@@ -54,6 +54,16 @@ public class PaymentService
         {
             throw new InvalidOperationException(
                 "No gameweek is currently available for entry.");
+        }
+
+        var manager = await _fplService.GetLeagueManagerByEntryIdAsync(
+            request.FplEntryId,
+            cancellationToken);
+
+        if (manager is null)
+        {
+            throw new InvalidOperationException(
+                "The selected FPL manager was not found in the Sharks Pro Max league.");
         }
 
         var gameweek = entryStatus.GameweekId.Value;
@@ -79,8 +89,11 @@ public class PaymentService
         {
             Id = Guid.NewGuid(),
             Gameweek = gameweek,
-            Name = request.Name,
-            FplTeamName = request.FplTeamName,
+
+            FplEntryId = manager.EntryId,
+            FplTeamName = manager.TeamName,
+
+            Name = manager.ManagerName,
             Email = request.Email,
             CustomerPhone = formattedPhoneNumber,
             Amount = entryFee,
@@ -201,8 +214,8 @@ public class PaymentService
 
 
     public async Task<IReadOnlyList<GameweekSummaryDto>>
-    GetGameweekSummariesAsync(
-        CancellationToken cancellationToken = default)
+        GetGameweekSummariesAsync(
+            CancellationToken cancellationToken = default)
     {
         if (_cache.TryGetValue(
             GameweekSummariesCacheKey,
@@ -218,37 +231,33 @@ public class PaymentService
         var currentGameweekTask = _fplService.GetCurrentGameweekAsync(
             cancellationToken);
 
-        var paymentsTask = _paymentRepository.GetAllAsync(
-            cancellationToken);
+        var paymentSummariesTask =
+            _paymentRepository.GetGameweekPaymentSummariesAsync(
+                cancellationToken);
 
         await Task.WhenAll(
             gameweeksTask,
             currentGameweekTask,
-            paymentsTask);
+            paymentSummariesTask);
 
         var gameweeks = await gameweeksTask;
         var currentGameweek = await currentGameweekTask;
-        var payments = await paymentsTask;
+        var paymentSummaries = await paymentSummariesTask;
 
         var summaries = gameweeks
             .Select(gameweek =>
             {
-                var successfulPayments = payments
-                    .Where(payment =>
-                        payment.Gameweek == gameweek.Id &&
-                        string.Equals(
-                            payment.Status,
-                            "success",
-                            StringComparison.OrdinalIgnoreCase))
-                    .ToList();
+                var paymentSummary = paymentSummaries
+                    .FirstOrDefault(summary =>
+                        summary.Gameweek == gameweek.Id);
 
                 return new GameweekSummaryDto
                 {
                     Id = gameweek.Id,
                     Name = gameweek.Name,
-                    EntryCount = successfulPayments.Count,
-                    CollectedMinorUnits = successfulPayments.Sum(
-                        payment => payment.Amount),
+                    EntryCount = paymentSummary?.EntryCount ?? 0,
+                    CollectedMinorUnits =
+                        paymentSummary?.CollectedMinorUnits ?? 0,
                     IsCurrent = gameweek.Id == currentGameweek.Id
                 };
             })

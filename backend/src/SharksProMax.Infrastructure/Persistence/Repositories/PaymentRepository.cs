@@ -1,4 +1,5 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using SharksProMax.Application.Payments.DTOs;
 using SharksProMax.Application.Payments.Interfaces;
 using SharksProMax.Domain.Entities;
 
@@ -21,13 +22,13 @@ public class PaymentRepository : IPaymentRepository
             payment,
             cancellationToken);
 
-        await _dbContext.SaveChangesAsync(cancellationToken);
+        await _dbContext.SaveChangesAsync(
+            cancellationToken);
     }
 
-
     public async Task<Payment?> GetByReferenceAsync(
-    string reference,
-    CancellationToken cancellationToken = default)
+        string reference,
+        CancellationToken cancellationToken = default)
     {
         return await _dbContext.Payments
             .FirstOrDefaultAsync(
@@ -36,17 +37,18 @@ public class PaymentRepository : IPaymentRepository
     }
 
     public async Task UpdateAsync(
-    Payment payment,
-    CancellationToken cancellationToken = default)
+        Payment payment,
+        CancellationToken cancellationToken = default)
     {
         _dbContext.Payments.Update(payment);
 
-        await _dbContext.SaveChangesAsync(cancellationToken);
+        await _dbContext.SaveChangesAsync(
+            cancellationToken);
     }
 
     public async Task<IReadOnlyList<Payment>> GetAsync(
-    int? gameweek = null,
-    CancellationToken cancellationToken = default)
+        int? gameweek = null,
+        CancellationToken cancellationToken = default)
     {
         var query = _dbContext.Payments
             .AsNoTracking();
@@ -58,15 +60,34 @@ public class PaymentRepository : IPaymentRepository
         }
 
         return await query
-            .OrderByDescending(payment => payment.CreatedAt)
+            .OrderByDescending(
+                payment => payment.CreatedAt)
             .ToListAsync(cancellationToken);
     }
 
     public async Task<IReadOnlyList<Payment>> GetAllAsync(
-    CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default)
     {
         return await _dbContext.Payments
             .AsNoTracking()
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<PaymentGameweekSummaryDto>>
+        GetGameweekPaymentSummariesAsync(
+            CancellationToken cancellationToken = default)
+    {
+        return await _dbContext.Payments
+            .AsNoTracking()
+            .Where(payment => payment.Status == "success")
+            .GroupBy(payment => payment.Gameweek)
+            .Select(group => new PaymentGameweekSummaryDto
+            {
+                Gameweek = group.Key,
+                EntryCount = group.Count(),
+                CollectedMinorUnits = group.Sum(
+                    payment => payment.Amount)
+            })
             .ToListAsync(cancellationToken);
     }
 }

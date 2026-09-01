@@ -1,10 +1,7 @@
-﻿namespace SharksProMax.Application.Payments.DTOs;
-
-public class InitializePaymentRequest
+﻿public class InitializePaymentRequest
 {
-    public string Name { get; set; } = null!;
 
-    public string FplTeamName { get; set; } = null!;
+    public int FplEntryId { get; set; }
 
     public string Email { get; set; } = null!;
 

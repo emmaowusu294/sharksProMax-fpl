@@ -12,6 +12,12 @@ public class PaymentConfiguration : IEntityTypeConfiguration<Payment>
 
         builder.HasKey(x => x.Id);
 
+        builder.Property(x => x.Gameweek)
+            .IsRequired();
+
+        builder.Property(x => x.FplEntryId)
+            .IsRequired();
+
         builder.Property(x => x.Name)
             .IsRequired()
             .HasMaxLength(150);
@@ -46,9 +52,6 @@ public class PaymentConfiguration : IEntityTypeConfiguration<Payment>
             .IsRequired()
             .HasMaxLength(100);
 
-        builder.HasIndex(x => x.Reference)
-            .IsUnique();
-
         builder.Property(x => x.PaystackId);
 
         builder.Property(x => x.CreatedAt)
@@ -56,9 +59,20 @@ public class PaymentConfiguration : IEntityTypeConfiguration<Payment>
 
         builder.Property(x => x.PaidAt);
 
-        builder.Property(x => x.Gameweek)
-            .IsRequired();
+        // Index used to quickly find a payment during
+        // Paystack verification/webhook processing.
+        builder.HasIndex(x => x.Reference)
+            .IsUnique();
 
-        builder.HasIndex(x => x.Gameweek);
+        // Useful when looking up payments for a specific
+        // FPL manager.
+        builder.HasIndex(x => x.FplEntryId);
+
+        // Useful for gameweek payment queries and summaries.
+        builder.HasIndex(x => new
+        {
+            x.Gameweek,
+            x.Status
+        });
     }
 }

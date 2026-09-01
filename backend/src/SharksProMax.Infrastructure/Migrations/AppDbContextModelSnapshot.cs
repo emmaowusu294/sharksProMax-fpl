@@ -49,6 +49,9 @@ namespace SharksProMax.Infrastructure.Migrations
                         .HasMaxLength(254)
                         .HasColumnType("character varying(254)");
 
+                    b.Property<int>("FplEntryId")
+                        .HasColumnType("integer");
+
                     b.Property<string>("FplTeamName")
                         .IsRequired()
                         .HasMaxLength(150)
@@ -84,10 +87,12 @@ namespace SharksProMax.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("Gameweek");
+                    b.HasIndex("FplEntryId");
 
                     b.HasIndex("Reference")
                         .IsUnique();
+
+                    b.HasIndex("Gameweek", "Status");
 
                     b.ToTable("Payments", (string)null);
                 });
