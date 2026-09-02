@@ -47,7 +47,7 @@ export default function PaymentModal({
       role="dialog"
       aria-modal="true"
       aria-label={`Enter ${gameweekLabel}`}
-      className="fixed inset-0 z-50 flex items-end justify-center sm:items-center"
+      className="fixed inset-0 z-50 flex items-end justify-center p-4 sm:items-center"
     >
       <div
         className="absolute inset-0 bg-black/60 backdrop-blur-sm"
@@ -55,7 +55,7 @@ export default function PaymentModal({
         aria-hidden="true"
       />
 
-      <div className="relative max-h-[calc(100dvh-1rem)] w-full max-w-md overflow-y-auto overscroll-contain animate-fin-rise rounded-t-[28px] border border-line bg-bg-surface px-6 pb-8 pt-6 sm:max-h-[90dvh] sm:rounded-[28px] sm:px-8 sm:py-8">
+      <div className="relative max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto overscroll-contain animate-fin-rise rounded-t-[28px] border border-line bg-bg-surface px-6 pb-8 pt-6 sm:max-h-[90dvh] sm:rounded-[28px] sm:px-8 sm:py-8">
         <button
           ref={closeButtonRef}
           type="button"

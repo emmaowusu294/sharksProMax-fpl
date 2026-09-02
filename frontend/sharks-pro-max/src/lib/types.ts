@@ -74,17 +74,12 @@ export interface FplLeagueManager {
 
 export interface LeaderboardEntry {
   entryId: number;
-
   rank: number;
-
   managerName: string;
-
   teamName: string;
-
   points: number;
-
   chipUsed: string | null;
-
+  hasExtraTransfers: boolean;
   isPaid: boolean;
 }
 
