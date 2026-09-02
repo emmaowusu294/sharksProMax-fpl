@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import type { GameweekLeaderboard } from "@/lib/types";
 import ChipIndicator from "./ChipIndicator";
-import UnpaidIndicator from "./UnpaidIndicator";
+// import UnpaidIndicator from "./UnpaidIndicator";
+import ExtraTransferIndicator from "./ExtraTransferIndicator";
 
 interface LeaderboardModalProps {
   leaderboard: GameweekLeaderboard;
@@ -146,6 +147,10 @@ export default function LeaderboardModal({
 
                     <ChipIndicator chipUsed={entry.chipUsed} />
 
+                    <ExtraTransferIndicator
+                      hasExtraTransfers={entry.hasExtraTransfers}
+                    />
+
                     {/* <UnpaidIndicator isPaid={entry.isPaid} /> */}
                   </div>
 
@@ -183,9 +188,7 @@ export default function LeaderboardModal({
           </p>
 
           <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-ink-muted">
-            <span className="font-semibold text-ink-faint">
-              CHIP INDICATOR :
-            </span>
+            <span className="font-semibold text-ink-faint">INDICATORS :</span>
 
             <span className="flex items-center gap-1.5">
               <ChipIndicator chipUsed="3xc" />
@@ -195,6 +198,11 @@ export default function LeaderboardModal({
             <span className="flex items-center gap-1.5">
               <ChipIndicator chipUsed="bboost" />
               Bench Boost used
+            </span>
+
+            <span className="flex items-center gap-1.5">
+              <ExtraTransferIndicator hasExtraTransfers />
+              Extra transfer(s) made
             </span>
 
             {/* <span className="flex items-center gap-1.5">

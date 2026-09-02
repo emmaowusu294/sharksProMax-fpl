@@ -13,4 +13,6 @@
     public string? ChipUsed { get; set; }
 
     public bool IsPaid { get; set; }
+
+    public bool HasExtraTransfers { get; set; }
 }

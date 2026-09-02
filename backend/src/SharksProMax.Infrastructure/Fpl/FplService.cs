@@ -194,7 +194,11 @@ public class FplService : IFplService
         GetCurrentGameweekLeaderboardAsync(
             CancellationToken cancellationToken = default)
     {
+        Console.WriteLine("🏆 Starting leaderboard request...");
+
         var bootstrap = await GetBootstrapAsync(cancellationToken);
+
+        Console.WriteLine("✅ Bootstrap loaded.");
 
         var currentGameweek = bootstrap.Events
             .FirstOrDefault(e => e.IsCurrent);
@@ -205,6 +209,9 @@ public class FplService : IFplService
                 "Unable to determine the current FPL Gameweek.");
         }
 
+        Console.WriteLine(
+            $"📅 Current Gameweek: {currentGameweek.Id}");
+
         var leaderboardCacheKey =
             $"{LeaderboardCacheKey}-{currentGameweek.Id}";
 
@@ -213,16 +220,20 @@ public class FplService : IFplService
             out GameweekLeaderboardDto? cachedLeaderboard)
             && cachedLeaderboard is not null)
         {
+            Console.WriteLine("⚡ Returning cached leaderboard.");
+
             return cachedLeaderboard;
         }
 
-        // Get payments for the current Gameweek.
+        Console.WriteLine("💳 Fetching payments...");
+
         var payments = await _paymentRepository.GetAsync(
             currentGameweek.Id,
             cancellationToken);
 
-        // Create a fast lookup containing only managers
-        // with successful payments.
+        Console.WriteLine(
+            $"💳 Found {payments.Count} payments.");
+
         var paidEntryIds = payments
             .Where(payment =>
                 string.Equals(
@@ -232,6 +243,9 @@ public class FplService : IFplService
             .Select(payment => payment.FplEntryId)
             .ToHashSet();
 
+        Console.WriteLine(
+            $"✅ Found {paidEntryIds.Count} paid managers.");
+
         var allStandings = new List<FplLeagueStanding>();
 
         var page = 1;
@@ -239,9 +253,13 @@ public class FplService : IFplService
 
         DateTimeOffset lastUpdated = default;
 
-        // Fetch all pages of league standings.
+        Console.WriteLine("📊 Fetching league standings...");
+
         while (hasNext)
         {
+            Console.WriteLine(
+                $"📄 Fetching leaderboard page {page}...");
+
             var response =
                 await _httpClient.GetFromJsonAsync<FplLeagueStandingsResponse>(
                     $"api/leagues-classic/{LeagueId}/standings/" +
@@ -262,47 +280,66 @@ public class FplService : IFplService
             allStandings.AddRange(
                 response.Standings.Results);
 
+            Console.WriteLine(
+                $"📊 Page {page} returned " +
+                $"{response.Standings.Results.Count} managers.");
+
             hasNext = response.Standings.HasNext;
             page++;
         }
 
-        // Order by points for processing.
+        Console.WriteLine(
+            $"🏆 Total managers found: {allStandings.Count}");
+
         var orderedStandings = allStandings
             .OrderByDescending(entry => entry.EventTotal)
             .ToList();
 
-        // Fetch all managers' chip histories concurrently.
-        var managerChipTasks = orderedStandings.Select(
-            async entry =>
+        Console.WriteLine(
+            "🧠 Fetching manager histories...");
+
+        var managerHistoryTasks = orderedStandings.Select(async entry =>
+        {
+            Console.WriteLine(
+                $"🔎 Fetching history for Entry ID: {entry.EntryId}");
+
+            var history = await GetManagerHistoryAsync(
+                entry.EntryId,
+                cancellationToken);
+
+            var relevantChip = history.Chips.FirstOrDefault(chip =>
+                chip.Event == currentGameweek.Id &&
+                (chip.Name == "3xc" || chip.Name == "bboost"));
+
+            var currentGameweekHistory = history.Current
+                .FirstOrDefault(item =>
+                    item.Event == currentGameweek.Id);
+
+            return new
             {
-                var chips = await GetManagerChipsAsync(
-                    entry.EntryId,
-                    cancellationToken);
+                EntryId = entry.EntryId,
+                ChipUsed = relevantChip?.Name,
+                HasExtraTransfers =
+                    currentGameweekHistory?.EventTransfers > 1
+            };
+        });
 
-                var relevantChip = chips.FirstOrDefault(
-                    chip =>
-                        chip.Event == currentGameweek.Id &&
-                        (chip.Name == "3xc" ||
-                         chip.Name == "bboost"));
+        Console.WriteLine(
+            "⏳ Waiting for all manager histories...");
 
-                return new
-                {
-                    EntryId = entry.EntryId,
-                    ChipUsed = relevantChip?.Name
-                };
-            });
+        var managerHistories =
+            await Task.WhenAll(managerHistoryTasks);
 
-        var managerChips =
-            await Task.WhenAll(managerChipTasks);
+        Console.WriteLine(
+            $"✅ Finished fetching {managerHistories.Length} histories.");
 
-        // Create fast lookup:
-        // EntryId -> ChipUsed
-        var chipLookup = managerChips.ToDictionary(
-            item => item.EntryId,
-            item => item.ChipUsed);
+        var managerHistoryLookup =
+            managerHistories.ToDictionary(
+                item => item.EntryId);
 
-        // Group paid managers first, then unpaid managers.
-        // Within each group, order by points descending.
+        Console.WriteLine(
+            "💰 Ordering paid managers first...");
+
         var paymentOrderedStandings = orderedStandings
             .Select(entry => new
             {
@@ -322,6 +359,9 @@ public class FplService : IFplService
 
         var rank = 0;
 
+        Console.WriteLine(
+            "🥇 Building leaderboard...");
+
         for (var index = 0;
              index < paymentOrderedStandings.Count;
              index++)
@@ -336,10 +376,6 @@ public class FplService : IFplService
             var isNewScore =
                 entry.EventTotal != previousPoints;
 
-            // Assign a new rank when:
-            // - this is the first entry
-            // - payment group changes
-            // - points change within the same group
             if (index == 0 ||
                 isNewPaymentGroup ||
                 isNewScore)
@@ -350,19 +386,25 @@ public class FplService : IFplService
             previousPoints = entry.EventTotal;
             previousIsPaid = item.IsPaid;
 
-            leaderboard.Add(
-                new LeaderboardEntryDto
-                {
-                    EntryId = entry.EntryId,
-                    Rank = rank,
-                    ManagerName = entry.PlayerName,
-                    TeamName = entry.EntryName,
-                    Points = entry.EventTotal,
-                    ChipUsed = chipLookup.GetValueOrDefault(
-                        entry.EntryId),
-                    IsPaid = item.IsPaid
-                });
+            var managerHistory =
+                managerHistoryLookup.GetValueOrDefault(entry.EntryId);
+
+            leaderboard.Add(new LeaderboardEntryDto
+            {
+                EntryId = entry.EntryId,
+                Rank = rank,
+                ManagerName = entry.PlayerName,
+                TeamName = entry.EntryName,
+                Points = entry.EventTotal,
+                ChipUsed = managerHistory?.ChipUsed,
+                HasExtraTransfers =
+                    managerHistory?.HasExtraTransfers ?? false,
+                IsPaid = item.IsPaid
+            });
         }
+
+        Console.WriteLine(
+            $"🎉 Leaderboard built with {leaderboard.Count} entries.");
 
         var result = new GameweekLeaderboardDto
         {
@@ -375,6 +417,9 @@ public class FplService : IFplService
             leaderboardCacheKey,
             result,
             TimeSpan.FromMinutes(5));
+
+        Console.WriteLine(
+            "💾 Leaderboard cached successfully.");
 
         return result;
     }
@@ -495,9 +540,9 @@ public class FplService : IFplService
         };
     }
 
-    private async Task<IReadOnlyList<FplChip>> GetManagerChipsAsync(
-    int entryId,
-    CancellationToken cancellationToken)
+    private async Task<FplManagerHistoryResponse> GetManagerHistoryAsync(
+        int entryId,
+        CancellationToken cancellationToken)
     {
         var response =
             await _httpClient.GetFromJsonAsync<FplManagerHistoryResponse>(
@@ -510,7 +555,7 @@ public class FplService : IFplService
                 $"Unable to retrieve history for entry {entryId}.");
         }
 
-        return response.Chips;
+        return response;
     }
 }
 

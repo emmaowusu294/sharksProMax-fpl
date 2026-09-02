@@ -68,6 +68,7 @@ public class GameweeksController : ControllerBase
     GetCurrentGameweekLeaderboard(
         CancellationToken cancellationToken)
     {
+
         var leaderboard =
             await _fplService.GetCurrentGameweekLeaderboardAsync(
                 cancellationToken);
