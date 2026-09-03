@@ -522,7 +522,207 @@ public class FplService : IFplService
     }
 
 
+    //fixtures
 
+    public async Task<IReadOnlyList<FixtureDto>> GetFixturesAsync(
+        int gameweek,
+        CancellationToken cancellationToken = default)
+    {
+        // Get bootstrap data for team and player information.
+        var bootstrap = await GetBootstrapAsync(
+            cancellationToken);
+
+        // Fetch fixtures for the requested Gameweek.
+        var fixtures =
+            await _httpClient.GetFromJsonAsync<List<FplFixture>>(
+                $"api/fixtures/?event={gameweek}",
+                cancellationToken);
+
+        if (fixtures is null)
+        {
+            throw new InvalidOperationException(
+                "Unable to retrieve FPL fixtures.");
+        }
+
+        // Create fast lookups.
+        // Team ID -> Team
+        var teamLookup = bootstrap.Teams.ToDictionary(
+            team => team.Id);
+
+        // Player ID -> Player
+        var playerLookup = bootstrap.Elements.ToDictionary(
+            player => player.Id);
+
+        var result = fixtures
+            .Select(fixture =>
+            {
+                var homeTeam = teamLookup.GetValueOrDefault(
+                    fixture.TeamHome);
+
+                var awayTeam = teamLookup.GetValueOrDefault(
+                    fixture.TeamAway);
+
+                if (homeTeam is null || awayTeam is null)
+                {
+                    throw new InvalidOperationException(
+                        "Unable to match fixture teams.");
+                }
+
+                var events = new List<FixtureEventDto>();
+
+                // Goals
+                var goalsStat = fixture.Stats.FirstOrDefault(
+                    stat => stat.Identifier == "goals_scored");
+
+
+                if (goalsStat is not null)
+                {
+                    foreach (var goal in goalsStat.Home)
+                    {
+                        var player = playerLookup.GetValueOrDefault(
+                            goal.Element);
+
+                        if (player is null)
+                        {
+                            continue;
+                        }
+
+                        for (var i = 0; i < goal.Value; i++)
+                        {
+                            events.Add(new FixtureEventDto
+                            {
+                                Type = "goal",
+                                PlayerId = player.Id,
+                                PlayerName = player.WebName,
+                                PlayerImageUrl =
+                                    $"https://resources.premierleague.com/premierleague/photos/players/250x250/{player.OptaCode}.png",
+                                TeamId = fixture.TeamHome,
+                                Minute = 0
+                            });
+                        }
+                    }
+
+                    foreach (var goal in goalsStat.Away)
+                    {
+                        var player = playerLookup.GetValueOrDefault(
+                            goal.Element);
+
+                        if (player is null)
+                        {
+                            continue;
+                        }
+
+                        for (var i = 0; i < goal.Value; i++)
+                        {
+                            events.Add(new FixtureEventDto
+                            {
+                                Type = "goal",
+                                PlayerId = player.Id,
+                                PlayerName = player.WebName,
+                                PlayerImageUrl =
+                                    $"https://resources.premierleague.com/premierleague/photos/players/250x250/{player.OptaCode}.png",
+                                TeamId = fixture.TeamAway,
+                                Minute = 0
+                            });
+                        }
+                    }
+                }
+
+                // Assists
+                var assistsStat = fixture.Stats.FirstOrDefault(
+                    stat => stat.Identifier == "assists");
+
+                if (assistsStat is not null)
+                {
+                    foreach (var assist in assistsStat.Home)
+                    {
+                        var player = playerLookup.GetValueOrDefault(
+                            assist.Element);
+
+                        if (player is null)
+                        {
+                            continue;
+                        }
+
+                        for (var i = 0; i < assist.Value; i++)
+                        {
+                            events.Add(new FixtureEventDto
+                            {
+                                Type = "assist",
+                                PlayerId = player.Id,
+                                PlayerName = player.WebName,
+                                PlayerImageUrl =
+                                    $"https://resources.premierleague.com/premierleague/photos/players/250x250/{player.OptaCode}.png",
+                                TeamId = fixture.TeamHome,
+                                Minute = 0
+                            });
+                        }
+                    }
+
+                    foreach (var assist in assistsStat.Away)
+                    {
+                        var player = playerLookup.GetValueOrDefault(
+                            assist.Element);
+
+                        if (player is null)
+                        {
+                            continue;
+                        }
+
+                        for (var i = 0; i < assist.Value; i++)
+                        {
+                            events.Add(new FixtureEventDto
+                            {
+                                Type = "assist",
+                                PlayerId = player.Id,
+                                PlayerName = player.WebName,
+                                PlayerImageUrl =
+                                    $"https://resources.premierleague.com/premierleague/photos/players/250x250/{player.OptaCode}.png",
+                                TeamId = fixture.TeamAway,
+                                Minute = 0
+                            });
+                        }
+                    }
+                }
+
+                return new FixtureDto
+                {
+                    Id = fixture.Id,
+                    Gameweek = fixture.Event ?? gameweek,
+
+                    HomeTeamId = homeTeam.Id,
+                    HomeTeamName = homeTeam.Name,
+                    HomeTeamShortName = homeTeam.ShortName,
+
+                    HomeTeamBadgeUrl =
+                        $"https://resources.premierleague.com/premierleague/badges/t{homeTeam.Code}.svg",
+
+                    AwayTeamId = awayTeam.Id,
+                    AwayTeamName = awayTeam.Name,
+                    AwayTeamShortName = awayTeam.ShortName,
+
+                    AwayTeamBadgeUrl =
+                        $"https://resources.premierleague.com/premierleague/badges/t{awayTeam.Code}.svg",
+
+                    HomeScore = fixture.TeamHomeScore,
+                    AwayScore = fixture.TeamAwayScore,
+
+                    KickoffTime = fixture.KickoffTime,
+
+                    Started = fixture.Started,
+                    Finished = fixture.Finished,
+                    FinishedProvisional = fixture.FinishedProvisional,
+
+                    Minutes = fixture.Minutes,
+
+                    Events = events
+                };
+            })
+            .OrderBy(fixture => fixture.KickoffTime)
+            .ToList();
+
+        return result;
+    }
 
 
     //helper functions
@@ -557,8 +757,5 @@ public class FplService : IFplService
 
         return response;
     }
+
 }
-
-
-
-

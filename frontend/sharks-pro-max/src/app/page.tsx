@@ -13,6 +13,7 @@ import CommunityCTA from "@/components/home/CommunityCTA";
 import LeaderboardSection from "@/components/leaderboard/LeaderboardSection";
 import PaymentModal from "@/components/payments/PaymentModal";
 import ErrorState from "@/components/ui/ErrorState";
+import FixturePreview from "@/components/fixtures/FixturePreview";
 
 import {
   getCurrentGameweekLeaderboard,
@@ -206,6 +207,8 @@ export default function HomePage() {
         />
 
         {leaderboard && <LeaderboardSection leaderboard={leaderboard} />}
+
+        {currentGameweek && <FixturePreview gameweek={currentGameweek.id} />}
 
         <CurrentParticipants
           participants={participants}

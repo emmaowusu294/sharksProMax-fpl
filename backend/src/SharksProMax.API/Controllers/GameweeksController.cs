@@ -75,4 +75,16 @@ public class GameweeksController : ControllerBase
 
         return Ok(leaderboard);
     }
+
+    [HttpGet("{gameweek}/fixtures")]
+    public async Task<ActionResult<IReadOnlyList<FixtureDto>>> GetFixtures(
+    int gameweek,
+    CancellationToken cancellationToken)
+    {
+        var fixtures = await _fplService.GetFixturesAsync(
+            gameweek,
+            cancellationToken);
+
+        return Ok(fixtures);
+    }
 }
