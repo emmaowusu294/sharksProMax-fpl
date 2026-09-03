@@ -7,6 +7,7 @@ import type {
   InitializePaymentPayload,
   InitializePaymentResponse,
   Payment,
+  Fixture,
 } from "./types";
 
 const API_URL =
@@ -113,6 +114,10 @@ export function getCurrentGameweekLeaderboard(): Promise<GameweekLeaderboard> {
 
 export function getFplLeagueManagers(): Promise<FplLeagueManager[]> {
   return request<FplLeagueManager[]>("/api/fpl/managers");
+}
+
+export function getFixtures(gameweek: number): Promise<Fixture[]> {
+  return request<Fixture[]>(`/api/gameweeks/${gameweek}/fixtures`);
 }
 
 export { ApiError };

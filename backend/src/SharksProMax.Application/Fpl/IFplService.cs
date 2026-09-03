@@ -24,4 +24,8 @@ public interface IFplService
     Task<IReadOnlyList<FplLeagueManagerDto>>
     GetLeagueManagersAsync(
         CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<FixtureDto>> GetFixturesAsync(
+    int gameweek,
+    CancellationToken cancellationToken = default);
 }

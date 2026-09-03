@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import PageContainer from "@/components/layout/PageContainer";
 import StatCard from "@/components/ui/StatCard";
 import ParticipantList from "@/components/participants/ParticipantList";
+import FixturePreview from "@/components/fixtures/FixturePreview";
 import ErrorState from "@/components/ui/ErrorState";
 import { getGameweeks, getPayments } from "@/lib/api";
 import { useGameweek } from "@/context/GameweekContext";
@@ -16,6 +17,7 @@ import {
   getTotalCollectedMinorUnits,
   toPublicParticipant,
 } from "@/lib/utils";
+
 import type { Gameweek, Payment } from "@/lib/types";
 
 export default function GameweekDetailsPage() {
@@ -37,6 +39,7 @@ export default function GameweekDetailsPage() {
   async function loadData() {
     setGameweekLoading(true);
     setPaymentsLoading(true);
+
     setError(false);
     setGameweekError(false);
     setPaymentsError(false);
@@ -70,6 +73,7 @@ export default function GameweekDetailsPage() {
 
   useEffect(() => {
     loadData();
+
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gameweekId]);
 
@@ -95,28 +99,32 @@ export default function GameweekDetailsPage() {
 
   return (
     <PageContainer className="flex flex-col gap-10 py-6 sm:py-10">
-      <div className="flex items-center gap-3">
-        <span className="eyebrow text-cyan">
-          {gameweekLoading
-            ? "Gameweek"
-            : (gameweek?.name ?? `Gameweek ${gameweekId}`)}
-        </span>
+      {/* Gameweek Header */}
+      <div>
+        <div className="flex items-center gap-3">
+          <span className="eyebrow text-cyan">
+            {gameweekLoading
+              ? "Gameweek"
+              : (gameweek?.name ?? `Gameweek ${gameweekId}`)}
+          </span>
 
-        {!gameweekLoading &&
-          currentGameweek &&
-          gameweekId === currentGameweek.id && (
-            <span className="rounded-full bg-cyan/15 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-cyan">
-              Current
-            </span>
-          )}
+          {!gameweekLoading &&
+            currentGameweek &&
+            gameweekId === currentGameweek.id && (
+              <span className="rounded-full bg-cyan/15 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-cyan">
+                Current
+              </span>
+            )}
+        </div>
+
+        <h1 className="mt-2 font-display text-3xl font-bold text-ink sm:text-4xl">
+          {gameweekLoading
+            ? "Loading…"
+            : (gameweek?.name ?? `Gameweek ${gameweekId}`)}
+        </h1>
       </div>
 
-      <h1 className="font-display -mt-4 text-3xl font-bold text-ink sm:text-4xl">
-        {gameweekLoading
-          ? "Loading…"
-          : (gameweek?.name ?? `Gameweek ${gameweekId}`)}
-      </h1>
-
+      {/* Gameweek Stats */}
       <section className="grid grid-cols-2 gap-3 sm:gap-4">
         {paymentsLoading ? (
           <>
@@ -140,6 +148,10 @@ export default function GameweekDetailsPage() {
         )}
       </section>
 
+      {/* Fixtures */}
+      <FixturePreview gameweek={gameweekId} />
+
+      {/* Participants */}
       <section className="flex flex-col gap-4">
         <h2 className="font-display text-xl font-bold text-ink">
           Who&apos;s in?

@@ -90,3 +90,39 @@ export interface GameweekLeaderboard {
 
   entries: LeaderboardEntry[];
 }
+
+export interface FixtureEvent {
+  type: "goal" | "assist";
+  playerId: number;
+  playerName: string;
+  playerImageUrl: string;
+  teamId: number;
+  minute: number;
+}
+
+export interface Fixture {
+  id: number;
+  gameweek: number;
+
+  homeTeamId: number;
+  homeTeamName: string;
+  homeTeamShortName: string;
+  homeTeamBadgeUrl: string;
+
+  awayTeamId: number;
+  awayTeamName: string;
+  awayTeamShortName: string;
+  awayTeamBadgeUrl: string;
+
+  homeScore: number | null;
+  awayScore: number | null;
+
+  kickoffTime: string | null;
+
+  started: boolean;
+  finished: boolean;
+  finishedProvisional: boolean;
+  minutes: number;
+
+  events: FixtureEvent[];
+}
