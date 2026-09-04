@@ -553,6 +553,17 @@ public class FplService : IFplService
         var playerLookup = bootstrap.Elements.ToDictionary(
             player => player.Id);
 
+        // Build the Premier League player image URL.
+        string GetPlayerImageUrl(FplPlayer player)
+        {
+            var optaCode = player.OptaCode.StartsWith("p")
+                ? player.OptaCode[1..]
+                : player.OptaCode;
+
+            return
+                $"https://resources.premierleague.com/premierleague25/photos/players/110x140/{optaCode}.png";
+        }
+
         var result = fixtures
             .Select(fixture =>
             {
@@ -574,7 +585,6 @@ public class FplService : IFplService
                 var goalsStat = fixture.Stats.FirstOrDefault(
                     stat => stat.Identifier == "goals_scored");
 
-
                 if (goalsStat is not null)
                 {
                     foreach (var goal in goalsStat.Home)
@@ -594,8 +604,7 @@ public class FplService : IFplService
                                 Type = "goal",
                                 PlayerId = player.Id,
                                 PlayerName = player.WebName,
-                                PlayerImageUrl =
-                                    $"https://resources.premierleague.com/premierleague/photos/players/250x250/{player.OptaCode}.png",
+                                PlayerImageUrl = GetPlayerImageUrl(player),
                                 TeamId = fixture.TeamHome,
                                 Minute = 0
                             });
@@ -619,8 +628,7 @@ public class FplService : IFplService
                                 Type = "goal",
                                 PlayerId = player.Id,
                                 PlayerName = player.WebName,
-                                PlayerImageUrl =
-                                    $"https://resources.premierleague.com/premierleague/photos/players/250x250/{player.OptaCode}.png",
+                                PlayerImageUrl = GetPlayerImageUrl(player),
                                 TeamId = fixture.TeamAway,
                                 Minute = 0
                             });
@@ -651,8 +659,7 @@ public class FplService : IFplService
                                 Type = "assist",
                                 PlayerId = player.Id,
                                 PlayerName = player.WebName,
-                                PlayerImageUrl =
-                                    $"https://resources.premierleague.com/premierleague/photos/players/250x250/{player.OptaCode}.png",
+                                PlayerImageUrl = GetPlayerImageUrl(player),
                                 TeamId = fixture.TeamHome,
                                 Minute = 0
                             });
@@ -676,8 +683,7 @@ public class FplService : IFplService
                                 Type = "assist",
                                 PlayerId = player.Id,
                                 PlayerName = player.WebName,
-                                PlayerImageUrl =
-                                    $"https://resources.premierleague.com/premierleague/photos/players/250x250/{player.OptaCode}.png",
+                                PlayerImageUrl = GetPlayerImageUrl(player),
                                 TeamId = fixture.TeamAway,
                                 Minute = 0
                             });

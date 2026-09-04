@@ -89,17 +89,17 @@ function EventRow({
       {/* Player */}
       <div className="flex min-w-0 flex-1 items-center gap-2.5">
         <div className="h-8 w-8 shrink-0 overflow-hidden rounded-full border border-line bg-raised">
-          <img
-            src={event.playerImageUrl || "/images/player-avatar.png"}
-            alt=""
-            aria-hidden="true"
-            onError={(event) => {
-              event.currentTarget.onerror = null;
-              event.currentTarget.src = "/images/player-avatar.png";
-            }}
-            className="h-full w-full object-cover object-top scale-[2] translate-y-4"
-          />
-        </div>
+  <img
+    src={event.playerImageUrl || "/images/player-avatar.png"}
+    alt=""
+    aria-hidden="true"
+    onError={(event) => {
+      event.currentTarget.onerror = null;
+      event.currentTarget.src = "/images/player-avatar.png";
+    }}
+    className="h-full w-full object-cover object-top"
+  />
+</div>
 
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 items-center rounded-lg border border-line bg-raised/70 px-2.5 py-1.5">
