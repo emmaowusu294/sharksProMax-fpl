@@ -97,7 +97,7 @@ function EventRow({
               event.currentTarget.onerror = null;
               event.currentTarget.src = "/images/player-avatar.png";
             }}
-            className="h-full w-full object-cover object-top"
+            className="h-full w-full object-cover object-top scale-[1.5] translate-y-2"
           />
         </div>
 
