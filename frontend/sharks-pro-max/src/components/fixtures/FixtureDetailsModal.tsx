@@ -344,13 +344,15 @@ export default function FixtureDetailsModal({
               icon={<span className="text-base">◈</span>}
             />
 
-            <EventSection
-              title="Own Goals"
-              type="own_goal"
-              events={ownGoals}
-              fixture={fixture}
-              icon={<span className="text-base">↩</span>}
-            />
+            {ownGoals.length > 0 && (
+              <EventSection
+                title="Own Goals"
+                type="own_goal"
+                events={ownGoals}
+                fixture={fixture}
+                icon={<span className="text-base">↩</span>}
+              />
+            )}
           </div>
 
           {goals.length === 0 &&
