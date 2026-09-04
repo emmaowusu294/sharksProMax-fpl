@@ -220,7 +220,8 @@ export default function FixturePreview({ gameweek }: FixturePreviewProps) {
   );
 
   const liveFixtureCount = fixtures.filter(
-    (fixture) => fixture.started && !fixture.finished,
+    (fixture) =>
+      fixture.started && !fixture.finished && !fixture.finishedProvisional,
   ).length;
 
   function handlePreviewFixtureClick(fixture: Fixture) {
