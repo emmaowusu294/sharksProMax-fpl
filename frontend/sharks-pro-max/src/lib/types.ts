@@ -92,7 +92,7 @@ export interface GameweekLeaderboard {
 }
 
 export interface FixtureEvent {
-  type: "goal" | "assist";
+  type: "goal" | "own_goal" | "assist";
   playerId: number;
   playerName: string;
   playerImageUrl: string;

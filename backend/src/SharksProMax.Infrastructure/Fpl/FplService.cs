@@ -554,6 +554,8 @@ public class FplService : IFplService
             player => player.Id);
 
         // Build the Premier League player image URL.
+        // FPL OptaCodes may start with "p", while the image URL
+        // expects the numeric code without the leading "p".
         string GetPlayerImageUrl(FplPlayer player)
         {
             var optaCode = player.OptaCode.StartsWith("p")
@@ -567,6 +569,8 @@ public class FplService : IFplService
         var result = fixtures
             .Select(fixture =>
             {
+                // Match the fixture's team IDs with the full team
+                // information from bootstrap-static.
                 var homeTeam = teamLookup.GetValueOrDefault(
                     fixture.TeamHome);
 
@@ -579,14 +583,22 @@ public class FplService : IFplService
                         "Unable to match fixture teams.");
                 }
 
+                // All fixture events are collected here.
+                // This includes goals, own goals and assists.
                 var events = new List<FixtureEventDto>();
 
+
+                // ---------------------------------------------------------
                 // Goals
+                // ---------------------------------------------------------
+                // FPL provides goals_scored separately for the home
+                // and away teams.
                 var goalsStat = fixture.Stats.FirstOrDefault(
                     stat => stat.Identifier == "goals_scored");
 
                 if (goalsStat is not null)
                 {
+                    // Home team goals
                     foreach (var goal in goalsStat.Home)
                     {
                         var player = playerLookup.GetValueOrDefault(
@@ -597,6 +609,8 @@ public class FplService : IFplService
                             continue;
                         }
 
+                        // Value represents the number of goals scored
+                        // by this player in the fixture.
                         for (var i = 0; i < goal.Value; i++)
                         {
                             events.Add(new FixtureEventDto
@@ -604,13 +618,15 @@ public class FplService : IFplService
                                 Type = "goal",
                                 PlayerId = player.Id,
                                 PlayerName = player.WebName,
-                                PlayerImageUrl = GetPlayerImageUrl(player),
+                                PlayerImageUrl =
+                                    GetPlayerImageUrl(player),
                                 TeamId = fixture.TeamHome,
                                 Minute = 0
                             });
                         }
                     }
 
+                    // Away team goals
                     foreach (var goal in goalsStat.Away)
                     {
                         var player = playerLookup.GetValueOrDefault(
@@ -621,6 +637,8 @@ public class FplService : IFplService
                             continue;
                         }
 
+                        // Value represents the number of goals scored
+                        // by this player in the fixture.
                         for (var i = 0; i < goal.Value; i++)
                         {
                             events.Add(new FixtureEventDto
@@ -628,7 +646,8 @@ public class FplService : IFplService
                                 Type = "goal",
                                 PlayerId = player.Id,
                                 PlayerName = player.WebName,
-                                PlayerImageUrl = GetPlayerImageUrl(player),
+                                PlayerImageUrl =
+                                    GetPlayerImageUrl(player),
                                 TeamId = fixture.TeamAway,
                                 Minute = 0
                             });
@@ -636,12 +655,92 @@ public class FplService : IFplService
                     }
                 }
 
+
+                // ---------------------------------------------------------
+                // Own Goals
+                // ---------------------------------------------------------
+                // FPL tracks own goals separately from normal goals.
+                //
+                // The home/away value represents the team of the player
+                // who scored the own goal.
+                //
+                // We keep TeamId as the player's actual team because the
+                // event describes the player who committed the own goal.
+                // The fixture score is already provided separately by FPL.
+                var ownGoalsStat = fixture.Stats.FirstOrDefault(
+                    stat => stat.Identifier == "own_goals");
+
+                if (ownGoalsStat is not null)
+                {
+                    // Home team own goals
+                    foreach (var ownGoal in ownGoalsStat.Home)
+                    {
+                        var player = playerLookup.GetValueOrDefault(
+                            ownGoal.Element);
+
+                        if (player is null)
+                        {
+                            continue;
+                        }
+
+                        // Value represents the number of own goals
+                        // scored by this player in the fixture.
+                        for (var i = 0; i < ownGoal.Value; i++)
+                        {
+                            events.Add(new FixtureEventDto
+                            {
+                                Type = "own_goal",
+                                PlayerId = player.Id,
+                                PlayerName = player.WebName,
+                                PlayerImageUrl =
+                                    GetPlayerImageUrl(player),
+                                TeamId = fixture.TeamHome,
+                                Minute = 0
+                            });
+                        }
+                    }
+
+                    // Away team own goals
+                    foreach (var ownGoal in ownGoalsStat.Away)
+                    {
+                        var player = playerLookup.GetValueOrDefault(
+                            ownGoal.Element);
+
+                        if (player is null)
+                        {
+                            continue;
+                        }
+
+                        // Value represents the number of own goals
+                        // scored by this player in the fixture.
+                        for (var i = 0; i < ownGoal.Value; i++)
+                        {
+                            events.Add(new FixtureEventDto
+                            {
+                                Type = "own_goal",
+                                PlayerId = player.Id,
+                                PlayerName = player.WebName,
+                                PlayerImageUrl =
+                                    GetPlayerImageUrl(player),
+                                TeamId = fixture.TeamAway,
+                                Minute = 0
+                            });
+                        }
+                    }
+                }
+
+
+                // ---------------------------------------------------------
                 // Assists
+                // ---------------------------------------------------------
+                // FPL provides assists separately for the home and
+                // away teams.
                 var assistsStat = fixture.Stats.FirstOrDefault(
                     stat => stat.Identifier == "assists");
 
                 if (assistsStat is not null)
                 {
+                    // Home team assists
                     foreach (var assist in assistsStat.Home)
                     {
                         var player = playerLookup.GetValueOrDefault(
@@ -652,6 +751,8 @@ public class FplService : IFplService
                             continue;
                         }
 
+                        // Value represents the number of assists
+                        // recorded for this player in the fixture.
                         for (var i = 0; i < assist.Value; i++)
                         {
                             events.Add(new FixtureEventDto
@@ -659,13 +760,15 @@ public class FplService : IFplService
                                 Type = "assist",
                                 PlayerId = player.Id,
                                 PlayerName = player.WebName,
-                                PlayerImageUrl = GetPlayerImageUrl(player),
+                                PlayerImageUrl =
+                                    GetPlayerImageUrl(player),
                                 TeamId = fixture.TeamHome,
                                 Minute = 0
                             });
                         }
                     }
 
+                    // Away team assists
                     foreach (var assist in assistsStat.Away)
                     {
                         var player = playerLookup.GetValueOrDefault(
@@ -676,6 +779,8 @@ public class FplService : IFplService
                             continue;
                         }
 
+                        // Value represents the number of assists
+                        // recorded for this player in the fixture.
                         for (var i = 0; i < assist.Value; i++)
                         {
                             events.Add(new FixtureEventDto
@@ -683,7 +788,8 @@ public class FplService : IFplService
                                 Type = "assist",
                                 PlayerId = player.Id,
                                 PlayerName = player.WebName,
-                                PlayerImageUrl = GetPlayerImageUrl(player),
+                                PlayerImageUrl =
+                                    GetPlayerImageUrl(player),
                                 TeamId = fixture.TeamAway,
                                 Minute = 0
                             });
@@ -691,9 +797,14 @@ public class FplService : IFplService
                     }
                 }
 
+
+                // ---------------------------------------------------------
+                // Build fixture DTO
+                // ---------------------------------------------------------
                 return new FixtureDto
                 {
                     Id = fixture.Id,
+
                     Gameweek = fixture.Event ?? gameweek,
 
                     HomeTeamId = homeTeam.Id,
@@ -717,7 +828,8 @@ public class FplService : IFplService
 
                     Started = fixture.Started,
                     Finished = fixture.Finished,
-                    FinishedProvisional = fixture.FinishedProvisional,
+                    FinishedProvisional =
+                        fixture.FinishedProvisional,
 
                     Minutes = fixture.Minutes,
 
