@@ -292,7 +292,7 @@ export default function FixtureDetailsModal({
                 ].join(" ")}
               >
                 {status === "live"
-                  ? "Live"
+                  ? `Live ${fixture.minutes}'`
                   : status === "finished"
                     ? "Full Time"
                     : "Upcoming"}
