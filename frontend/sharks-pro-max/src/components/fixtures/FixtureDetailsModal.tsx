@@ -55,7 +55,7 @@ function EventRow({
 }: {
   event: FixtureEvent;
   fixture: Fixture;
-  type: "goal" | "assist";
+  type: "goal" | "own_goal" | "assist";
 }) {
   const isHomeTeam = event.teamId === fixture.homeTeamId;
 
@@ -82,7 +82,7 @@ function EventRow({
       <div
         className={[
           "h-1.5 w-1.5 shrink-0 rounded-full",
-          type === "goal" ? "bg-cyan" : "bg-blue-400",
+          type === "goal" || type === "own_goal" ? "bg-cyan" : "bg-blue-400",
         ].join(" ")}
       />
 
@@ -97,7 +97,7 @@ function EventRow({
               event.currentTarget.onerror = null;
               event.currentTarget.src = "/images/player-avatar.png";
             }}
-            className="h-full w-full object-cover object-top scale-[2] translate-y-4"
+            className="h-full w-full object-cover object-top"
           />
         </div>
 
@@ -132,12 +132,18 @@ function EventSection({
   icon: React.ReactNode;
   events: FixtureEvent[];
   fixture: Fixture;
-  type: "goal" | "assist";
+  type: "goal" | "own_goal" | "assist";
 }) {
   return (
     <section>
       <div className="mb-3 flex items-center gap-2">
-        <span className={type === "goal" ? "text-cyan" : "text-blue-300"}>
+        <span
+          className={
+            type === "goal" || type === "own_goal"
+              ? "text-cyan"
+              : "text-blue-300"
+          }
+        >
           {icon}
         </span>
 
@@ -202,6 +208,8 @@ export default function FixtureDetailsModal({
   const status = getFixtureStatus(fixture);
 
   const goals = fixture.events.filter((event) => event.type === "goal");
+
+  const ownGoals = fixture.events.filter((event) => event.type === "own_goal");
 
   const assists = fixture.events.filter((event) => event.type === "assist");
 
@@ -335,15 +343,25 @@ export default function FixtureDetailsModal({
               fixture={fixture}
               icon={<span className="text-base">◈</span>}
             />
+
+            <EventSection
+              title="Own Goals"
+              type="own_goal"
+              events={ownGoals}
+              fixture={fixture}
+              icon={<span className="text-base">↩</span>}
+            />
           </div>
 
-          {goals.length === 0 && assists.length === 0 && (
-            <div className="mt-5 rounded-xl border border-dashed border-line bg-raised/40 px-4 py-6 text-center">
-              <p className="text-xs font-medium text-ink-muted">
-                No match events recorded yet.
-              </p>
-            </div>
-          )}
+          {goals.length === 0 &&
+            ownGoals.length === 0 &&
+            assists.length === 0 && (
+              <div className="mt-5 rounded-xl border border-dashed border-line bg-raised/40 px-4 py-6 text-center">
+                <p className="text-xs font-medium text-ink-muted">
+                  No match events recorded yet.
+                </p>
+              </div>
+            )}
         </div>
 
         {/* Footer */}

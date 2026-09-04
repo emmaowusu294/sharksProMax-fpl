@@ -6,6 +6,7 @@ import { getFixtures } from "@/lib/api";
 import FixtureCard from "./FixtureCard";
 import FixturesModal from "./FixturesModal";
 import FixtureDetailsModal from "./FixtureDetailsModal";
+import { sendGAEvent } from "@next/third-parties/google";
 
 interface FixtureDayGroup {
   key: string;
@@ -223,11 +224,27 @@ export default function FixturePreview({ gameweek }: FixturePreviewProps) {
   ).length;
 
   function handlePreviewFixtureClick(fixture: Fixture) {
+    sendGAEvent("event", "fixture_selected", {
+      gameweek: fixture.gameweek,
+      fixture_id: fixture.id,
+      home_team: fixture.homeTeamName,
+      away_team: fixture.awayTeamName,
+      source: "preview",
+    });
+
     setDetailsOpenedFrom("preview");
     setSelectedFixture(fixture);
   }
 
   function handleFixturesModalFixtureClick(fixture: Fixture) {
+    sendGAEvent("event", "fixture_selected", {
+      gameweek: fixture.gameweek,
+      fixture_id: fixture.id,
+      home_team: fixture.homeTeamName,
+      away_team: fixture.awayTeamName,
+      source: "fixtures_modal",
+    });
+
     setDetailsOpenedFrom("fixtures");
     setSelectedFixture(fixture);
     setModalOpen(false);
@@ -312,7 +329,13 @@ export default function FixturePreview({ gameweek }: FixturePreviewProps) {
 
           <button
             type="button"
-            onClick={() => setModalOpen(true)}
+            onClick={() => {
+              sendGAEvent("event", "view_all_fixtures", {
+                gameweek,
+              });
+
+              setModalOpen(true);
+            }}
             className="shrink-0 text-[10px] font-semibold uppercase tracking-[0.14em] text-cyan transition-opacity hover:opacity-80"
           >
             View all →
