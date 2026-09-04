@@ -10,11 +10,11 @@ interface FixtureDetailsModalProps {
 }
 
 function getFixtureStatus(fixture: Fixture) {
-  if (fixture.started && !fixture.finished) {
+  if (fixture.started && !fixture.finished && !fixture.finishedProvisional) {
     return "live";
   }
 
-  if (fixture.finished) {
+  if (fixture.finished || fixture.finishedProvisional) {
     return "finished";
   }
 
