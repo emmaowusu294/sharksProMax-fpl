@@ -1,4 +1,5 @@
-﻿using SharksProMax.Application.Common.Events;
+﻿using SharksProMax.Application.Admin.Interfaces;
+using SharksProMax.Application.Common.Events;
 using SharksProMax.Application.Common.PhoneNumbers;
 using SharksProMax.Application.Fpl;
 using SharksProMax.Application.Fpl.DTOs;
@@ -18,16 +19,19 @@ public class PaymentService
     private readonly IEventPublisher _eventPublisher;
     private readonly IPhoneNumberFormatter _phoneNumberFormatter;
     private readonly IMemoryCache _cache;
+    private readonly IAdminCacheService _adminCacheService;
+
     private const string GameweekSummariesCacheKey =
-    "gameweek-summaries";
+        "gameweek-summaries";
 
     public PaymentService(
         IFplService fplService,
         IPaystackService paystackService,
         IPaymentRepository paymentRepository,
-       IEventPublisher eventPublisher,
-       IPhoneNumberFormatter phoneNumberFormatter,
-         IMemoryCache cache)
+        IEventPublisher eventPublisher,
+        IPhoneNumberFormatter phoneNumberFormatter,
+        IMemoryCache cache,
+        IAdminCacheService adminCacheService)
     {
         _fplService = fplService;
         _paystackService = paystackService;
@@ -35,6 +39,7 @@ public class PaymentService
         _eventPublisher = eventPublisher;
         _phoneNumberFormatter = phoneNumberFormatter;
         _cache = cache;
+        _adminCacheService = adminCacheService;
     }
 
     public async Task<PaystackInitializationResult> InitializePaymentAsync(
@@ -110,23 +115,30 @@ public class PaymentService
         return result;
     }
 
-
     public async Task ConfirmPaymentAsync(
-    string reference,
-    CancellationToken cancellationToken = default)
+        string reference,
+        CancellationToken cancellationToken = default)
     {
-        Console.WriteLine($"Webhook reference: {reference}");
+        Console.WriteLine(
+            $"Webhook reference: {reference}");
 
-        var verification = await _paystackService.VerifyTransactionAsync(
-            reference,
-            cancellationToken);
+        // Ask Paystack for the authoritative payment status rather
+        // than trusting the webhook alone.
+        var verification =
+            await _paystackService.VerifyTransactionAsync(
+                reference,
+                cancellationToken);
 
-        Console.WriteLine($"Paystack status: {verification.Status}");
-        Console.WriteLine($"Paystack reference: {verification.Reference}");
+        Console.WriteLine(
+            $"Paystack status: {verification.Status}");
 
-        var payment = await _paymentRepository.GetByReferenceAsync(
-            reference,
-            cancellationToken);
+        Console.WriteLine(
+            $"Paystack reference: {verification.Reference}");
+
+        var payment =
+            await _paymentRepository.GetByReferenceAsync(
+                reference,
+                cancellationToken);
 
         if (payment is null)
         {
@@ -136,6 +148,8 @@ public class PaymentService
             return;
         }
 
+        // Webhooks can be delivered more than once. If this payment
+        // has already been confirmed, there is nothing left to update.
         if (payment.Status == "success")
         {
             Console.WriteLine(
@@ -144,11 +158,14 @@ public class PaymentService
             return;
         }
 
-        _cache.Remove(GameweekSummariesCacheKey);
+        Console.WriteLine(
+            $"Payment found: {payment.Id}");
 
-        Console.WriteLine($"Payment found: {payment.Id}");
-        Console.WriteLine($"Old status: {payment.Status}");
+        Console.WriteLine(
+            $"Old status: {payment.Status}");
 
+        // Update the local payment record using Paystack's
+        // verified transaction information.
         payment.Status = verification.Status;
         payment.PaystackId = verification.PaystackId;
         payment.PaymentChannel = verification.Channel;
@@ -158,31 +175,49 @@ public class PaymentService
             payment,
             cancellationToken);
 
-        Console.WriteLine($"New status: {payment.Status}");
+        Console.WriteLine(
+            $"New status: {payment.Status}");
 
+        // Only successful payments should affect the admin payment
+        // overview and trigger the payment-confirmed event.
         if (verification.Status != "success")
         {
             return;
         }
 
-        var paymentConfirmedEvent = new PaymentConfirmedEvent(
-            payment.Id,
-            payment.Name,
-            payment.FplTeamName,
-            payment.CustomerPhone,
-            payment.Amount,
-            payment.Gameweek,
-            payment.Reference);
+        // The public gameweek summaries depend on payment data.
+        // Invalidate them because the successful payment changed
+        // the underlying database state.
+        _cache.Remove(
+            GameweekSummariesCacheKey);
+
+        // The admin payment overview is cached separately for each
+        // gameweek. Invalidate only the affected gameweek rather
+        // than clearing every admin overview cache entry.
+        _adminCacheService.InvalidatePaymentOverview(
+            payment.Gameweek);
+
+        // Publish the event only after the payment has successfully
+        // been persisted. Consumers such as the SMS handler can now
+        // safely treat this payment as confirmed.
+        var paymentConfirmedEvent =
+            new PaymentConfirmedEvent(
+                payment.Id,
+                payment.Name,
+                payment.FplTeamName,
+                payment.CustomerPhone,
+                payment.Amount,
+                payment.Gameweek,
+                payment.Reference);
 
         await _eventPublisher.PublishAsync(
             paymentConfirmedEvent,
             cancellationToken);
     }
 
-
     public async Task<IReadOnlyList<PaymentSummaryDto>> GetPaymentsAsync(
-    int? gameweek = null,
-    CancellationToken cancellationToken = default)
+        int? gameweek = null,
+        CancellationToken cancellationToken = default)
     {
         var payments = await _paymentRepository.GetAsync(
             gameweek,
@@ -204,19 +239,20 @@ public class PaymentService
     }
 
     public async Task<Payment?> GetPaymentByReferenceAsync(
-    string reference,
-    CancellationToken cancellationToken = default)
+        string reference,
+        CancellationToken cancellationToken = default)
     {
         return await _paymentRepository.GetByReferenceAsync(
             reference,
             cancellationToken);
     }
 
-
     public async Task<IReadOnlyList<GameweekSummaryDto>>
         GetGameweekSummariesAsync(
             CancellationToken cancellationToken = default)
     {
+        // Reuse the cached summaries when available because this
+        // information is displayed frequently by the admin UI.
         if (_cache.TryGetValue(
             GameweekSummariesCacheKey,
             out IReadOnlyList<GameweekSummaryDto>? cachedSummaries)
@@ -225,11 +261,15 @@ public class PaymentService
             return cachedSummaries;
         }
 
-        var gameweeksTask = _fplService.GetGameweeksAsync(
-            cancellationToken);
+        // These three operations are independent, so execute them
+        // concurrently to reduce the total response time.
+        var gameweeksTask =
+            _fplService.GetGameweeksAsync(
+                cancellationToken);
 
-        var currentGameweekTask = _fplService.GetCurrentGameweekAsync(
-            cancellationToken);
+        var currentGameweekTask =
+            _fplService.GetCurrentGameweekAsync(
+                cancellationToken);
 
         var paymentSummariesTask =
             _paymentRepository.GetGameweekPaymentSummariesAsync(
@@ -240,29 +280,43 @@ public class PaymentService
             currentGameweekTask,
             paymentSummariesTask);
 
-        var gameweeks = await gameweeksTask;
-        var currentGameweek = await currentGameweekTask;
-        var paymentSummaries = await paymentSummariesTask;
+        var gameweeks =
+            await gameweeksTask;
+
+        var currentGameweek =
+            await currentGameweekTask;
+
+        var paymentSummaries =
+            await paymentSummariesTask;
 
         var summaries = gameweeks
             .Select(gameweek =>
             {
-                var paymentSummary = paymentSummaries
-                    .FirstOrDefault(summary =>
-                        summary.Gameweek == gameweek.Id);
+                var paymentSummary =
+                    paymentSummaries.FirstOrDefault(
+                        summary =>
+                            summary.Gameweek == gameweek.Id);
 
                 return new GameweekSummaryDto
                 {
                     Id = gameweek.Id,
                     Name = gameweek.Name,
-                    EntryCount = paymentSummary?.EntryCount ?? 0,
+
+                    EntryCount =
+                        paymentSummary?.EntryCount ?? 0,
+
                     CollectedMinorUnits =
                         paymentSummary?.CollectedMinorUnits ?? 0,
-                    IsCurrent = gameweek.Id == currentGameweek.Id
+
+                    IsCurrent =
+                        gameweek.Id == currentGameweek.Id
                 };
             })
             .ToList();
 
+        // Five minutes is long enough to avoid repeatedly rebuilding
+        // the summaries, while successful payments explicitly clear
+        // this cache so the next request receives fresh data.
         _cache.Set(
             GameweekSummariesCacheKey,
             summaries,

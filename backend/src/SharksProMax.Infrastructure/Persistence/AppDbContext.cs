@@ -11,6 +11,8 @@ public class AppDbContext : DbContext
     }
 
     public DbSet<Payment> Payments => Set<Payment>();
+    public DbSet<SharksParticipant> SharksParticipants =>
+        Set<SharksParticipant>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

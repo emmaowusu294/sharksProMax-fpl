@@ -60,6 +60,8 @@ public class PaymentRepository : IPaymentRepository
         }
 
         return await query
+
+
             .OrderByDescending(
                 payment => payment.CreatedAt)
             .ToListAsync(cancellationToken);
@@ -88,6 +90,43 @@ public class PaymentRepository : IPaymentRepository
                 CollectedMinorUnits = group.Sum(
                     payment => payment.Amount)
             })
+            .ToListAsync(cancellationToken);
+    }
+
+
+    public async Task<IReadOnlyList<Payment>> GetSuccessfulPaymentsAsync(
+    CancellationToken cancellationToken = default)
+    {
+        return await _dbContext.Payments
+            .AsNoTracking()
+            .Where(payment => payment.Status == "success")
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<Payment>>
+    GetSuccessfulPaymentsUpToGameweekAsync(
+        int gameweekId,
+        CancellationToken cancellationToken = default)
+    {
+        return await _dbContext.Payments
+            .AsNoTracking()
+            .Where(payment =>
+                payment.Status == "success" &&
+                payment.Gameweek <= gameweekId)
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<Payment>>
+    GetSuccessfulPaymentsByFplEntryIdAsync(
+        int fplEntryId,
+        CancellationToken cancellationToken = default)
+    {
+        return await _dbContext.Payments
+            .AsNoTracking()
+            .Where(payment =>
+                payment.Status == "success" &&
+                payment.FplEntryId == fplEntryId)
+            .OrderBy(payment => payment.Gameweek)
             .ToListAsync(cancellationToken);
     }
 }
