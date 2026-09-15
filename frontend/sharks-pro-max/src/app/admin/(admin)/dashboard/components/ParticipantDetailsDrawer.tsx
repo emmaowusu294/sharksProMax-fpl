@@ -282,7 +282,7 @@ function GameweekPaymentRow({
           {gameweek.paid ? (
             <div className="mt-2 space-y-1">
               <p className="text-xs font-medium text-cyan">
-                {formatAmount(gameweek.amount, gameweek.currency)} ·{" "}
+                {formatAmount(gameweek.amount / 100, gameweek.currency)} ·{" "}
                 {formatPaymentChannel(gameweek.paymentChannel)}
               </p>
 
