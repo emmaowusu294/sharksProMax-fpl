@@ -60,8 +60,6 @@ public class PaymentRepository : IPaymentRepository
         }
 
         return await query
-
-
             .OrderByDescending(
                 payment => payment.CreatedAt)
             .ToListAsync(cancellationToken);
@@ -93,9 +91,9 @@ public class PaymentRepository : IPaymentRepository
             .ToListAsync(cancellationToken);
     }
 
-
-    public async Task<IReadOnlyList<Payment>> GetSuccessfulPaymentsAsync(
-    CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<Payment>>
+        GetSuccessfulPaymentsAsync(
+            CancellationToken cancellationToken = default)
     {
         return await _dbContext.Payments
             .AsNoTracking()
@@ -104,9 +102,9 @@ public class PaymentRepository : IPaymentRepository
     }
 
     public async Task<IReadOnlyList<Payment>>
-    GetSuccessfulPaymentsUpToGameweekAsync(
-        int gameweekId,
-        CancellationToken cancellationToken = default)
+        GetSuccessfulPaymentsUpToGameweekAsync(
+            int gameweekId,
+            CancellationToken cancellationToken = default)
     {
         return await _dbContext.Payments
             .AsNoTracking()
@@ -117,9 +115,9 @@ public class PaymentRepository : IPaymentRepository
     }
 
     public async Task<IReadOnlyList<Payment>>
-    GetSuccessfulPaymentsByFplEntryIdAsync(
-        int fplEntryId,
-        CancellationToken cancellationToken = default)
+        GetSuccessfulPaymentsByFplEntryIdAsync(
+            int fplEntryId,
+            CancellationToken cancellationToken = default)
     {
         return await _dbContext.Payments
             .AsNoTracking()
@@ -128,5 +126,39 @@ public class PaymentRepository : IPaymentRepository
                 payment.FplEntryId == fplEntryId)
             .OrderBy(payment => payment.Gameweek)
             .ToListAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<(int FplEntryId, int Gameweek)>>
+        GetSuccessfulPaymentGameweeksUpToGameweekAsync(
+            int gameweekId,
+            CancellationToken cancellationToken = default)
+    {
+        /*
+         * The admin overview does not need the complete Payment entity.
+         *
+         * It only needs:
+         * - FplEntryId
+         * - Gameweek
+         *
+         * Projecting only these columns reduces the amount of data
+         * PostgreSQL has to return and the amount of data Npgsql has
+         * to materialize.
+         */
+        var payments = await _dbContext.Payments
+            .AsNoTracking()
+            .Where(payment =>
+                payment.Status == "success" &&
+                payment.Gameweek <= gameweekId)
+            .Select(payment => new
+            {
+                payment.FplEntryId,
+                payment.Gameweek
+            })
+            .ToListAsync(cancellationToken);
+
+        return payments
+            .Select(payment =>
+                (payment.FplEntryId, payment.Gameweek))
+            .ToList();
     }
 }

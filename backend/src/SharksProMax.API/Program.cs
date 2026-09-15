@@ -20,19 +20,6 @@ builder.Services.AddOpenApi();
 var connectionString =
     builder.Configuration.GetConnectionString("DefaultConnection");
 
-Console.WriteLine(
-    $"Database host: {new NpgsqlConnectionStringBuilder(connectionString).Host}");
-
-await using (var connection = new NpgsqlConnection(connectionString))
-{
-    Console.WriteLine("Testing direct PostgreSQL connection...");
-
-    await connection.OpenAsync();
-
-    Console.WriteLine(
-        $"PostgreSQL connection successful: {connection.Database}");
-}
-
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(connectionString));
 
