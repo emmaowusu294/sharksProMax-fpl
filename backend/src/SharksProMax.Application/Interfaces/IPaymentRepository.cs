@@ -27,4 +27,15 @@ public interface IPaymentRepository
     Task<IReadOnlyList<PaymentGameweekSummaryDto>>
     GetGameweekPaymentSummariesAsync(
         CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<Payment>> GetSuccessfulPaymentsAsync(
+    CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<Payment>> GetSuccessfulPaymentsUpToGameweekAsync(
+    int gameweekId,
+    CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<Payment>> GetSuccessfulPaymentsByFplEntryIdAsync(
+    int fplEntryId,
+    CancellationToken cancellationToken = default);
 }

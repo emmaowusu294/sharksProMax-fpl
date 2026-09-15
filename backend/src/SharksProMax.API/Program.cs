@@ -1,11 +1,13 @@
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Scalar.AspNetCore;
+using SharksProMax.Application;
 using SharksProMax.Application.Payments.Interfaces;
+using SharksProMax.Infrastructure;
 using SharksProMax.Infrastructure.Payments.Paystack;
 using SharksProMax.Infrastructure.Persistence;
-using SharksProMax.Infrastructure;
-using SharksProMax.Application;
+using Npgsql;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -15,14 +17,29 @@ builder.Services.AddControllers();
 
 builder.Services.AddOpenApi();
 
+var connectionString =
+    builder.Configuration.GetConnectionString("DefaultConnection");
+
+Console.WriteLine(
+    $"Database host: {new NpgsqlConnectionStringBuilder(connectionString).Host}");
+
+await using (var connection = new NpgsqlConnection(connectionString))
+{
+    Console.WriteLine("Testing direct PostgreSQL connection...");
+
+    await connection.OpenAsync();
+
+    Console.WriteLine(
+        $"PostgreSQL connection successful: {connection.Database}");
+}
+
 builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseNpgsql(
-        builder.Configuration.GetConnectionString("DefaultConnection")));
+    options.UseNpgsql(connectionString));
 
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
 
-//cors
+// CORS
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("Frontend", policy =>
@@ -34,24 +51,27 @@ builder.Services.AddCors(options =>
                 "https://sharkspromax.vercel.app"
             )
             .AllowAnyHeader()
-            .AllowAnyMethod();
+            .AllowAnyMethod()
+            .AllowCredentials(); // Allows the browser to send/receive the admin auth cookie
     });
 });
 
 builder.Services.AddMemoryCache();
 
+builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(options =>
+    {
+        options.ExpireTimeSpan = TimeSpan.FromDays(30);
+        options.SlidingExpiration = true;
+
+        options.Cookie.HttpOnly = true;
+        options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+        options.Cookie.SameSite = SameSiteMode.None;
+        //options.Cookie.MaxAge = TimeSpan.FromDays(30);
+    });
 
 var app = builder.Build();
 
-//using (var scope = app.Services.CreateScope())
-//{
-//    var db = scope.ServiceProvider
-//        .GetRequiredService<AppDbContext>();
-
-//    await db.Database.MigrateAsync();
-//}
-
-// Configure the HTTP request pipeline.
 
 app.MapOpenApi();
 
@@ -82,6 +102,7 @@ if (!app.Environment.IsDevelopment())
 
 app.UseCors("Frontend");
 
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();

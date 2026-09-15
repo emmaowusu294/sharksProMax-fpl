@@ -96,6 +96,26 @@ namespace SharksProMax.Infrastructure.Migrations
 
                     b.ToTable("Payments", (string)null);
                 });
+
+            modelBuilder.Entity("SharksProMax.Domain.Entities.SharksParticipant", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("FplEntryId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FplEntryId")
+                        .IsUnique();
+
+                    b.ToTable("SharksParticipants");
+                });
 #pragma warning restore 612, 618
         }
     }

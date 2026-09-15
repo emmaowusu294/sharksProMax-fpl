@@ -8,6 +8,10 @@ import type {
   InitializePaymentResponse,
   Payment,
   Fixture,
+  AdminLoginPayload,
+  AdminAuthResponse,
+  AdminPaymentOverview,
+  AdminParticipantDetails,
 } from "./types";
 
 const API_URL =
@@ -118,6 +122,55 @@ export function getFplLeagueManagers(): Promise<FplLeagueManager[]> {
 
 export function getFixtures(gameweek: number): Promise<Fixture[]> {
   return request<Fixture[]>(`/api/gameweeks/${gameweek}/fixtures`);
+}
+
+//admin ish
+
+export function loginAdmin(
+  data: AdminLoginPayload,
+): Promise<AdminAuthResponse> {
+  return request<AdminAuthResponse>("/api/admin/login", {
+    method: "POST",
+    body: JSON.stringify(data),
+    credentials: "include",
+  });
+}
+
+export function checkAdminAuth(): Promise<AdminAuthResponse> {
+  return request<AdminAuthResponse>("/api/admin/me", {
+    credentials: "include",
+  });
+}
+
+export function logoutAdmin(): Promise<AdminAuthResponse> {
+  return request<AdminAuthResponse>("/api/admin/logout", {
+    method: "POST",
+    credentials: "include",
+  });
+}
+
+export function getAdminPaymentOverview(
+  gameweekId: number,
+): Promise<AdminPaymentOverview> {
+  return request<{
+    success: boolean;
+    message: string;
+    data: AdminPaymentOverview;
+  }>(`/api/admin/payment-overview?gameweekId=${gameweekId}`, {
+    credentials: "include",
+  }).then((response) => response.data);
+}
+
+export function getAdminParticipantDetails(
+  fplEntryId: number,
+): Promise<AdminParticipantDetails> {
+  return request<{
+    success: boolean;
+    message: string;
+    data: AdminParticipantDetails;
+  }>(`/api/admin/participants/${fplEntryId}`, {
+    credentials: "include",
+  }).then((response) => response.data);
 }
 
 export { ApiError };

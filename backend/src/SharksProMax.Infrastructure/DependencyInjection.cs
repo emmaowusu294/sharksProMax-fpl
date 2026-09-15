@@ -2,13 +2,14 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using SharksProMax.Application.Fpl;
+using SharksProMax.Application.Notifications.Interfaces;
+using SharksProMax.Application.Participants.Interfaces;
 using SharksProMax.Application.Payments.Interfaces;
 using SharksProMax.Application.Payments.Services;
 using SharksProMax.Infrastructure.Fpl;
+using SharksProMax.Infrastructure.Notifications;
 using SharksProMax.Infrastructure.Payments.Paystack;
 using SharksProMax.Infrastructure.Persistence.Repositories;
-using SharksProMax.Application.Notifications.Interfaces;
-using SharksProMax.Infrastructure.Notifications;
 
 namespace SharksProMax.Infrastructure;
 
@@ -30,8 +31,6 @@ public static class DependencyInjection
         services.Configure<BmsOptions>(
             configuration.GetSection("Bms"));
 
-        services.Configure<BmsOptions>(
-            configuration.GetSection("Bms"));
 
         services.AddHttpClient<ISmsService, BmsSmsService>(client =>
         {
@@ -51,6 +50,8 @@ public static class DependencyInjection
 
 
         services.AddScoped<IPaymentRepository, PaymentRepository>();
+
+        services.AddScoped<ISharksParticipantRepository, SharksParticipantRepository>();
 
         services.AddSingleton<PaystackSignatureValidator>();
 

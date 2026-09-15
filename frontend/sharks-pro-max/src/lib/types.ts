@@ -126,3 +126,56 @@ export interface Fixture {
 
   events: FixtureEvent[];
 }
+
+// admin ish
+
+export interface AdminLoginPayload {
+  accessCode: string;
+}
+
+export interface AdminAuthResponse {
+  success: boolean;
+  message: string;
+}
+
+export interface AdminParticipantPayment {
+  fplEntryId: number;
+  name: string;
+  fplTeamName: string;
+  paidGameweeks: number[];
+  missedGameweeks: number[];
+  consecutiveMissedGameweeks: number;
+  isSuspensionCandidate: boolean;
+  neverPaid: boolean;
+}
+
+export interface AdminPaymentOverview {
+  gameweek: number;
+  totalParticipants: number;
+  paidCount: number;
+  unpaidCount: number;
+  neverPaidCount: number;
+  warningCount: number;
+  suspensionCandidateCount: number;
+  participants: AdminParticipantPayment[];
+}
+
+export interface AdminParticipantGameweek {
+  gameweek: number;
+  paid: boolean;
+  amount: number;
+  currency: string;
+  paymentChannel: string;
+  reference: string;
+  paidAt: string | null;
+}
+
+export interface AdminParticipantDetails {
+  fplEntryId: number;
+  name: string;
+  fplTeamName: string;
+  gameweeks: AdminParticipantGameweek[];
+  consecutiveMissedGameweeks: number;
+  isSuspensionCandidate: boolean;
+  neverPaid: boolean;
+}
