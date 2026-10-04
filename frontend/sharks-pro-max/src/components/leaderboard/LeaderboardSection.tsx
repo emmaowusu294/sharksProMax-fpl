@@ -78,7 +78,7 @@ export default function LeaderboardSection({
                     hasExtraTransfers={entry.hasExtraTransfers}
                   />
 
-                  <UnpaidIndicator isPaid={entry.isPaid} />
+                  {/* <UnpaidIndicator isPaid={entry.isPaid} /> */}
                 </div>
 
                 <p className="truncate text-sm text-ink-muted">

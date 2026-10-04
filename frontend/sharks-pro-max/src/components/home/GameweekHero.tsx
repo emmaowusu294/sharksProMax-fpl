@@ -220,7 +220,8 @@ export default function GameweekHero({
           <button
             type="button"
             onClick={onEnter}
-            disabled={!entriesOpen || entryStatusLoading}
+            // disabled={!entriesOpen || entryStatusLoading}
+            disabled
             className="btn-primary disabled:cursor-not-allowed disabled:opacity-50"
           >
             {buttonText}
