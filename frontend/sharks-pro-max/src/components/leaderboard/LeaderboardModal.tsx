@@ -151,7 +151,7 @@ export default function LeaderboardModal({
                       hasExtraTransfers={entry.hasExtraTransfers}
                     />
 
-                    <UnpaidIndicator isPaid={entry.isPaid} />
+                    {/* <UnpaidIndicator isPaid={entry.isPaid} /> */}
                   </div>
 
                   <p className="truncate text-sm text-ink-muted">
@@ -205,10 +205,10 @@ export default function LeaderboardModal({
               Extra transfer(s) made
             </span>
 
-            <span className="flex items-center gap-1.5">
+            {/* <span className="flex items-center gap-1.5">
               <UnpaidIndicator isPaid={false} />
               Bro did not pay😭
-            </span>
+            </span> */}
           </div>
         </div>
       </div>

@@ -179,7 +179,7 @@ export default function HomePage() {
   return (
     <>
       <PageContainer className="flex flex-col gap-12 py-6 sm:gap-16 sm:py-10">
-        {currentGameweek && (
+        {/* {currentGameweek && (
           <GameweekHero
             gameweek={currentGameweek}
             participantCount={successfulPayments.length}
@@ -197,14 +197,14 @@ export default function HomePage() {
             }}
             onDeadlineReached={refreshEntryStatus}
           />
-        )}
+        )} */}
 
-        <GameweekStats
+        {/* <GameweekStats
           participantCount={successfulPayments.length}
           totalCollectedMinorUnits={totalCollected}
           status={entryStatus?.status ?? "closed"}
           loading={paymentsLoading || entryStatusLoading}
-        />
+        /> */}
 
         {leaderboard && <LeaderboardSection leaderboard={leaderboard} />}
 
