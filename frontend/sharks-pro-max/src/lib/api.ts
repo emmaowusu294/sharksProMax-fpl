@@ -7,9 +7,8 @@ import type {
   AdminAuthResponse,
 } from "./types";
 
-const API_URL =
-  process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ??
-  "https://localhost:7037";
+// These calls go to our own website, for example /api/gameweeks.
+// src/middleware.ts passes them on to the real API.
 
 class ApiError extends Error {
   status?: number;
@@ -25,7 +24,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let response: Response;
 
   try {
-    response = await fetch(`${API_URL}${path}`, {
+    response = await fetch(path, {
       ...init,
       headers: {
         "Content-Type": "application/json",
@@ -98,20 +97,20 @@ export function loginAdmin(
   return request<AdminAuthResponse>("/api/admin/login", {
     method: "POST",
     body: JSON.stringify(data),
-    credentials: "include",
+    credentials: "same-origin",
   });
 }
 
 export function checkAdminAuth(): Promise<AdminAuthResponse> {
   return request<AdminAuthResponse>("/api/admin/me", {
-    credentials: "include",
+    credentials: "same-origin",
   });
 }
 
 export function logoutAdmin(): Promise<AdminAuthResponse> {
   return request<AdminAuthResponse>("/api/admin/logout", {
     method: "POST",
-    credentials: "include",
+    credentials: "same-origin",
   });
 }
 

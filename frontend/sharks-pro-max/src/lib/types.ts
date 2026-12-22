@@ -16,18 +16,31 @@ export interface FplLeagueManager {
 
 export interface LeaderboardEntry {
   entryId: number;
-  rank: number;
   managerName: string;
   teamName: string;
-  points: number;
+
+  // null means FPL has not given us the data yet.
+  rank: number | null;
   chipUsed: string | null;
-  hasExtraTransfers: boolean;
+
+  // How the score was worked out:
+  // fplPoints - transferCost - tripleCaptainExtra - benchBoostPoints
+  fplPoints: number | null;
+  transferCost: number | null;
+  tripleCaptainExtra: number | null;
+  benchBoostPoints: number | null;
+  sharksPoints: number | null;
+
+  // true until FPL marks the gameweek final.
+  isProvisional: boolean;
 }
 
 export interface GameweekLeaderboard {
   gameweekId: number;
 
   lastUpdated: string;
+
+  isProvisional: boolean;
 
   entries: LeaderboardEntry[];
 }
