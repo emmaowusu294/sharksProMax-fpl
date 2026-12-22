@@ -1,14 +1,7 @@
-﻿using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Options;
 using SharksProMax.Application.Fpl;
-using SharksProMax.Application.Notifications.Interfaces;
 using SharksProMax.Application.Participants.Interfaces;
-using SharksProMax.Application.Payments.Interfaces;
-using SharksProMax.Application.Payments.Services;
 using SharksProMax.Infrastructure.Fpl;
-using SharksProMax.Infrastructure.Notifications;
-using SharksProMax.Infrastructure.Payments.Paystack;
 using SharksProMax.Infrastructure.Persistence.Repositories;
 
 namespace SharksProMax.Infrastructure;
@@ -16,44 +9,26 @@ namespace SharksProMax.Infrastructure;
 public static class DependencyInjection
 {
     public static IServiceCollection AddInfrastructure(
-        this IServiceCollection services,
-        IConfiguration configuration)
+        this IServiceCollection services)
     {
-        services.AddHttpClient<IFplService, FplService>(client =>
+        services.AddMemoryCache();
+
+        // Singleton means one shared copy, so all visitors share one cache.
+        services.AddSingleton<FplCache>();
+
+        services.AddHttpClient<FplApi>(client =>
         {
-            client.BaseAddress = new Uri(
-                "https://fantasy.premierleague.com/");
+            client.BaseAddress = new Uri("https://fantasy.premierleague.com/");
+
+            // Give up after 10 seconds instead of making visitors wait.
+            client.Timeout = TimeSpan.FromSeconds(10);
         });
 
-        services.Configure<PaystackOptions>(
-            configuration.GetSection("Paystack"));
+        services.AddScoped<IFplService, FplService>();
+        services.AddScoped<ILeaderboardService, LeaderboardService>();
 
-        services.Configure<BmsOptions>(
-            configuration.GetSection("Bms"));
-
-
-        services.AddHttpClient<ISmsService, BmsSmsService>(client =>
-        {
-            client.BaseAddress = new Uri(
-                "https://api.mnotify.com/");
-        });
-
-        services.AddHttpClient<IPaystackService, PaystackService>(
-            (serviceProvider, client) =>
-            {
-                var options = serviceProvider
-                    .GetRequiredService<IOptions<PaystackOptions>>()
-                    .Value;
-
-                client.BaseAddress = new Uri(options.BaseUrl);
-            });
-
-
-        services.AddScoped<IPaymentRepository, PaymentRepository>();
-
+        // Not used yet. Part C builds member management on top of this.
         services.AddScoped<ISharksParticipantRepository, SharksParticipantRepository>();
-
-        services.AddSingleton<PaystackSignatureValidator>();
 
         return services;
     }

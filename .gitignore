@@ -17,3 +17,10 @@
 frontend/.env.local
 /frontend/.env
 /frontend/.env.local
+
+# Azure log downloads can contain passwords
+*log*.zip
+LogFiles/
+
+# Private audit notes. The repo is public.
+AUDIT.md
