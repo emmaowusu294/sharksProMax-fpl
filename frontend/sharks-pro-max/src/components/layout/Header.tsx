@@ -4,17 +4,17 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import Logo from "@/components/ui/Logo";
 import { cn } from "@/lib/utils";
-import type { Gameweek } from "@/lib/types";
+import { useGameweek } from "@/context/GameweekContext";
 
 const NAV_LINKS = [
   { href: "/", label: "Home" },
   { href: "/gameweeks", label: "Gameweeks" },
-  { href: "/participants", label: "Players" },
   { href: "/info", label: "Info" },
 ];
 
-export default function Header({ currentGameweek }: { currentGameweek: Gameweek | null }) {
+export default function Header() {
   const pathname = usePathname();
+  const { currentGameweek } = useGameweek();
 
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-bg/85 backdrop-blur-md">

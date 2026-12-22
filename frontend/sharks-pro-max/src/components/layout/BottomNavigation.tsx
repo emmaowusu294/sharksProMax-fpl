@@ -7,7 +7,6 @@ import { cn } from "@/lib/utils";
 const TABS = [
   { href: "/", label: "Home", icon: HomeIcon },
   { href: "/gameweeks", label: "Gameweeks", icon: CalendarIcon },
-  { href: "/participants", label: "Players", icon: UsersIcon },
   { href: "/info", label: "Info", icon: InfoIcon },
 ];
 
@@ -20,7 +19,7 @@ export default function BottomNavigation() {
       style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
       aria-label="Primary navigation"
     >
-      <div className="grid grid-cols-4">
+      <div className="grid grid-cols-3">
         {TABS.map(({ href, label, icon: Icon }) => {
           const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
           return (
@@ -59,14 +58,6 @@ function CalendarIcon({ className }: { className?: string }) {
     <svg className={className} viewBox="0 0 24 24" fill="none" aria-hidden="true">
       <rect x="4" y="5.5" width="16" height="14.5" rx="2" stroke="currentColor" strokeWidth="1.7" />
       <path d="M4 9.5h16M8 3.5v3M16 3.5v3" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
-    </svg>
-  );
-}
-function UsersIcon({ className }: { className?: string }) {
-  return (
-    <svg className={className} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <circle cx="9" cy="8.5" r="3" stroke="currentColor" strokeWidth="1.7" />
-      <path d="M3.5 19c0-3 2.5-5 5.5-5s5.5 2 5.5 5M15.5 6.5A3 3 0 1 1 16 12.4M18 14.3c2 .3 3.5 1.9 3.5 4.2" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
     </svg>
   );
 }

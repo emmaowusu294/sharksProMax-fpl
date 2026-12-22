@@ -39,7 +39,7 @@ export const metadata: Metadata = {
   },
 
   description:
-    "Sharks Pro Max is a weekly Fantasy Premier League competition. Enter the current gameweek, compete with other managers, and follow the competition.",
+    "Sharks Pro Max is a Fantasy Premier League community. Follow the leaderboard, fixtures and every gameweek.",
 
   keywords: [
     "Sharks Pro Max",
@@ -59,14 +59,14 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Sharks Pro Max — FPL Competition",
     description:
-      "Enter the Sharks Pro Max FPL competition, follow the gameweek, and see who's in.",
+      "Follow the Sharks Pro Max leaderboard, fixtures and every FPL gameweek.",
     url: "https://sharkspromax.vercel.app",
     siteName: "Sharks Pro Max",
     type: "website",
     locale: "en_GH",
     images: [
       {
-        url: "/opengraph-image.png",
+        url: "/opengraph-image.jpg",
         width: 1200,
         height: 630,
         alt: "Sharks Pro Max — FPL Competition",
@@ -78,7 +78,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Sharks Pro Max — FPL Competition",
     description:
-      "Weekly Fantasy Premier League competition. Enter, compete, and follow the gameweek.",
+      "Follow the Sharks Pro Max leaderboard, fixtures and every FPL gameweek.",
     images: ["/opengraph-image.jpg"],
   },
 };
@@ -98,7 +98,8 @@ export default async function RootLayout({
 
   try {
     currentGameweek = await getCurrentGameweekCached();
-  } catch (error) {
+  } catch {
+    // Not fatal. The home page asks again from the browser.
     currentGameweek = null;
   }
 
@@ -108,8 +109,8 @@ export default async function RootLayout({
       className={`${sora.variable} ${inter.variable} ${jbMono.variable}`}
     >
       <body>
-        <GameweekProvider currentGameweek={currentGameweek}>
-          <Header currentGameweek={currentGameweek} />
+        <GameweekProvider serverGameweek={currentGameweek}>
+          <Header />
 
           <main className="pb-16 md:pb-0">{children}</main>
 

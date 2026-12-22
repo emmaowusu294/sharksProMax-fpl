@@ -5,7 +5,6 @@ import type { GameweekLeaderboard } from "@/lib/types";
 import LeaderboardModal from "./LeaderboardModal";
 import { sendGAEvent } from "@next/third-parties/google";
 import ChipIndicator from "./ChipIndicator";
-import UnpaidIndicator from "./UnpaidIndicator";
 import ExtraTransferIndicator from "./ExtraTransferIndicator";
 
 interface LeaderboardSectionProps {
@@ -38,7 +37,7 @@ export default function LeaderboardSection({
         <div className="flex items-end justify-between gap-4">
           <div>
             <p className="eyebrow text-cyan">
-              GAMEWEEK {leaderboard.gameweekId}
+              Latest result · GW {leaderboard.gameweekId}
             </p>
 
             <h2 className="font-display mt-2 text-2xl font-bold text-ink sm:text-3xl">
@@ -77,8 +76,6 @@ export default function LeaderboardSection({
                   <ExtraTransferIndicator
                     hasExtraTransfers={entry.hasExtraTransfers}
                   />
-
-                  {/* <UnpaidIndicator isPaid={entry.isPaid} /> */}
                 </div>
 
                 <p className="truncate text-sm text-ink-muted">
