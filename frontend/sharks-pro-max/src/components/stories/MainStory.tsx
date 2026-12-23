@@ -1,0 +1,75 @@
+import { StoryArt } from "@/components/art/Art";
+import type { MainStory as Main } from "@/lib/stories/pick";
+import { bestFirst, type Moment, type StoryWeek } from "@/lib/stories/week";
+import type { LeaderboardEntry } from "@/lib/types";
+import styles from "./stories.module.css";
+
+interface MainStoryProps {
+  main: Main;
+  week: StoryWeek;
+  moment: Moment;
+  onShow: (entry: LeaderboardEntry) => void;
+}
+
+// The big story of a gameweek. Its mood changes the layout and the shapes.
+export default function MainStory({ main, week, moment, onShow }: MainStoryProps) {
+  return (
+    <article
+      className={styles.story}
+      data-mood={main.mood}
+      // Green means someone leads or has won. Any other story is lilac.
+      data-calm={!main.isWin || undefined}
+    >
+      <StoryArt mood={main.mood} styles={styles} />
+      <p className={styles.label}>{getLabel(main, week, moment)}</p>
+      {!main.isWin && main.figure && <Figure text={main.figure} />}
+      <h2>{main.headline}</h2>
+      <p className={styles.detail}>{main.detail}</p>
+      {main.isWin && <Scores main={main} week={week} onShow={onShow} />}
+    </article>
+  );
+}
+
+function getLabel(main: Main, week: StoryWeek, moment: Moment): string {
+  if (moment === "before") return `Before gameweek ${week.gameweek}`;
+  if (moment === "live") return "Not final yet";
+  return main.isWin ? `Gameweek ${week.gameweek} result` : `Gameweek ${week.gameweek}`;
+}
+
+// The score behind the story. Tap it to see how it was worked out.
+function Scores({ main, week, onShow }: Omit<MainStoryProps, "moment">) {
+  const people = bestFirst(week.entries.filter((entry) => entry.isIn));
+
+  // A close week shows both scores. A shared one shows everybody in front.
+  const shown =
+    main.mood === "close"
+      ? people.slice(0, 2)
+      : people.filter((entry) => main.stars.includes(entry.entryId)).slice(0, 3);
+
+  return (
+    <div className={styles.scores}>
+      {shown.map((entry) => (
+        <button key={entry.entryId} type="button" onClick={() => onShow(entry)}>
+          <b>{entry.sharksPoints}</b>
+          <span>
+            <span>{entry.managerName}</span>
+            <u>See the sum</u>
+          </span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function Figure({ text }: { text: string }) {
+  return (
+    <span
+      className={styles.figure}
+      // Pink is only for points taken off.
+      data-off={text.startsWith("\u2212") || undefined}
+      data-long={text.length > 4 || undefined}
+    >
+      {text}
+    </span>
+  );
+}

@@ -87,7 +87,7 @@ export default function FplManagerSelect({
     <div ref={containerRef} className="relative flex flex-col gap-1.5">
       <label
         htmlFor="fpl-manager-search"
-        className="text-sm font-medium text-ink"
+        className="font-bold"
       >
         FPL manager
       </label>
@@ -96,19 +96,19 @@ export default function FplManagerSelect({
         <button
           type="button"
           onClick={() => setIsOpen(true)}
-          className="flex w-full items-center justify-between rounded-xl border border-cyan/40 bg-bg-raised px-4 py-3 text-left"
+          className="flex min-h-[52px] w-full items-center justify-between rounded-xl bg-cyan-pale px-4 py-2.5 text-left"
         >
           <div className="min-w-0">
-            <p className="truncate text-sm font-semibold text-ink">
+            <p className="truncate font-bold">
               {selectedManager.teamName}
             </p>
 
-            <p className="truncate text-xs text-ink-muted">
+            <p className="truncate text-sm text-purple-soft">
               {selectedManager.managerName}
             </p>
           </div>
 
-          <span className="ml-4 text-xs font-semibold text-cyan">Change</span>
+          <span className="ml-4 font-bold underline">Change</span>
         </button>
       ) : (
         <input
@@ -121,44 +121,44 @@ export default function FplManagerSelect({
             setIsOpen(true);
           }}
           placeholder="Search your name or FPL team..."
-          className="w-full rounded-xl border border-line bg-bg-raised px-4 py-3 text-base text-ink outline-none placeholder:text-ink-faint focus:border-cyan/50"
+          className="field"
         />
       )}
 
       {isOpen && (
-        <div className="absolute top-full z-20 mt-1 max-h-60 w-full overflow-y-auto rounded-xl border border-line bg-bg-surface shadow-xl">
+        <div className="absolute top-full z-20 mt-1 max-h-60 w-full overflow-y-auto rounded-xl border border-purple-soft bg-white shadow-xl">
           {loading ? (
-            <p className="px-4 py-4 text-sm text-ink-muted">
+            <p className="px-4 py-4 text-sm text-purple-soft">
               Loading FPL managers...
             </p>
           ) : loadError ? (
-            <p className="px-4 py-4 text-sm text-danger">{loadError}</p>
+            <p className="px-4 py-4 font-semibold text-pink-dark">{loadError}</p>
           ) : filteredManagers.length > 0 ? (
             filteredManagers.map((manager) => (
               <button
                 key={manager.entryId}
                 type="button"
                 onClick={() => handleSelect(manager)}
-                className="flex w-full flex-col border-b border-line px-4 py-3 text-left transition last:border-b-0 hover:bg-bg-raised"
+                className="flex w-full flex-col border-b border-line px-4 py-3 text-left last:border-b-0 hover:bg-lilac"
               >
-                <span className="font-semibold text-ink">
+                <span className="font-bold">
                   {manager.teamName}
                 </span>
 
-                <span className="text-sm text-ink-muted">
+                <span className="text-sm text-purple-soft">
                   {manager.managerName}
                 </span>
               </button>
             ))
           ) : (
-            <p className="px-4 py-4 text-sm text-ink-muted">
+            <p className="px-4 py-4 text-sm text-purple-soft">
               No matching FPL manager found.
             </p>
           )}
         </div>
       )}
 
-      <p className="text-xs text-ink-faint">
+      <p className="text-sm text-purple-soft">
         Search for your manager name or FPL team.
       </p>
     </div>

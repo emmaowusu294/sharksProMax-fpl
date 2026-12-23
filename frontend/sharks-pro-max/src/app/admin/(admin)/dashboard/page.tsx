@@ -21,13 +21,13 @@ const PAGES = [
 export default function AdminDashboardPage() {
   return (
     <>
-      <h1 className="font-display text-2xl font-bold text-ink">Admin</h1>
+      <h1 className="text-[28px]">Admin</h1>
 
       <div className="mt-6 flex flex-col gap-3">
         {PAGES.map((page) => (
-          <Link key={page.href} href={page.href} className="surface-card p-5">
-            <h2 className="font-semibold text-ink">{page.title} →</h2>
-            <p className="mt-1 text-sm text-ink-muted">{page.text}</p>
+          <Link key={page.href} href={page.href} className="rounded-xl bg-white p-5">
+            <h2 className="text-lg">{page.title} →</h2>
+            <p className="mt-1 text-[15px] text-purple-soft">{page.text}</p>
           </Link>
         ))}
       </div>

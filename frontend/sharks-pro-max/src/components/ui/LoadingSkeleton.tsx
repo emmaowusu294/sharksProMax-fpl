@@ -1,9 +1,5 @@
-export function GameweekCardSkeleton() {
-  return <div className="skeleton h-20 rounded-2xl" />;
-}
-
-// Grey placeholder with the same rough height as the home leaderboard,
-// so the page does not jump when the real one arrives.
-export function LeaderboardSkeleton() {
-  return <div className="skeleton h-[480px] rounded-[28px]" />;
+// A calm block with about the same height as the list that is coming, so the
+// page does not jump.
+export function ListSkeleton() {
+  return <div className="skeleton h-[480px]" role="status" aria-label="Loading" />;
 }

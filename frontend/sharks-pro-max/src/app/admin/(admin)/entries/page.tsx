@@ -129,7 +129,7 @@ export default function AdminEntriesPage() {
 
   return (
     <>
-      <h1 className="font-display text-2xl font-bold text-ink">
+      <h1 className="text-[28px]">
         Weekly entries
       </h1>
 
@@ -142,7 +142,7 @@ export default function AdminEntriesPage() {
         />
       </div>
 
-      {loading && <p className="mt-6 text-ink-muted">Loading...</p>}
+      {loading && <p className="mt-6 text-purple-soft">Loading...</p>}
 
       {!loading && !data && (
         <div className="mt-6">
@@ -152,15 +152,15 @@ export default function AdminEntriesPage() {
 
       {!loading && data && (
         <>
-          <p className="mt-3 text-sm text-ink-muted">
+          <p className="mt-3 text-[15px] text-purple-soft">
             Deadline: {formatTime(data.deadline)}
             {data.isAfterDeadline && (
-              <span className="text-pending"> (passed)</span>
+              <span className="font-semibold"> (passed)</span>
             )}
           </p>
 
           {data.lastLateChangeAt && (
-            <p className="mt-1 text-sm text-pending">
+            <p className="mt-1 text-[15px] font-semibold">
               Changed after the deadline: {formatTime(data.lastLateChangeAt)}
             </p>
           )}
@@ -182,7 +182,7 @@ export default function AdminEntriesPage() {
             onChange={(event) => setSearch(event.target.value)}
             placeholder="Search members..."
             aria-label="Search members"
-            className="mt-4 h-12 w-full rounded-xl border border-line bg-bg-raised px-4 text-base text-ink outline-none placeholder:text-ink-faint focus:border-cyan/50"
+            className="field mt-4"
           />
 
           <ul className="mt-2 divide-y divide-line">
@@ -194,13 +194,13 @@ export default function AdminEntriesPage() {
                     checked={ticked.has(person.id)}
                     disabled={busy}
                     onChange={() => toggle(person.id)}
-                    className="h-6 w-6 shrink-0 accent-cyan"
+                    className="h-6 w-6 shrink-0 accent-purple"
                   />
                   <span className="min-w-0">
-                    <span className="block truncate font-semibold text-ink">
+                    <span className="block truncate font-bold">
                       {person.managerName}
                     </span>
-                    <span className="block truncate text-sm text-ink-muted">
+                    <span className="block truncate text-[15px] text-purple-soft">
                       {person.teamName}
                     </span>
                   </span>
@@ -210,13 +210,13 @@ export default function AdminEntriesPage() {
           </ul>
 
           {people.length === 0 && (
-            <p className="mt-4 text-sm text-ink-muted">No members found.</p>
+            <p className="mt-4 text-[15px] text-purple-soft">No members found.</p>
           )}
 
-          {/* Stays in view above the bottom menu, so Save is always near. */}
-          <div className="sticky bottom-20 mt-4 rounded-2xl border border-line bg-bg-raised p-4 shadow-2xl md:bottom-4">
+          {/* Stays in view, so Save is always near. */}
+          <div className="sticky bottom-3 mt-4 rounded-xl border border-line bg-white p-4 shadow-xl">
             <div className="flex items-center justify-between gap-4">
-              <p className="font-semibold text-ink">
+              <p className="font-bold">
                 {ticked.size} of {data.people.length} in
               </p>
 
@@ -231,7 +231,7 @@ export default function AdminEntriesPage() {
             </div>
 
             {(message || hasChanges) && (
-              <p role="status" className="mt-2 text-sm text-ink-muted">
+              <p role="status" className="mt-2 text-[15px] text-purple-soft">
                 {message ?? "Not saved yet."}
               </p>
             )}

@@ -26,6 +26,19 @@ export function explainScore(score: ScoreBreakdown): string {
   return `${parts.join(", ")} = ${score.sharksPoints}`;
 }
 
+// The same sum as a list of steps, for the score sheet.
+export function getScoreSteps(score: ScoreBreakdown) {
+  return [
+    { label: "FPL points", value: score.fplPoints ?? 0 },
+    { label: "Triple Captain", value: -(score.tripleCaptainExtra ?? 0) },
+    { label: "Bench Boost", value: -(score.benchBoostPoints ?? 0) },
+    { label: "Transfers", value: -(score.transferCost ?? 0) },
+  ].filter((step, index) => index === 0 || step.value !== 0);
+}
+
+// A real minus sign, which lines up better with numbers than a hyphen.
+export const signed = (value: number) => (value < 0 ? `\u2212${-value}` : `${value}`);
+
 // "Tue 22 Dec, 21:30" in the visitor's own time.
 export function formatTime(time: string): string {
   return new Date(time).toLocaleString("en-GB", {
@@ -61,7 +74,10 @@ export function getWinnerTitle(board: GameweekLeaderboard): string {
 }
 
 // The message an admin pastes into WhatsApp. *Stars* make text bold there.
-export function makeWhatsAppText(board: GameweekLeaderboard): string {
+export function makeWhatsAppText(
+  board: GameweekLeaderboard,
+  story: { headline: string; detail: string } | null,
+): string {
   const entrants = getEntrants(board);
   const winners = getWinners(board);
 
@@ -69,6 +85,10 @@ export function makeWhatsAppText(board: GameweekLeaderboard): string {
 
   if (!board.winnerIsFinal) {
     lines.push("Not final yet. Scores can still change.");
+  }
+
+  if (story) {
+    lines.push("", `*${story.headline}*`, story.detail);
   }
 
   if (winners.length > 0) {

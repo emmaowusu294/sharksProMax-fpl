@@ -37,7 +37,7 @@ export default function AdminGate({ children }: { children: React.ReactNode }) {
 
   if (auth === "checking") {
     return (
-      <p className="py-16 text-center text-sm text-ink-muted">
+      <p className="py-16 text-center text-[15px] text-purple-soft">
         Loading admin...
       </p>
     );

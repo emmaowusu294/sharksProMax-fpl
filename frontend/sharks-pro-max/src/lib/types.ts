@@ -4,6 +4,7 @@
 export interface Gameweek {
   id: number;
   name: string;
+  deadlineTime: string;
 }
 
 export interface FplLeagueManager {

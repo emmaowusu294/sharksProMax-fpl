@@ -9,18 +9,22 @@ import { useMyTeam } from "@/lib/useMyTeam";
 import BoardNotice from "./BoardNotice";
 import BoardRow from "./BoardRow";
 import ScoreBadges from "./ScoreBadges";
+import { useScoreSheet } from "./ScoreSheet";
 
 type View = "entries" | "everyone";
 
 interface GameweekBoardProps {
   board: GameweekLeaderboard;
-  // The home page shows only the first few rows.
+  // Home shows only the first few rows.
   limit?: number;
+  // Pages with a big story about the winner do not need the box as well.
+  showWinner?: boolean;
 }
 
-export default function GameweekBoard({ board, limit }: GameweekBoardProps) {
-  const [view, setView] = useState<View>("entries");
+export default function GameweekBoard({ board, limit, showWinner = false }: GameweekBoardProps) {
+  const [view, setView] = useState<View>(board.hasEntries ? "entries" : "everyone");
   const { myTeam } = useMyTeam();
+  const { show, sheet } = useScoreSheet();
 
   const showEntries = view === "entries";
   const winners = getWinners(board);
@@ -30,7 +34,17 @@ export default function GameweekBoard({ board, limit }: GameweekBoardProps) {
     : board.entries.filter((entry) => !entry.hasLeft);
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-4">
+      {showWinner && winners.length > 0 && (
+        <div className="rounded-[4px_28px_4px_4px] bg-green px-5 py-4">
+          <p className="text-[15px] font-bold">{getWinnerTitle(board)}</p>
+          <p className="text-2xl font-black [overflow-wrap:anywhere]">
+            {winners.map((winner) => winner.managerName).join(" & ")}
+          </p>
+          <p>{winners[0].sharksPoints} points</p>
+        </div>
+      )}
+
       <Tabs
         label="Who to show"
         tabs={[
@@ -41,57 +55,46 @@ export default function GameweekBoard({ board, limit }: GameweekBoardProps) {
         onSelect={setView}
       />
 
-      {showEntries && !board.hasEntries && (
+      {!board.hasEntries && (
         <EmptyState
           title="Entries not confirmed yet"
-          description="The admin has not confirmed who is in for this gameweek."
+          description="There is no winner until then."
         />
       )}
 
-      {showEntries && winners.length > 0 && (
-        <div className="rounded-2xl border border-cyan/30 bg-cyan/10 px-4 py-3">
-          <p className="text-xs font-semibold uppercase tracking-wide text-cyan">
-            {board.winnerIsFinal && "🏆 "}
-            {getWinnerTitle(board)}
-          </p>
-          <p className="mt-1 font-semibold text-ink">
-            {winners.map((winner) => winner.managerName).join(" & ")}
-          </p>
-          <p className="text-sm text-ink-muted">
-            {winners[0].sharksPoints} points
-          </p>
-        </div>
-      )}
-
       {rows.length > 0 && (
-        <ol className="divide-y divide-line">
-          {rows.slice(0, limit).map((entry) => (
-            <BoardRow
-              key={entry.entryId}
-              entryId={entry.entryId}
-              rank={showEntries ? entry.entrantRank : entry.rank}
-              teamName={entry.teamName}
-              managerName={entry.managerName}
-              points={entry.sharksPoints}
-              isMe={entry.entryId === myTeam}
-              note={entry.note}
-              hasPage={!entry.hasLeft}
-              badges={
-                <>
-                  {!showEntries && entry.isIn && (
-                    <span className="shrink-0 rounded-md bg-success/15 px-1.5 py-0.5 text-[11px] font-bold text-success">
-                      In
-                    </span>
-                  )}
-                  <ScoreBadges
-                    chipUsed={entry.chipUsed}
-                    transferCost={entry.transferCost}
-                  />
-                </>
-              }
-            />
-          ))}
-        </ol>
+        <div className="overflow-hidden rounded-[4px_28px_4px_4px] bg-white">
+          <p className="px-5 py-3 text-[15px] text-purple-soft">
+            {rows.length} {rows.length === 1 ? "person" : "people"}. Tap a score to see the sum.
+          </p>
+          <ol>
+            {rows.slice(0, limit).map((entry) => (
+              <BoardRow
+                key={entry.entryId}
+                entryId={entry.entryId}
+                rank={showEntries ? entry.entrantRank : entry.rank}
+                teamName={entry.teamName}
+                managerName={entry.managerName}
+                points={entry.sharksPoints}
+                isMe={entry.entryId === myTeam}
+                isLeader={showEntries && board.winners.includes(entry.entryId)}
+                note={entry.note}
+                hasPage={!entry.hasLeft}
+                onShowSum={entry.note === null ? () => show(entry) : undefined}
+                badges={
+                  <>
+                    {!showEntries && entry.isIn && (
+                      <span className="shrink-0 rounded border border-purple px-1.5 text-[13px] font-bold">
+                        In
+                      </span>
+                    )}
+                    <ScoreBadges chipUsed={entry.chipUsed} transferCost={entry.transferCost} />
+                  </>
+                }
+              />
+            ))}
+          </ol>
+        </div>
       )}
 
       <BoardNotice
@@ -99,6 +102,7 @@ export default function GameweekBoard({ board, limit }: GameweekBoardProps) {
         isProvisional={board.isProvisional}
         lastUpdated={board.lastUpdated}
       />
+      {sheet}
     </div>
   );
 }

@@ -1,71 +1,95 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useMemo } from "react";
+import Link from "next/link";
 import PageContainer from "@/components/layout/PageContainer";
-import GameweekList from "@/components/gameweeks/GameweekList";
+import PagePanel from "@/components/layout/PagePanel";
+import Countdown from "@/components/stories/Countdown";
 import ErrorState from "@/components/ui/ErrorState";
-import { getGameweeks } from "@/lib/api";
+import { ListSkeleton } from "@/components/ui/LoadingSkeleton";
 import { useGameweek } from "@/context/GameweekContext";
+import { getGameweeks, getStoryHistory } from "@/lib/api";
+import { formatTime } from "@/lib/scores";
+import { pickAll } from "@/lib/stories/pick";
+import { NO_HISTORY } from "@/lib/stories/weeks";
 import type { Gameweek } from "@/lib/types";
+import { useLoad } from "@/lib/useLoad";
+
+async function loadGameweeks() {
+  const [gameweeks, history] = await Promise.all([
+    getGameweeks(),
+    getStoryHistory().catch(() => NO_HISTORY),
+  ]);
+
+  return { gameweeks, history };
+}
 
 export default function GameweeksPage() {
-  const { currentGameweek, reloadGameweek } = useGameweek();
+  const { currentGameweek } = useGameweek();
+  const { data, error, loading, reload } = useLoad(loadGameweeks);
 
-  const [gameweeks, setGameweeks] = useState<Gameweek[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
+  const stories = useMemo(() => pickAll(data?.history.weeks ?? []), [data]);
 
-  async function loadData() {
-    setLoading(true);
-    setError(false);
-
-    // Only needed for the "Current" label, so a failure here is not shown.
-    if (!currentGameweek) {
-      reloadGameweek().catch(() => {});
-    }
-
-    try {
-      setGameweeks(await getGameweeks());
-    } catch {
-      setError(true);
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  useEffect(() => {
-    loadData();
-    // We only want this to run once, when the page opens.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  if (error && !loading) {
-    return (
-      <PageContainer className="py-16">
-        <ErrorState
-          title="Something went wrong."
-          description="We couldn't load the gameweeks."
-          onRetry={loadData}
-        />
-      </PageContainer>
-    );
-  }
+  const currentId = currentGameweek?.id ?? null;
+  const gameweeks = data?.gameweeks ?? [];
+  const current = gameweeks.filter((item) => item.id === currentId);
+  const done = gameweeks.filter((item) => stories.has(item.id) && item.id !== currentId).reverse();
+  const rest = gameweeks.filter((item) => !current.includes(item) && !done.includes(item));
 
   return (
-    <PageContainer className="flex flex-col gap-12 py-6 sm:gap-16 sm:py-10">
-      <div>
-        <h1 className="font-display text-3xl font-bold text-ink">Gameweeks</h1>
+    <main>
+      <PagePanel title="Gameweeks">
+        <Countdown gameweeks={data?.gameweeks ?? null} />
+      </PagePanel>
 
-        <p className="mt-1.5 text-sm text-ink-muted">
-          Pick a gameweek to see its fixtures.
-        </p>
-      </div>
+      <PageContainer className="flex max-w-3xl flex-col gap-8">
+        {loading && <ListSkeleton />}
 
-      <GameweekList
-        gameweeks={gameweeks}
-        currentGameweekId={currentGameweek?.id ?? null}
-        loading={loading}
-      />
-    </PageContainer>
+        {!loading && !data && (
+          <ErrorState
+            title="We couldn't load the gameweeks."
+            description={error ?? undefined}
+            onRetry={reload}
+          />
+        )}
+
+        <GameweekGroup title="Now" gameweeks={current} />
+        <GameweekGroup
+          title="The story so far"
+          gameweeks={done}
+          describe={(id) => stories.get(id)?.main?.headline}
+        />
+        <GameweekGroup title="Still to come" gameweeks={rest} />
+      </PageContainer>
+    </main>
+  );
+}
+
+interface GameweekGroupProps {
+  title: string;
+  gameweeks: Gameweek[];
+  describe?: (gameweek: number) => string | undefined;
+}
+
+function GameweekGroup({ title, gameweeks, describe }: GameweekGroupProps) {
+  if (gameweeks.length === 0) return null;
+
+  return (
+    <section>
+      <h2 className="text-[28px]">{title}</h2>
+      <ul className="mt-3 overflow-hidden rounded-[4px_28px_4px_4px] bg-white">
+        {gameweeks.map((gameweek) => (
+          <li key={gameweek.id} className="border-t border-line first:border-t-0">
+            <Link href={`/gameweeks/${gameweek.id}`} className="flex min-h-16 items-center gap-4 px-5 py-2.5">
+              <span className="w-9 shrink-0 text-2xl font-black">{gameweek.id}</span>
+              <span className="min-w-0">
+                <b className="block leading-snug">{describe?.(gameweek.id) ?? gameweek.name}</b>
+                <span className="text-sm text-purple-soft">Deadline {formatTime(gameweek.deadlineTime)}</span>
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

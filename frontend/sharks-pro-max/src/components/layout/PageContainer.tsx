@@ -1,11 +1,10 @@
 import { cn } from "@/lib/utils";
 
-export default function PageContainer({
-  children,
-  className,
-}: {
+interface PageContainerProps {
   children: React.ReactNode;
   className?: string;
-}) {
-  return <div className={cn("container-content", className)}>{children}</div>;
+}
+
+export default function PageContainer({ children, className }: PageContainerProps) {
+  return <div className={cn("container-content py-6 sm:py-10", className)}>{children}</div>;
 }

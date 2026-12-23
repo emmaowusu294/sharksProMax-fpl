@@ -6,9 +6,12 @@ import ErrorState from "@/components/ui/ErrorState";
 import {
   getGameweekLeaderboard,
   getSavedGameweeks,
+  getStoryHistory,
   saveGameweek,
 } from "@/lib/api";
 import { explainScore, makeWhatsAppText } from "@/lib/scores";
+import { pickStories } from "@/lib/stories/pick";
+import { NO_HISTORY, getMoment, joinWeeks, type StoryHistory } from "@/lib/stories/weeks";
 import type { GameweekLeaderboard } from "@/lib/types";
 import { useLoad } from "@/lib/useLoad";
 import GameweekSelect from "../components/GameweekSelect";
@@ -18,25 +21,31 @@ export default function AdminResultsPage() {
   const [newest, setNewest] = useState<number | null>(null);
 
   const load = useCallback(async () => {
-    const board = await getGameweekLeaderboard(chosen ?? undefined);
+    const [board, history] = await Promise.all([
+      getGameweekLeaderboard(chosen ?? undefined),
+      // The older gameweeks help to pick the story. We can copy without them.
+      getStoryHistory().catch(() => NO_HISTORY),
+    ]);
 
     if (chosen === null) {
       setNewest(board.gameweekId);
     }
 
-    return board;
+    return { board, history };
   }, [chosen]);
 
-  const { data: board, error, loading, reload } = useLoad(load);
+  const { data, error, loading, reload } = useLoad(load);
+
+  const board = data?.board;
 
   return (
     <>
-      <h1 className="font-display text-2xl font-bold text-ink">Results</h1>
+      <h1 className="text-[28px]">Results</h1>
 
       <SaveResults />
 
       <section className="mt-10">
-        <h2 className="mb-3 font-semibold text-ink">Score breakdowns</h2>
+        <h2 className="mb-3 text-xl">Score breakdowns</h2>
 
         {newest && (
           <GameweekSelect
@@ -46,7 +55,7 @@ export default function AdminResultsPage() {
           />
         )}
 
-        {loading && <p className="mt-6 text-ink-muted">Loading...</p>}
+        {loading && <p className="mt-6 text-purple-soft">Loading...</p>}
 
         {!loading && !board && (
           <div className="mt-6">
@@ -54,21 +63,21 @@ export default function AdminResultsPage() {
           </div>
         )}
 
-        {!loading && board && (
+        {!loading && data && board && (
           <>
             {/* The key gives each gameweek a fresh copy button. */}
-            <CopyForWhatsApp key={board.gameweekId} board={board} />
+            <CopyForWhatsApp key={board.gameweekId} board={board} history={data.history} />
 
             <ul className="my-4 divide-y divide-line">
               {board.entries.map((entry) => (
                 <li key={entry.entryId} className="py-3">
-                  <p className="font-semibold text-ink">
+                  <p className="font-bold">
                     {entry.rank ?? "–"}. {entry.managerName}
                     {entry.isIn && (
-                      <span className="ml-2 text-sm text-success">In</span>
+                      <span className="ml-2 rounded border border-purple px-1.5 text-sm">In</span>
                     )}
                   </p>
-                  <p className="text-sm text-ink-muted">
+                  <p className="text-[15px] text-purple-soft">
                     {entry.note ?? explainScore(entry)}
                   </p>
                 </li>
@@ -83,19 +92,25 @@ export default function AdminResultsPage() {
   );
 }
 
-function CopyForWhatsApp({ board }: { board: GameweekLeaderboard }) {
+interface CopyForWhatsAppProps {
+  board: GameweekLeaderboard;
+  history: StoryHistory;
+}
+
+function CopyForWhatsApp({ board, history }: CopyForWhatsAppProps) {
   const [status, setStatus] = useState<"idle" | "copied" | "blocked">("idle");
 
   if (!board.hasEntries) {
     return (
-      <p className="mt-4 text-sm text-pending">
+      <p className="mt-4 text-[15px] font-semibold">
         Entries not confirmed yet. Mark who is in first, then you can copy the
         results.
       </p>
     );
   }
 
-  const text = makeWhatsAppText(board);
+  const { main } = pickStories(joinWeeks(board, history), board.gameweekId, getMoment(board));
+  const text = makeWhatsAppText(board, main);
 
   async function copy() {
     try {
@@ -120,7 +135,7 @@ function CopyForWhatsApp({ board }: { board: GameweekLeaderboard }) {
           rows={10}
           aria-label="Results to copy"
           onFocus={(event) => event.target.select()}
-          className="mt-3 w-full rounded-xl border border-line bg-bg-raised p-3 text-base text-ink"
+          className="mt-3 w-full rounded-xl border border-purple-soft bg-white p-3 text-base"
         />
       )}
     </div>
@@ -166,10 +181,10 @@ function SaveResults() {
   }
 
   return (
-    <section className="surface-card mt-5 p-5">
-      <h2 className="font-semibold text-ink">Saved results</h2>
+    <section className="rounded-xl bg-white mt-5 p-5">
+      <h2 className="text-xl">Saved results</h2>
 
-      <p className="mt-1 text-sm text-ink-muted">
+      <p className="mt-1 text-[15px] text-purple-soft">
         {data
           ? `${data.length - unfinished.length} of ${data.length} finished gameweeks are saved.`
           : loading
@@ -190,7 +205,7 @@ function SaveResults() {
       )}
 
       {progress && (
-        <p role="status" className="mt-3 text-sm text-ink-muted">
+        <p role="status" className="mt-3 text-[15px] text-purple-soft">
           {progress}
         </p>
       )}

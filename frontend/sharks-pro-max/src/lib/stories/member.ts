@@ -1,0 +1,144 @@
+import type { Member, MemberWeek } from "../types";
+import { ordinal, pts } from "./week";
+
+export interface MemberLine {
+  figure: string;
+  headline: string;
+  detail: string;
+}
+
+export interface MemberStory {
+  opening: string;
+  lines: MemberLine[];
+}
+
+const MOST_LINES = 4;
+
+// Someone's season as a short story. "name" is null when I read about myself.
+// wins: the gameweeks this person won, as far as we know who was in.
+export function writeMemberStory(member: Member, name: string | null, wins: number[]): MemberStory {
+  const weeks = member.weeks.filter((week) => week.note === null && week.sharksPoints !== null);
+
+  if (weeks.length === 0) {
+    return { opening: name ? `${name} is just getting started.` : "You are just getting started.", lines: [] };
+  }
+
+  return {
+    opening: writeOpening(member, name),
+    lines: [
+      tellWins(wins),
+      tellClimb(weeks),
+      tellBestWeek(weeks),
+      tellHighestPlace(weeks),
+      tellCaptain(weeks),
+      tellChips(weeks),
+    ]
+      .filter((line): line is MemberLine => line !== null)
+      .slice(0, MOST_LINES),
+  };
+}
+
+function writeOpening(member: Member, name: string | null): string {
+  const points = pts(member.seasonPoints ?? 0);
+  const rank = member.seasonRank;
+
+  // Nobody needs a big headline about the bottom of the table.
+  if (rank === null || rank > member.memberCount - 3) {
+    return `${name ? `${name} has` : "You have"} ${points} so far.`;
+  }
+
+  return `${name ? `${name} is` : "You are"} ${ordinal(rank)} of ${member.memberCount} with ${points}.`;
+}
+
+function tellWins(wins: number[]): MemberLine | null {
+  if (wins.length === 0) return null;
+
+  return {
+    figure: `${wins.length}\u00d7`,
+    headline: wins.length === 1 ? "A win on record." : `${wins.length} wins on record.`,
+    detail:
+      wins.length === 1
+        ? `First place in gameweek ${wins[0]}.`
+        : `The latest was gameweek ${wins[wins.length - 1]}.`,
+  };
+}
+
+// The season place now, against 4 gameweeks ago.
+function tellClimb(weeks: MemberWeek[]): MemberLine | null {
+  const before = weeks[weeks.length - 5]?.seasonRank;
+  const now = weeks[weeks.length - 1].seasonRank;
+
+  return before && now && before - now >= 3
+    ? {
+        figure: `+${before - now}`,
+        headline: "On the way up.",
+        detail: `From ${ordinal(before)} to ${ordinal(now)} in the last 4 gameweeks.`,
+      }
+    : null;
+}
+
+function tellBestWeek(weeks: MemberWeek[]): MemberLine | null {
+  if (weeks.length < 2) return null;
+
+  const best = Math.max(...weeks.map((week) => week.sharksPoints!));
+  // The newest one, when the same score came up twice.
+  const week = weeks.filter((item) => item.sharksPoints === best).pop()!;
+
+  return {
+    figure: `${best}`,
+    headline: `The best week was gameweek ${week.gameweekId}.`,
+    detail: week.captainName
+      ? `${pts(best)}, with ${week.captainName} as captain.`
+      : `${pts(best)}, the highest score of the season so far.`,
+  };
+}
+
+function tellHighestPlace(weeks: MemberWeek[]): MemberLine | null {
+  // After one or two gameweeks the places still jump around.
+  const settled = weeks.filter((week) => week.gameweekId >= 3 && week.seasonRank !== null);
+  if (settled.length < 3) return null;
+
+  const highest = Math.min(...settled.map((week) => week.seasonRank!));
+  const last = settled.filter((week) => week.seasonRank === highest).pop()!;
+  const isNow = last === settled[settled.length - 1];
+
+  return {
+    figure: ordinal(highest),
+    headline: isNow ? "As high as it has been." : "The highest place so far.",
+    detail: isNow
+      ? `${ordinal(highest)} in the season is the best place since gameweek 3.`
+      : `${ordinal(highest)} in the season, last seen after gameweek ${last.gameweekId}.`,
+  };
+}
+
+function tellCaptain(weeks: MemberWeek[]): MemberLine | null {
+  const counts = new Map<string, number>();
+  for (const { captainName } of weeks) {
+    if (captainName) counts.set(captainName, (counts.get(captainName) ?? 0) + 1);
+  }
+
+  const [first, second] = Array.from(counts).sort((a, b) => b[1] - a[1]);
+
+  return first && first[1] >= 3 && first[1] > (second?.[1] ?? 0)
+    ? {
+        figure: `${first[1]}\u00d7`,
+        headline: `${first[0]} gets the armband.`,
+        detail: `Captain in ${first[1]} of ${weeks.length} gameweeks, more than any other player.`,
+      }
+    : null;
+}
+
+function tellChips(weeks: MemberWeek[]): MemberLine | null {
+  const total = weeks.reduce(
+    (sum, week) => sum + (week.tripleCaptainExtra ?? 0) + (week.benchBoostPoints ?? 0),
+    0,
+  );
+
+  return total > 0
+    ? {
+        figure: `\u2212${total}`,
+        headline: "Chip points that stayed in FPL.",
+        detail: `${pts(total)} from Triple Captain and Bench Boost do not count here.`,
+      }
+    : null;
+}

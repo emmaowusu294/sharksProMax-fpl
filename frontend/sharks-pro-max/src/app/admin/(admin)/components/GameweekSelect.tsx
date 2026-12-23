@@ -17,7 +17,7 @@ export default function GameweekSelect({
       value={value}
       disabled={disabled}
       onChange={(event) => onChange(Number(event.target.value))}
-      className="h-12 w-full rounded-xl border border-line bg-bg-raised px-4 text-base text-ink"
+      className="field font-semibold"
     >
       {Array.from({ length: max }, (_, index) => max - index).map((id) => (
         <option key={id} value={id}>

@@ -1,0 +1,43 @@
+import type { Story } from "@/lib/stories/pick";
+import type { StoryWeek } from "@/lib/stories/week";
+import type { LeaderboardEntry } from "@/lib/types";
+import { Figure } from "./MainStory";
+import styles from "./stories.module.css";
+
+interface ShortStoriesProps {
+  stories: Story[];
+  week: StoryWeek;
+  onShow: (entry: LeaderboardEntry) => void;
+}
+
+export default function ShortStories({ stories, week, onShow }: ShortStoriesProps) {
+  if (stories.length === 0) return null;
+
+  return (
+    <div className={styles.shorts}>
+      {stories.map((story) => {
+        const entry = week.entries.find(
+          (item) => item.entryId === story.stars[0] && item.sharksPoints !== null,
+        );
+        const body = (
+          <>
+            {story.figure && <Figure text={story.figure} />}
+            <span className={styles.words}>
+              <b>{story.headline}</b>
+              {story.detail}
+            </span>
+          </>
+        );
+
+        // A story about someone opens the score of that person.
+        return entry ? (
+          <button key={story.type} type="button" onClick={() => onShow(entry)}>
+            {body}
+          </button>
+        ) : (
+          <div key={story.type}>{body}</div>
+        );
+      })}
+    </div>
+  );
+}

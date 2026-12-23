@@ -1,0 +1,261 @@
+/* ---- The big story ---- */
+
+.story {
+  --fin-light: #b0ff74;
+  --fin-deep: #4fd62a;
+
+  position: relative;
+  overflow: hidden;
+  padding: 10px 20px 24px;
+  background: var(--green);
+}
+
+.story > :not(.storyArt) {
+  position: relative;
+}
+
+/* Not about a leader or a winner, so it is not green. */
+.story[data-calm] {
+  --fin-light: #d0bcf7;
+  --fin-deep: #b797f2;
+
+  padding-bottom: 64px;
+  background: var(--lilac-deep);
+}
+
+/* The shapes keep to the bottom of the panel, away from the words. */
+.storyArt {
+  position: absolute;
+  inset: auto 0 0;
+  height: 120px;
+}
+
+.story[data-calm] .storyArt {
+  height: 64px;
+}
+
+.storyArt svg {
+  position: absolute;
+  inset: auto 0 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.storyArt .storyWave {
+  height: 24px;
+  color: var(--fin-deep);
+}
+
+.label {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.story h2 {
+  margin-top: 4px;
+  font-size: 34px;
+  line-height: 1.02;
+}
+
+.detail {
+  max-width: 34ch;
+  margin-top: 8px;
+  font-weight: 500;
+}
+
+.story > .figure {
+  display: inline-block;
+  margin-top: 6px;
+  font-size: 44px;
+}
+
+.scores {
+  display: flex;
+  gap: 4px;
+  margin-top: 14px;
+}
+
+.scores button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 8px 18px 8px 12px;
+  border-radius: 4px 22px 4px 4px;
+  background: var(--purple);
+  color: #fff;
+  text-align: left;
+}
+
+.scores b {
+  font-size: 44px;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+
+.scores button > span {
+  min-width: 0;
+}
+
+.scores button > span > * {
+  display: block;
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.scores button u {
+  font-size: 14px;
+  font-weight: 400;
+  text-underline-offset: 3px;
+}
+
+/* A runaway win shouts. */
+.story[data-mood="runaway"]:not([data-calm]) h2 {
+  font-size: 44px;
+  line-height: 0.96;
+}
+
+.story[data-mood="runaway"] .scores b {
+  font-size: 58px;
+}
+
+/* A close or shared week puts the scores side by side, with the fins rising
+   behind them. */
+.story:is([data-mood="close"], [data-mood="shared"]):not([data-calm]) {
+  padding-bottom: 0;
+}
+
+.story:is([data-mood="close"], [data-mood="shared"]):not([data-calm]) .storyArt {
+  height: 128px;
+}
+
+.story:is([data-mood="close"], [data-mood="shared"]) .scores {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  margin-top: 40px;
+}
+
+.story:is([data-mood="close"], [data-mood="shared"]) .scores button {
+  display: block;
+  padding: 10px 12px 8px;
+}
+
+.story[data-mood="close"] .scores button + button {
+  border-radius: 4px;
+  background: #fff;
+  color: var(--purple);
+}
+
+.story[data-mood="shared"] .scores button {
+  border-radius: 22px 22px 4px 4px;
+  text-align: center;
+}
+
+/* A surprise comes in from the other side. */
+.story[data-mood="shock"] .scores {
+  justify-content: flex-end;
+}
+
+.story[data-mood="shock"] .scores button {
+  border-radius: 22px 4px 4px 4px;
+}
+
+/* A low week keeps its voice down. */
+.story[data-mood="low"] .storyWave {
+  height: 44px;
+}
+
+.story[data-mood="low"] h2 {
+  font-size: 30px;
+}
+
+/* ---- The short stories ---- */
+
+.shorts {
+  display: grid;
+  gap: 4px;
+  padding: 12px 0;
+}
+
+.shorts > * {
+  display: grid;
+  grid-template-columns: 76px 1fr;
+  align-items: start;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 20px;
+  text-align: left;
+}
+
+.figure {
+  padding-top: 2px;
+  font-size: 30px;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+}
+
+.figure[data-off] {
+  justify-self: start;
+  padding: 5px 9px 6px;
+  border-radius: 8px;
+  background: var(--pink);
+  font-size: 26px;
+}
+
+.figure[data-long] {
+  padding-top: 4px;
+  font-size: 23px;
+}
+
+.words {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.words b {
+  display: block;
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .shorts button:hover {
+    background: #ece4fc;
+  }
+}
+
+@media (min-width: 900px) {
+  .story {
+    padding: 28px 32px 32px;
+    border-radius: 4px 48px 4px 4px;
+  }
+
+  .story h2 {
+    font-size: 46px;
+  }
+
+  .story[data-mood="runaway"]:not([data-calm]) h2 {
+    font-size: 60px;
+  }
+
+  .story:not([data-calm]) .storyArt {
+    height: 190px;
+  }
+
+  .shorts > * {
+    margin-inline: -12px;
+    width: calc(100% + 24px);
+    padding-inline: 12px;
+    border-radius: 12px;
+  }
+}

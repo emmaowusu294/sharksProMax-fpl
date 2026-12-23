@@ -2,113 +2,101 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --purple: #2a0c66;
+  --purple-dark: #1a0647;
+  --purple-soft: #5f4a8c;
+  --green: #7cf043;
+  --pink: #ff4f9a;
+  --cyan: #35e3f7;
+  --lilac: #f4f0fd;
+  --lilac-deep: #e4d9fa;
+  --line: #ddd2f4;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
 @layer base {
-  html {
-    background-color: #0c0918;
-  }
-
   body {
-    @apply bg-bg text-ink font-body antialiased;
-    -webkit-font-smoothing: antialiased;
+    @apply bg-lilac text-purple antialiased;
+    font-family: var(--font-archivo), sans-serif;
+    font-size: 17px;
+    line-height: 1.45;
+    /* Every digit has the same height and the same width. */
+    font-variant-numeric: lining-nums tabular-nums;
   }
 
-  ::selection {
-    background-color: rgba(46, 233, 226, 0.25);
-    color: #fff;
+  h1,
+  h2 {
+    font-weight: 900;
+    font-stretch: 106%;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
   }
 
   *:focus-visible {
-    outline: 2px solid #2ee9e2;
+    outline: 3px solid var(--purple);
     outline-offset: 2px;
-    border-radius: 4px;
+  }
+
+  /* On the purple panels a purple outline would be invisible. */
+  .on-purple *:focus-visible {
+    outline-color: var(--cyan);
+  }
+
+  button,
+  a {
+    transition: transform 160ms var(--ease-out);
+  }
+
+  button:active:not(:disabled) {
+    transform: scale(0.98);
   }
 }
 
 @layer components {
   .container-content {
-    @apply mx-auto w-full max-w-content px-5 sm:px-6 lg:px-8;
-  }
-
-  .eyebrow {
-    @apply font-mono text-[11px] uppercase tracking-[0.18em] text-lavender-soft;
-  }
-
-  .surface-card {
-    @apply rounded-2xl border border-line bg-bg-surface shadow-card;
-  }
-
-  /* Signature scoreboard digit style used for stat numbers */
-  .scoreboard-digit {
-    @apply font-mono tabular-nums tracking-tight;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .scoreboard-underline {
-    @apply relative inline-block;
-  }
-  .scoreboard-underline::after {
-    content: "";
-    position: absolute;
-    left: 0;
-    bottom: -6px;
-    height: 2px;
-    width: 100%;
-    background: linear-gradient(90deg, #2ee9e2, transparent);
-    animation: scoreboard-fill 10s cubic-bezier(0.16, 1, 0.3, 1) both;
-  }
-
-  /* Shark-fin shaped divider used sparingly between major sections */
-  .fin-divider {
-    width: 22px;
-    height: 14px;
-    background: #2ee9e2;
-    clip-path: polygon(0% 100%, 35% 0%, 100% 100%);
-    opacity: 0.9;
-  }
-
-  .skeleton {
-    @apply relative overflow-hidden rounded-xl bg-bg-raised;
-  }
-  .skeleton::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(
-      90deg,
-      transparent,
-      rgba(255, 255, 255, 0.045),
-      transparent
-    );
-    background-size: 400px 100%;
-    animation: shimmer 1.6s linear infinite;
+    @apply mx-auto w-full max-w-[1120px] px-5;
   }
 
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-full bg-cyan px-6 py-3.5 text-sm font-semibold text-bg transition-transform duration-150 ease-out hover:brightness-110 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100;
+    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-purple px-6 py-3 font-bold text-white disabled:cursor-not-allowed disabled:opacity-60;
   }
 
   .btn-secondary {
-    @apply inline-flex items-center justify-center gap-2 rounded-full border border-line bg-bg-raised px-6 py-3.5 text-sm font-medium text-ink transition-colors duration-150 hover:border-lavender-dim active:scale-[0.98];
+    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border-2 border-purple bg-white px-5 py-2.5 font-bold text-purple disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+  .text-link {
+    @apply inline-flex min-h-11 items-center font-bold underline underline-offset-4;
+  }
+
+  .field {
+    @apply h-[52px] w-full rounded-xl border border-purple-soft bg-white px-4 text-base text-purple placeholder:text-purple-soft;
+  }
+
+  .skeleton {
+    @apply rounded-2xl bg-lilac-deep;
+    animation: breathe 1.4s ease-in-out infinite alternate;
   }
 }
 
+@keyframes breathe {
+  to {
+    opacity: 0.55;
+  }
+}
+
+/* Some people get dizzy from movement, and their phone tells us. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
-  *::after {
+  *::after,
+  *::backdrop {
     animation-duration: 0.001ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
-  }
-}
-
-@keyframes scoreboard-fill {
-  0% {
-    width: 0%;
-    opacity: 0;
-  }
-  100% {
-    width: 100%;
-    opacity: 1;
   }
 }
