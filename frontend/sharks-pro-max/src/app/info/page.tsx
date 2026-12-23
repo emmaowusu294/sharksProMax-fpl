@@ -2,11 +2,10 @@ import PageContainer from "@/components/layout/PageContainer";
 import { FaWhatsapp } from "react-icons/fa";
 
 const STEPS = [
-  "Enter the gameweek",
-  "Complete payment",
-  "Confirm your entry",
-  "Compete in FPL",
-  "Weekly competition continues",
+  "Pick your team in the official FPL game",
+  "Play every gameweek",
+  "Check the leaderboard here",
+  "Talk tactics with the community",
 ];
 
 export default function InfoPage() {
@@ -20,9 +19,9 @@ export default function InfoPage() {
         </h1>
 
         <p className="mt-4 max-w-xl text-[15px] leading-relaxed text-ink-muted">
-          Sharks Pro Max is a weekly Fantasy Premier League competition. Every
-          gameweek, managers pay a small entry fee to compete, and the community
-          follows along as the table takes shape.
+          Sharks Pro Max is a Fantasy Premier League community. We play in the
+          same FPL league and follow the table together, gameweek after
+          gameweek.
         </p>
       </div>
 
@@ -42,18 +41,6 @@ export default function InfoPage() {
             </li>
           ))}
         </ol>
-      </section>
-
-      <section className="grid gap-4 sm:grid-cols-2">
-        <div className="surface-card px-6 py-6">
-          <h2 className="font-display text-lg font-bold text-ink">Payment</h2>
-
-          <p className="mt-2 text-sm leading-relaxed text-ink-muted">
-            Payment is processed securely through Paystack. Your card and mobile
-            money details are handled directly by Paystack — Sharks Pro Max
-            never stores them.
-          </p>
-        </div>
       </section>
 
       <section className="surface-card flex flex-col items-center gap-3 px-6 py-10 text-center">

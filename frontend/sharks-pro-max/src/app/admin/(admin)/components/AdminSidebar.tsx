@@ -11,10 +11,6 @@ const navigationItems = [
     label: "Dashboard",
     href: "/admin/dashboard",
   },
-  {
-    label: "Gameweeks",
-    href: "/admin/gameweeks",
-  },
 ];
 
 export default function AdminSidebar() {

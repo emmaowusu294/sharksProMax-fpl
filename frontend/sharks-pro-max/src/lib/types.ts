@@ -6,64 +6,6 @@ export interface Gameweek {
   name: string;
 }
 
-export type PaymentStatus = "success" | "pending" | "failed" | string;
-
-export interface Payment {
-  id: string;
-  gameweek: number;
-  name: string;
-  fplTeamName: string;
-  email: string;
-  customerPhone: string;
-  paymentChannel: string | null;
-  amount: number; // smallest currency unit, e.g. 500 = GHS 5.00
-  currency: string;
-  status: PaymentStatus;
-  reference: string;
-  paystackId: number | null;
-  createdAt: string;
-  paidAt: string | null;
-}
-
-export interface InitializePaymentPayload {
-  fplEntryId: number;
-  email: string;
-  customerPhone: string;
-}
-
-// Shape returned by POST /api/payments. The backend initializes a Paystack
-// transaction; we only rely on an authorization URL being present.
-export interface InitializePaymentResponse {
-  authorizationUrl?: string;
-  authorization_url?: string;
-  reference?: string;
-  [key: string]: unknown;
-}
-
-// Public-safe projection of a Payment used anywhere participant data is
-// rendered outside of the payer's own confirmation flow.
-export interface PublicParticipant {
-  name: string;
-  fplTeamName: string;
-  status: PaymentStatus;
-}
-
-export interface GameweekSummary {
-  id: number;
-  name: string;
-  entryCount: number;
-  collectedMinorUnits: number;
-  isCurrent: boolean;
-}
-
-export interface GameweekEntryStatus {
-  isOpen: boolean;
-  status: "open" | "upcoming" | "closed";
-  gameweekId?: number;
-  deadlineTime?: string;
-  message: string;
-}
-
 export interface FplLeagueManager {
   entryId: number;
 
@@ -80,7 +22,6 @@ export interface LeaderboardEntry {
   points: number;
   chipUsed: string | null;
   hasExtraTransfers: boolean;
-  isPaid: boolean;
 }
 
 export interface GameweekLeaderboard {
@@ -127,7 +68,7 @@ export interface Fixture {
   events: FixtureEvent[];
 }
 
-// admin ish
+// Admin login
 
 export interface AdminLoginPayload {
   accessCode: string;
@@ -136,46 +77,4 @@ export interface AdminLoginPayload {
 export interface AdminAuthResponse {
   success: boolean;
   message: string;
-}
-
-export interface AdminParticipantPayment {
-  fplEntryId: number;
-  name: string;
-  fplTeamName: string;
-  paidGameweeks: number[];
-  missedGameweeks: number[];
-  consecutiveMissedGameweeks: number;
-  isSuspensionCandidate: boolean;
-  neverPaid: boolean;
-}
-
-export interface AdminPaymentOverview {
-  gameweek: number;
-  totalParticipants: number;
-  paidCount: number;
-  unpaidCount: number;
-  neverPaidCount: number;
-  warningCount: number;
-  suspensionCandidateCount: number;
-  participants: AdminParticipantPayment[];
-}
-
-export interface AdminParticipantGameweek {
-  gameweek: number;
-  paid: boolean;
-  amount: number;
-  currency: string;
-  paymentChannel: string;
-  reference: string;
-  paidAt: string | null;
-}
-
-export interface AdminParticipantDetails {
-  fplEntryId: number;
-  name: string;
-  fplTeamName: string;
-  gameweeks: AdminParticipantGameweek[];
-  consecutiveMissedGameweeks: number;
-  isSuspensionCandidate: boolean;
-  neverPaid: boolean;
 }

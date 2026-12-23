@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useState } from "react";
 import type { GameweekLeaderboard } from "@/lib/types";
 import ChipIndicator from "./ChipIndicator";
-import UnpaidIndicator from "./UnpaidIndicator";
 import ExtraTransferIndicator from "./ExtraTransferIndicator";
 
 interface LeaderboardModalProps {
@@ -95,7 +94,7 @@ export default function LeaderboardModal({
         <div className="flex items-start justify-between gap-4 border-b border-line p-6">
           <div>
             <p className="eyebrow text-cyan">
-              GAMEWEEK {leaderboard.gameweekId}
+              Latest result · GW {leaderboard.gameweekId}
             </p>
 
             <h2
@@ -150,8 +149,6 @@ export default function LeaderboardModal({
                     <ExtraTransferIndicator
                       hasExtraTransfers={entry.hasExtraTransfers}
                     />
-
-                    {/* <UnpaidIndicator isPaid={entry.isPaid} /> */}
                   </div>
 
                   <p className="truncate text-sm text-ink-muted">
@@ -204,11 +201,6 @@ export default function LeaderboardModal({
               <ExtraTransferIndicator hasExtraTransfers />
               Extra transfer(s) made
             </span>
-
-            {/* <span className="flex items-center gap-1.5">
-              <UnpaidIndicator isPaid={false} />
-              Bro did not pay😭
-            </span> */}
           </div>
         </div>
       </div>

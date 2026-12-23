@@ -3,15 +3,15 @@
 import { useEffect, useState } from "react";
 import PageContainer from "@/components/layout/PageContainer";
 import GameweekList from "@/components/gameweeks/GameweekList";
-import GameweekHistory, {
-  type GameweekHistoryEntry,
-} from "@/components/gameweeks/GameweekHistory";
 import ErrorState from "@/components/ui/ErrorState";
-import { getGameweekSummary } from "@/lib/api";
-import type { GameweekSummary } from "@/lib/types";
+import { getGameweeks } from "@/lib/api";
+import { useGameweek } from "@/context/GameweekContext";
+import type { Gameweek } from "@/lib/types";
 
 export default function GameweeksPage() {
-  const [summaries, setSummaries] = useState<GameweekSummary[]>([]);
+  const { currentGameweek, reloadGameweek } = useGameweek();
+
+  const [gameweeks, setGameweeks] = useState<Gameweek[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
 
@@ -19,10 +19,13 @@ export default function GameweeksPage() {
     setLoading(true);
     setError(false);
 
-    try {
-      const data = await getGameweekSummary();
+    // Only needed for the "Current" label, so a failure here is not shown.
+    if (!currentGameweek) {
+      reloadGameweek().catch(() => {});
+    }
 
-      setSummaries(data);
+    try {
+      setGameweeks(await getGameweeks());
     } catch {
       setError(true);
     } finally {
@@ -32,6 +35,8 @@ export default function GameweeksPage() {
 
   useEffect(() => {
     loadData();
+    // We only want this to run once, when the page opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   if (error && !loading) {
@@ -46,39 +51,21 @@ export default function GameweeksPage() {
     );
   }
 
-  const gameweeks = summaries.map((summary) => ({
-    id: summary.id,
-    name: summary.name,
-  }));
-
-  const currentGameweekId =
-    summaries.find((summary) => summary.isCurrent)?.id ?? null;
-
-  const history: GameweekHistoryEntry[] = summaries.map((summary) => ({
-    id: summary.id,
-    name: summary.name,
-    entryCount: summary.entryCount,
-    collectedMinorUnits: summary.collectedMinorUnits,
-    isCurrent: summary.isCurrent,
-  }));
-
   return (
     <PageContainer className="flex flex-col gap-12 py-6 sm:gap-16 sm:py-10">
       <div>
         <h1 className="font-display text-3xl font-bold text-ink">Gameweeks</h1>
 
         <p className="mt-1.5 text-sm text-ink-muted">
-          Browse every Sharks Pro Max gameweek.
+          Pick a gameweek to see its fixtures.
         </p>
       </div>
 
       <GameweekList
         gameweeks={gameweeks}
-        currentGameweekId={currentGameweekId}
+        currentGameweekId={currentGameweek?.id ?? null}
         loading={loading}
       />
-
-      {!loading && history.length > 0 && <GameweekHistory entries={history} />}
     </PageContainer>
   );
 }
