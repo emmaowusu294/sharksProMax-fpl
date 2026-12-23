@@ -18,6 +18,7 @@ import { pickStories } from "@/lib/stories/pick";
 import { NO_HISTORY, getMoment, joinWeeks, makeNextWeek } from "@/lib/stories/weeks";
 import type { GameweekLeaderboard } from "@/lib/types";
 import { useLoad } from "@/lib/useLoad";
+import { useMyTeam } from "@/lib/useMyTeam";
 
 export default function GameweekDetailsPage() {
   const gameweek = Number(useParams<{ id: string }>().id);
@@ -44,6 +45,7 @@ export default function GameweekDetailsPage() {
 function GameweekView({ gameweek }: { gameweek: number }) {
   const gameweeks = useLoad(getGameweeks);
   const { show, sheet } = useScoreSheet();
+  const { myTeam } = useMyTeam();
 
   const load = useCallback(async () => {
     const [board, history] = await Promise.all([
@@ -63,8 +65,8 @@ function GameweekView({ gameweek }: { gameweek: number }) {
   const { data, error, loading, reload } = useLoad(load);
 
   const stories = useMemo(
-    () => (data && data.weeks.length > 0 ? pickStories(data.weeks, gameweek, data.moment) : null),
-    [data, gameweek],
+    () => (data && data.weeks.length > 0 ? pickStories(data.weeks, gameweek, data.moment, myTeam) : null),
+    [data, gameweek, myTeam],
   );
   const week = data?.weeks[data.weeks.length - 1];
 
@@ -97,7 +99,7 @@ function GameweekView({ gameweek }: { gameweek: number }) {
         {stories && week && (
           <section aria-label="Stories of this gameweek">
             {stories.main && (
-              <MainStory main={stories.main} week={week} moment={data!.moment} onShow={show} />
+              <MainStory main={stories.main} week={week} moment={data!.moment} meId={myTeam} onShow={show} />
             )}
             <ShortStories stories={stories.shorts} week={week} onShow={show} />
           </section>
@@ -117,8 +119,7 @@ function GameweekView({ gameweek }: { gameweek: number }) {
 
         {data?.board && (
           <section>
-            <h2 className="mb-3 text-[28px]">Table</h2>
-            <GameweekBoard board={data.board} />
+            <GameweekBoard board={data.board} title="Table" />
           </section>
         )}
 

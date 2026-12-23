@@ -1,5 +1,6 @@
 import { KINDS, type Found, type Kind, type Mood } from "./kinds";
 import { gatherFacts, type Moment, type StoryWeek } from "./week";
+import { speak } from "./you";
 
 export interface Story {
   type: string;
@@ -38,7 +39,7 @@ function tell(kind: Kind, found: Found, gameweek: number): Story {
   const count = kind.say.length;
   const words = kind.say[(gameweek + Math.floor(gameweek / count)) % count];
   const told = { a: found.a, b: found.b ?? "", n: found.n ?? 0, m: found.m ?? 0 };
-  const [headline, detail] = words(told);
+  const [headline, detail] = words(told).map(speak);
 
   return {
     type: kind.type,
@@ -51,8 +52,14 @@ function tell(kind: Kind, found: Found, gameweek: number): Story {
   };
 }
 
-function pickOne(weeks: StoryWeek[], gameweek: number, moment: Moment, lastWeek: Set<string>): WeekStories {
-  const facts = gatherFacts(weeks, gameweek);
+function pickOne(
+  weeks: StoryWeek[],
+  gameweek: number,
+  moment: Moment,
+  lastWeek: Set<string>,
+  meId: number | null,
+): WeekStories {
+  const facts = gatherFacts(weeks, gameweek, meId);
 
   // 1. Find every story that is true.
   const found = KINDS.filter(
@@ -112,14 +119,15 @@ function pickOne(weeks: StoryWeek[], gameweek: number, moment: Moment, lastWeek:
 }
 
 // The stories of every finished gameweek. We go in order, because each week
-// avoids the story types of the week before it.
-export function pickAll(weeks: StoryWeek[]): Map<number, WeekStories> {
+// avoids the story types of the week before it. Everybody gets the same stories.
+// With meId, the ones about me say "you".
+export function pickAll(weeks: StoryWeek[], meId: number | null = null): Map<number, WeekStories> {
   const all = new Map<number, WeekStories>();
   let lastWeek = new Set<string>();
 
   for (const week of [...weeks].sort((a, b) => a.gameweek - b.gameweek)) {
     if (week.isFinal) {
-      const stories = pickOne(weeks, week.gameweek, "final", lastWeek);
+      const stories = pickOne(weeks, week.gameweek, "final", lastWeek, meId);
       all.set(week.gameweek, stories);
       lastWeek = getTypes(stories);
     }
@@ -133,10 +141,15 @@ const getTypes = ({ main, shorts }: WeekStories) =>
 
 // The stories of one gameweek. "weeks" holds that gameweek and all the earlier
 // ones. A later gameweek never changes an old one.
-export function pickStories(weeks: StoryWeek[], gameweek: number, moment: Moment): WeekStories {
+export function pickStories(
+  weeks: StoryWeek[],
+  gameweek: number,
+  moment: Moment,
+  meId: number | null = null,
+): WeekStories {
   const before = Array.from(pickAll(weeks.filter((week) => week.gameweek < gameweek)).values()).pop();
 
-  return pickOne(weeks, gameweek, moment, before ? getTypes(before) : new Set());
+  return pickOne(weeks, gameweek, moment, before ? getTypes(before) : new Set(), meId);
 }
 
 // The sentence at the top of Home already says it when I won, when I lead, or

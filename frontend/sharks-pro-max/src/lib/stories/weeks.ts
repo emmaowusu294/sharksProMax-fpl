@@ -22,7 +22,7 @@ export function getMoment(board: GameweekLeaderboard): Moment {
   }
 
   // Right after the deadline everyone has 0, until the first match starts.
-  const hasStarted = board.isSavedCopy || board.entries.some((entry) => entry.fplPoints);
+  const hasStarted = board.entries.some((entry) => entry.fplPoints);
   return hasStarted ? "live" : "before";
 }
 

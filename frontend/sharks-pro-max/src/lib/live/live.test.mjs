@@ -15,6 +15,9 @@ const { LIVE_KINDS } = await import("./kinds.ts");
 const { gatherLiveFacts } = await import("./facts.ts");
 const { pickLive } = await import("./pick.ts");
 const { keepOrder } = await import("./order.ts");
+const { findKickOff, hasNoPoints, makeLineup } = await import("./lineup.ts");
+const { ME, speak } = await import("../stories/you.ts");
+const { checkYou } = await import("../stories/you.check.mjs");
 const { pickStories } = await import("../stories/pick.ts");
 
 let seed = 5;
@@ -238,7 +241,7 @@ test("recorded match days are right too", { skip: !process.env.LIVE_FILES }, () 
 
 const HISTORY = { weeks: [], months: {}, matchDays: {} };
 const feedOf = (live, weeks, meId) =>
-  pickLive(live, weeks, HISTORY, pickStories(weeks, 6, live.board.isProvisional ? "live" : "final"), meId, Date.parse("2026-12-21T16:00:00Z"));
+  pickLive(live, weeks, HISTORY, pickStories(weeks, 6, live.board.isProvisional ? "live" : "final", meId), meId, Date.parse("2026-12-21T16:00:00Z"));
 
 test("everybody reads the same facts, and a refresh changes nothing", () => {
   for (let day = 0; day < 60; day++) {
@@ -251,7 +254,7 @@ test("everybody reads the same facts, and a refresh changes nothing", () => {
     assert.equal(nobody.mine.length, 0);
     // The league part may be shorter with my stories next to it, never different.
     const words = new Map(nobody.league.map((story) => [story.id, story.headline + story.detail + story.figure]));
-    for (const story of me.league) if (words.has(story.id)) assert.equal(story.headline + story.detail + story.figure, words.get(story.id));
+    for (const story of me.league) if (words.has(story.id) && !/\byou/i.test(story.headline + story.detail)) assert.equal(story.headline + story.detail + story.figure, words.get(story.id));
     assert.ok(nobody.league.length <= 15 && me.league.length + me.mine.length <= 17);
     assert.equal(new Set([...me.mine, ...me.league].map((story) => story.id)).size, me.mine.length + me.league.length);
   }
@@ -270,4 +273,103 @@ test("a team that does not match the table gets no stories", () => {
 test("after a refresh known stories keep their place and new ones come on top", () => {
   const stories = ["c", "new", "a", "b"].map((id) => ({ id }));
   assert.deepEqual(keepOrder(["a", "b", "gone", "c"], stories).map((story) => story.id), ["new", "a", "b", "c"]);
+});
+
+// ---- Stories about me ------------------------------------------------------
+
+function readAsMe(live, weeks, now, checked) {
+  const named = (draft, name) => [...draft.say.flat(), ...(draft.sides ?? []).map((side) => side.name)].some((text) => text.includes(name));
+  const plain = gatherLiveFacts(live, weeks, null, now);
+
+  for (const entry of live.board.entries) {
+    const mine = gatherLiveFacts(live, weeks, entry.entryId, now);
+    const name = plain.name(entry.entryId);
+    // A footballer can have the same name as a member, like Gabriel. That name
+    // may stay, so then we only look at the grammar.
+    const isShared = live.players.some((player) => player.name.includes(name));
+
+    for (const kind of LIVE_KINDS.filter((item) => item.when.includes(live.phase))) {
+      const drafts = kind.find(mine);
+      const others = kind.mine ? [] : kind.find(plain);
+      if (!kind.mine) assert.deepEqual(drafts.map((draft) => [draft.key, draft.score, draft.figure]), others.map((draft) => [draft.key, draft.score, draft.figure]), kind.type);
+
+      drafts.forEach((draft, index) => {
+        if (!kind.mine && !named(isShared ? draft : others[index], isShared ? ME : name)) return;
+
+        draft.say.forEach((say, number) => {
+          const text = say.map(speak).join(" ");
+          checkYou(text, isShared ? ME : name, kind.type);
+          if (!kind.mine) assert.deepEqual(text.match(/\d+/g), others[index].say[number].join(" ").match(/\d+/g), kind.type);
+        });
+        for (const side of draft.sides ?? []) assert.ok(isShared || !speak(side.name).includes(name), kind.type);
+        checked.set(kind.type, (checked.get(kind.type) ?? 0) + 1);
+      });
+    }
+  }
+}
+
+test("every live story about me says you, also in a head-to-head", () => {
+  const checked = new Map();
+
+  for (let day = 0; day < 60; day++) {
+    const live = makeDay(Object.keys(STATES)[day % 6], 8 + upTo(16), random() < 0.6);
+    const weeks = makeWeeks(live);
+    readAsMe(live, weeks, Date.parse("2026-12-21T16:00:00Z"), checked);
+
+    // And the finished feed, as the page shows it.
+    for (const { entryId } of live.board.entries) {
+      const { mine, league } = feedOf(live, weeks, entryId);
+      for (const story of [...mine, ...league]) {
+        for (const text of [story.headline, story.detail, ...(story.sides ?? []).map((side) => side.name)]) {
+          assert.ok(!text.includes(personName(entryId)) && !text.includes("\u0001"), `${story.type}: ${text}`);
+        }
+        for (const side of story.sides ?? []) assert.equal(side.isMe, side.name === "You", story.type);
+      }
+    }
+  }
+
+  // These name people, so each must have come up.
+  for (const type of ["players-left", "chaser-needs", "best-outside", "mover", "best-day", "lone-captain", "best-captain", "chips", "only-one", "top-two-teams", "bench"]) {
+    assert.ok(checked.has(type), `${type} never came up`);
+  }
+  console.log(`${checked.size} live types, ${[...checked.values()].reduce((a, b) => a + b, 0)} read as "you"`);
+});
+
+test("recorded match days say you too", { skip: !process.env.LIVE_FILES }, () => {
+  const checked = new Map();
+  for (const file of process.env.LIVE_FILES.split(";")) {
+    const { live, weeks, now } = JSON.parse(readFileSync(file, "utf8"));
+    readAsMe(live, weeks, now, checked);
+  }
+  console.log(`${[...checked.values()].reduce((a, b) => a + b, 0)} recorded stories read as "you"`);
+});
+
+// ---- Before the first kick-off ----------------------------------------------
+
+test("before the first kick-off we know who is in, their captain and their chip", () => {
+  const live = makeDay("locked", 20, true);
+  for (const entry of live.board.entries) entry.fplPoints = 0;
+  assert.ok(hasNoPoints(live.board));
+  assert.equal(findKickOff(live.matches), Date.parse("2026-12-19T15:00:00Z"));
+  assert.equal(findKickOff([{ kickoffTime: null }]), null);
+
+  const rows = makeLineup(live.board, live, 7);
+  assert.equal(rows[0].entry.entryId, 7);
+  assert.equal(rows.length, 20);
+
+  for (const { entry, captain, chip } of rows) {
+    const team = live.teams.find((item) => item.entryId === entry.entryId);
+    const id = team.picks.filter((pick) => pick.isCaptain).map((pick) => pick.playerId);
+    assert.equal(captain, live.players.find((player) => player.id === id[0]).name);
+    assert.equal(chip, { "3xc": "Triple Captain", bboost: "Bench Boost", wildcard: "Wildcard", freehit: "Free Hit" }[team.chip] ?? null);
+  }
+
+  // Live stories off: still who is in and the chips, but no captains.
+  assert.ok(makeLineup(live.board, null, null).every((row, index, list) =>
+    row.captain === null && (index === 0 || list[index - 1].entry.managerName <= row.entry.managerName)));
+
+  // One point is enough for the normal table, and so is a final gameweek.
+  live.board.entries[3].fplPoints = 1;
+  assert.ok(!hasNoPoints(live.board));
+  assert.ok(!hasNoPoints({ ...live.board, isProvisional: false, entries: [] }));
 });

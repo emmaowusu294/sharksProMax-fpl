@@ -1,4 +1,5 @@
 import type { LeaderboardEntry } from "../types";
+import { ME } from "./you";
 
 // Everything the story picker knows about one gameweek. It is only data:
 // nothing in this folder calls the web or a database.
@@ -96,8 +97,11 @@ function readResult(week: StoryWeek) {
 
 // "Nii Armah" becomes "Nii". The full name stays when the first word is not a
 // clear first name ("P Acheampong", "FPL ETHAN", "You go cry Best"), or when
-// two people share it.
-export function makeNames(entries: LeaderboardEntry[]): (entryId: number) => string {
+// two people share it. My own name is only a mark: see you.ts.
+export function makeNames(
+  entries: LeaderboardEntry[],
+  meId: number | null = null,
+): (entryId: number) => string {
   const shorten = (full: string) => {
     const words = full.trim().split(/\s+/);
     const clear =
@@ -109,6 +113,8 @@ export function makeNames(entries: LeaderboardEntry[]): (entryId: number) => str
   const all = Array.from(short.values());
 
   return (entryId) => {
+    if (entryId === meId) return ME;
+
     const name = short.get(entryId) ?? "Someone";
     const shared = all.filter((other) => other === name).length > 1;
     return shared
@@ -117,7 +123,7 @@ export function makeNames(entries: LeaderboardEntry[]): (entryId: number) => str
   };
 }
 
-export function gatherFacts(weeks: StoryWeek[], gameweek: number): Facts {
+export function gatherFacts(weeks: StoryWeek[], gameweek: number, meId: number | null = null): Facts {
   const week = weeks.find((item) => item.gameweek === gameweek)!;
   const earlier = weeks
     .filter((item) => item.gameweek < gameweek && item.isFinal)
@@ -147,7 +153,7 @@ export function gatherFacts(weeks: StoryWeek[], gameweek: number): Facts {
       .filter((item) => item.winners.length > 0),
     name: makeNames([...week.entries, ...earlier.flatMap((item) => item.entries)]
       .filter((entry, index, list) =>
-        list.findIndex((other) => other.entryId === entry.entryId) === index)),
+        list.findIndex((other) => other.entryId === entry.entryId) === index), meId),
   };
 }
 

@@ -10,11 +10,13 @@ interface MainStoryProps {
   moment: Moment;
   // Instead of the normal small line above the headline.
   label?: string;
+  // Whoever picked "This is me".
+  meId?: number | null;
   onShow: (entry: LeaderboardEntry) => void;
 }
 
 // The big story of a gameweek. Its mood changes the layout and the shapes.
-export default function MainStory({ main, week, moment, label, onShow }: MainStoryProps) {
+export default function MainStory({ main, week, moment, label, meId, onShow }: MainStoryProps) {
   return (
     <article
       className={styles.story}
@@ -27,7 +29,7 @@ export default function MainStory({ main, week, moment, label, onShow }: MainSto
       {!main.isWin && main.figure && <Figure text={main.figure} />}
       <h2>{main.headline}</h2>
       <p className={styles.detail}>{main.detail}</p>
-      {main.isWin && <Scores main={main} week={week} onShow={onShow} />}
+      {main.isWin && <Scores main={main} week={week} meId={meId} onShow={onShow} />}
     </article>
   );
 }
@@ -39,7 +41,7 @@ function getLabel(main: Main, week: StoryWeek, moment: Moment): string {
 }
 
 // The score behind the story. Tap it to see how it was worked out.
-function Scores({ main, week, onShow }: Omit<MainStoryProps, "moment" | "label">) {
+function Scores({ main, week, meId, onShow }: Omit<MainStoryProps, "moment" | "label">) {
   const people = bestFirst(week.entries.filter((entry) => entry.isIn));
 
   // A close week shows both scores. A shared one shows everybody in front.
@@ -54,7 +56,7 @@ function Scores({ main, week, onShow }: Omit<MainStoryProps, "moment" | "label">
         <button key={entry.entryId} type="button" onClick={() => onShow(entry)}>
           <b>{entry.sharksPoints}</b>
           <span>
-            <span>{entry.managerName}</span>
+            <span>{entry.entryId === meId ? "You" : entry.managerName}</span>
             <u>See the sum</u>
           </span>
         </button>

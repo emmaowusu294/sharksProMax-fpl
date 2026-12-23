@@ -4,6 +4,7 @@ import { NO_HISTORY, joinWeeks, type StoryHistory } from "../stories/weeks";
 import type { StoryWeek } from "../stories/week";
 import type { GameweekLeaderboard, LiveSnapshot } from "../types";
 import { useLoad } from "../useLoad";
+import { findKickOff } from "./lineup";
 import { useStayPut } from "./useStayPut";
 
 export interface HomeData {
@@ -39,6 +40,15 @@ async function loadHome(): Promise<HomeData> {
   return { live, board, history, weeks: joinWeeks(board, history), loadedAt: Date.now() };
 }
 
+// How long until we ask again. Around a kick-off we do not wait the full time,
+// so the first points come in quickly.
+function findWait({ refreshSeconds, matches }: LiveSnapshot): number {
+  const kickOff = findKickOff(matches.filter((match) => match.state === "waiting"));
+  const untilThen = kickOff === null ? Infinity : kickOff + 30_000 - Date.now();
+
+  return Math.min(refreshSeconds * 1000, Math.max(60_000, untilThen));
+}
+
 // Loads Home, and refreshes it quietly while live stories are on.
 export function useHome() {
   const home = useLoad(loadHome);
@@ -69,7 +79,7 @@ export function useHome() {
   useEffect(() => {
     if (!data?.live) return;
 
-    const wait = data.live.refreshSeconds * 1000;
+    const wait = findWait(data.live);
     const due = Date.now() + wait;
     let timer = setTimeout(tick, wait);
 

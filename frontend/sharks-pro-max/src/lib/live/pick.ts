@@ -2,6 +2,7 @@ import type { Story, WeekStories } from "../stories/pick";
 import { pickStories } from "../stories/pick";
 import { makeNextWeek, type StoryHistory } from "../stories/weeks";
 import type { StoryWeek } from "../stories/week";
+import { isMe, speak } from "../stories/you";
 import type { LivePhase, LiveSnapshot } from "../types";
 import { gatherLiveFacts, type LiveFacts } from "./facts";
 import { LIVE_KINDS, type Draft, type LiveKind, type Look } from "./kinds";
@@ -15,7 +16,7 @@ export interface LiveStory {
   headline: string;
   detail: string;
   figure: string | null;
-  sides: { name: string; value: number }[] | null;
+  sides: { name: string; value: number; isMe: boolean }[] | null;
   star: number | null;
   mine: boolean;
   score: number;
@@ -28,6 +29,15 @@ const MOST: Record<LivePhase, number> = {
   after: 8, before: 10, locked: 10, live: 15, between: 13, done: 13,
 };
 
+// A story for everyone, and the one that tells me the same about myself.
+const SAME_FOR_ME: Record<string, string> = {
+  bench: "my-bench",
+  "best-day": "my-day",
+  mover: "my-day",
+  "only-one": "my-only",
+  "chaser-needs": "my-chase",
+};
+
 // The same story always uses the same words, also after a refresh, and
 // everybody reads the same ones.
 function chooseWords(id: string, count: number): number {
@@ -38,7 +48,7 @@ function chooseWords(id: string, count: number): number {
 
 function tell(kind: LiveKind, draft: Draft, gameweek: number): LiveStory {
   const id = `${gameweek}:${kind.type}:${draft.key}`;
-  const [headline, detail] = draft.say[chooseWords(id, draft.say.length)];
+  const [headline, detail] = draft.say[chooseWords(id, draft.say.length)].map(speak);
 
   return {
     id,
@@ -48,7 +58,13 @@ function tell(kind: LiveKind, draft: Draft, gameweek: number): LiveStory {
     headline,
     detail,
     figure: draft.figure ?? null,
-    sides: draft.sides ?? null,
+    sides:
+      draft.sides?.map(({ name, value }) => ({
+        name: speak(name),
+        value,
+        // My own stories already say "You".
+        isMe: isMe(name) || (kind.mine === true && name === "You"),
+      })) ?? null,
     star: draft.star ?? null,
     mine: kind.mine ?? false,
     score: draft.score,
@@ -160,7 +176,12 @@ export function pickLive(
     throw new Error("The live teams do not match the table");
   }
 
-  const league = findAll(facts, false);
+  const mine = mix(choose(findAll(facts, true), 6));
+
+  // "Your bench" and "The strongest bench is yours" are one story, not two.
+  const isTold = ({ story }: Candidate) =>
+    story.star === meId && mine.some((other) => other.type === SAME_FOR_ME[story.type]);
+  const league = findAll(facts, false).filter((item) => !isTold(item));
 
   if (live.phase === "after" || live.phase === "before") {
     const result = weekStories.main
@@ -175,14 +196,12 @@ export function pickLive(
 
     const next = live.nextGameweekId ? makeNextWeek(live.nextGameweekId, history) : null;
     if (next) {
-      const ahead = pickStories([...weeks, next], next.gameweek, "before");
+      const ahead = pickStories([...weeks, next], next.gameweek, "before", meId);
       league.push(...[ahead.main, ...ahead.shorts]
         .filter((story): story is Story => story !== null && story.type !== "fresh-start")
         .map((story) => ({ story: fromWeek(story, next.gameweek, `Before gameweek ${next.gameweek}`), theme: `next-${story.type}`, player: null })));
     }
   }
-
-  const mine = mix(choose(findAll(facts, true), 6));
 
   return { mine, league: mix(choose(league, MOST[live.phase] - Math.min(4, mine.length))) };
 }

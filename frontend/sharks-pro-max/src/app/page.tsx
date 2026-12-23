@@ -1,7 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo } from "react";
-import Link from "next/link";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import HomeStories from "@/components/home/HomeStories";
 import CommunityCTA from "@/components/home/CommunityCTA";
 import FixtureList from "@/components/fixtures/FixtureList";
@@ -32,15 +31,19 @@ export default function HomePage() {
   const gameweeks = useLoad(getGameweeks);
 
   const needsGameweek = currentGameweek === null;
+  const [noMatches, setNoMatches] = useState(false);
+
+  const findGameweek = useCallback(() => {
+    setNoMatches(false);
+    reloadGameweek().catch(() => setNoMatches(true));
+  }, [reloadGameweek]);
 
   useEffect(() => {
     // The server could not get the gameweek, so ask again from the browser.
     if (needsGameweek) {
-      reloadGameweek().catch(() => {
-        // We simply leave the matches out.
-      });
+      findGameweek();
     }
-  }, [needsGameweek, reloadGameweek]);
+  }, [needsGameweek, findGameweek]);
 
   const tryAgain = useCallback(() => {
     home.reload();
@@ -49,14 +52,15 @@ export default function HomePage() {
 
   const data = home.data;
   const moment = data ? getMoment(data.board) : "final";
-  const stories = useMemo(
-    () => (data ? pickStories(data.weeks, data.board.gameweekId, getMoment(data.board)) : null),
-    [data],
-  );
-
   const board = data?.board;
   const me = board?.entries.find((entry) => entry.entryId === myTeam && !entry.hasLeft) ?? null;
-  const { feed, unseen } = useFeed(data, stories, me?.entryId ?? null);
+  const meId = me?.entryId ?? null;
+
+  const stories = useMemo(
+    () => (data ? pickStories(data.weeks, data.board.gameweekId, getMoment(data.board), meId) : null),
+    [data, meId],
+  );
+  const { feed, unseen } = useFeed(data, stories, meId);
 
   if (!data || !board || !stories) {
     return (
@@ -80,11 +84,12 @@ export default function HomePage() {
   // The table is the same with and without live stories.
   const table = (
     <section id="table" data-keep="table" className={styles.table}>
-      <h2 className="mb-3 text-[28px]">Gameweek {board.gameweekId} table</h2>
-      <GameweekBoard board={board} limit={7} />
-      <Link href="/table" className="btn-secondary mt-4 w-full">
-        View full table
-      </Link>
+      <GameweekBoard
+        board={board}
+        live={data.live}
+        title={`Gameweek ${board.gameweekId} table`}
+        limit={7}
+      />
     </section>
   );
 
@@ -104,10 +109,12 @@ export default function HomePage() {
       />
 
       <PageContainer className="flex flex-col gap-10">
-        {currentGameweek && (
+        {currentGameweek ? (
           <div data-keep="matches">
             <FixtureList gameweek={currentGameweek.id} limit={3} />
           </div>
+        ) : (
+          noMatches && <ErrorState title="We couldn't load the matches." onRetry={findGameweek} />
         )}
         <CommunityCTA />
       </PageContainer>

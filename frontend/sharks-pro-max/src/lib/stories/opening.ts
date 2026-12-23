@@ -22,9 +22,10 @@ export function writeOpening(
     note,
   });
 
+  // True after the deadline, and also in the first minutes of the first match.
   if (moment === "before") {
     return {
-      start: `${name(me.entryId)}, gameweek ${week.gameweek} has not started.`,
+      start: `${name(me.entryId)}, your gameweek ${week.gameweek} team is set.`,
       score: null,
       note: seasonRank ? `You are ${ordinal(seasonRank)} in the season.` : null,
     };

@@ -1,1 +1,3 @@
-export const WHATSAPP_GROUP = "https://chat.whatsapp.com/KBxt1swn6LrKkQ7qt8tI0Y";
+// The only place with the link of our WhatsApp group. When it expires, change
+// it here and nowhere else.
+export const WHATSAPP_GROUP = "https://chat.whatsapp.com/Bydejz3m7ws0CmAtAFMZBQ";
