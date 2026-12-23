@@ -63,9 +63,22 @@ const enoughBooks = (facts: Facts) => facts.books.length >= 4;
 const oneWinner = (facts: Facts) =>
   facts.week.hasEntries && facts.winners.length === 1 ? facts.winners[0] : null;
 
+// The best score by anyone, when no gameweek before it had a higher one.
+function findSeasonHigh(f: Facts) {
+  const [first, second] = f.all;
+  // A few weeks must have passed, unless the score is huge.
+  if (!first || f.earlier.length < (pointsOf(first) >= 100 ? 1 : 3) || pointsOf(first) === pointsOf(second ?? first)) return null;
+  const old = Math.max(...f.earlier.flatMap((week) => week.entries.filter(played).map(pointsOf)));
+  return pointsOf(first) > old ? { entry: first, old } : null;
+}
+
 // The top 10 means little in a small group.
 const isBigGroup = (facts: Facts) =>
   facts.week.entries.filter((entry) => !entry.hasLeft).length >= 15;
+
+// How much the gap at the top of the season moved. 30 points or more in one
+// week is truly big: that may even repeat a story type from last week.
+const rateGapChange = (change: number) => (change >= 30 ? 95 : 42 + Math.min(20, change));
 
 // Everyone who took part, or only the people who are in once that is known.
 const field = (facts: Facts) => (facts.week.hasEntries ? facts.people : facts.all);
@@ -104,7 +117,7 @@ const WINS: Kind[] = [
     find: (f) => {
       const winner = oneWinner(f);
       return winner && f.second && f.gap >= 15
-        ? { score: 70 + f.gap, stars: [winner.entryId], a: f.name(winner.entryId), b: f.name(f.second.entryId), n: f.gap, m: pointsOf(winner) }
+        ? { score: 70 + Math.min(25, f.gap), stars: [winner.entryId], a: f.name(winner.entryId), b: f.name(f.second.entryId), n: f.gap, m: pointsOf(winner) }
         : null;
     },
     say: [
@@ -227,6 +240,25 @@ const WINS: Kind[] = [
       (t) => [`The wait is over for ${t.a}.`, `${t.n} gameweeks between wins, and ${t.m} points to end it.`],
       (t) => [`${t.a} returns to first place.`, `${t.m} points, for a first win since gameweek ${t.b}.`],
       (t) => [`Gameweek ${t.b}, and now gameweek ${Number(t.b) + t.n}.`, `${t.a} won both, this time with ${t.m} points.`],
+    ],
+  },
+  {
+    // The winner also has the best score of the season. When that score is big,
+    // nothing beats it.
+    type: "season-high-win", theme: "win", when: AFTER, mood: "runaway",
+    find: (f) => {
+      const winner = oneWinner(f);
+      const high = findSeasonHigh(f);
+      return winner && high && high.entry.entryId === winner.entryId
+        ? { score: pointsOf(winner) >= 90 ? 96 : 84, stars: [winner.entryId], a: f.name(winner.entryId), n: pointsOf(winner), m: high.old }
+        : null;
+    },
+    mine: () => "That is the best score by anyone this season.",
+    say: [
+      (t) => [`${t.n}! ${t.a} wins with a season high.`, `Nobody has scored more in one gameweek. The old best was ${t.m}.`],
+      (t) => [`${t.a} wins, and nobody has scored more this season.`, `${t.n} points. The best before was ${t.m}.`],
+      (t) => [`First place and a season high for ${t.a}.`, `${t.n} points, past the old best of ${t.m}.`],
+      (t) => [`${t.a} takes the week with the best score of the season.`, `${t.n} is the number to beat now. It used to be ${t.m}.`],
     ],
   },
   {
@@ -540,7 +572,7 @@ const RACE: Kind[] = [
       const before = f.seasonBefore[0] && f.seasonBefore[1] ? f.seasonBefore[0].points - f.seasonBefore[1].points : 0;
       const now = first && second ? first.points - second.points : 0;
       return first?.entryId === f.seasonBefore[0]?.entryId && before - now >= 10 && now > 0
-        ? { score: 45 + Math.min(20, before - now), stars: [second.entryId], figure: `${now}`, a: f.name(second.entryId), b: f.name(first.entryId), n: now, m: before }
+        ? { score: rateGapChange(before - now) + (before - now < 30 ? 3 : 0), stars: [second.entryId], figure: `${now}`, a: f.name(second.entryId), b: f.name(first.entryId), n: now, m: before }
         : null;
     },
     say: [
@@ -563,7 +595,7 @@ const MOVEMENT: Kind[] = [
         .map((row) => ({ ...row, up: (f.seasonBefore.find((old) => old.entryId === row.entryId)?.rank ?? row.rank) - row.rank }))
         .sort((x, y) => y.up - x.up)[0];
       return best && best.up >= 4
-        ? { score: 34 + best.up * 5, stars: [best.entryId], figure: `+${best.up}`, a: f.name(best.entryId), n: best.up, m: best.rank }
+        ? { score: (best.rank <= 10 ? 34 : 20) + best.up * 5, stars: [best.entryId], figure: `+${best.up}`, a: f.name(best.entryId), n: best.up, m: best.rank }
         : null;
     },
     say: [
@@ -581,7 +613,7 @@ const MOVEMENT: Kind[] = [
         .filter(({ entry, old }) => old && placeOf(f.all, entry) <= 5 && pointsOf(old) <= pointsOf(entry) - 35)
         .sort((x, y) => pointsOf(y.entry) - pointsOf(y.old!) - (pointsOf(x.entry) - pointsOf(x.old!)))[0];
       return best
-        ? { score: 62, stars: [best.entry.entryId], figure: `+${pointsOf(best.entry) - pointsOf(best.old!)}`, a: f.name(best.entry.entryId), n: pointsOf(best.old!), m: pointsOf(best.entry) }
+        ? { score: 48 + Math.min(20, (pointsOf(best.entry) - pointsOf(best.old!) - 35) / 2), stars: [best.entry.entryId], figure: `+${pointsOf(best.entry) - pointsOf(best.old!)}`, a: f.name(best.entry.entryId), n: pointsOf(best.old!), m: pointsOf(best.entry) }
         : null;
     },
     say: [
@@ -601,7 +633,7 @@ const MOVEMENT: Kind[] = [
         .filter(({ entry, old }) => old > -99 && pointsOf(entry) > old)
         .sort((x, y) => pointsOf(y.entry) - y.old - (pointsOf(x.entry) - x.old))[0];
       return best
-        ? { score: 52, stars: [best.entry.entryId], figure: `${pointsOf(best.entry)}`, a: f.name(best.entry.entryId), n: pointsOf(best.entry), m: best.old }
+        ? { score: pointsOf(best.entry) >= 100 ? 70 : 52, stars: [best.entry.entryId], figure: `${pointsOf(best.entry)}`, a: f.name(best.entry.entryId), n: pointsOf(best.entry), m: best.old }
         : null;
     },
     say: [
@@ -752,8 +784,9 @@ const CHIPS: Kind[] = [
 function findRemoved(f: Facts, part: "benchBoostPoints" | "tripleCaptainExtra", least: number): Found | null {
   const entry = [...field(f)].sort((x, y) => (y[part] ?? 0) - (x[part] ?? 0))[0];
   const removed = entry?.[part] ?? 0;
+  // Points that do not count are never the biggest news, so 52 is the most.
   return entry && removed >= least
-    ? { score: 36 + removed, stars: [entry.entryId], figure: `\u2212${removed}`, a: f.name(entry.entryId), n: pointsOf(entry), m: removed }
+    ? { score: Math.min(52, 36 + removed), stars: [entry.entryId], figure: `\u2212${removed}`, a: f.name(entry.entryId), n: pointsOf(entry), m: removed }
     : null;
 }
 
@@ -766,7 +799,7 @@ const GROUP: Kind[] = [
     find: (f) => {
       const [first, second] = f.all;
       return !f.week.hasEntries && first && second && pointsOf(first) > pointsOf(second)
-        ? { score: 50 + Math.min(20, pointsOf(first) - pointsOf(second)), stars: [first.entryId], figure: `${pointsOf(first)}`, a: f.name(first.entryId), b: f.name(second.entryId), n: pointsOf(first), m: pointsOf(second) }
+        ? { score: 50 + Math.min(20, pointsOf(first) - pointsOf(second)) + (pointsOf(first) >= 90 ? 15 : 0), stars: [first.entryId], figure: `${pointsOf(first)}`, a: f.name(first.entryId), b: f.name(second.entryId), n: pointsOf(first), m: pointsOf(second) }
         : null;
     },
     say: [
@@ -775,6 +808,24 @@ const GROUP: Kind[] = [
       (t) => [`Nobody scored more than ${t.a}.`, `${t.n} points, with ${t.b} closest on ${t.m}.`],
       (t) => [`${t.a} cooked this week.`, `${t.n} points, the best score in the group. ${t.b} had ${t.m}.`],
       (t) => [`The best score came from ${t.a}.`, `${t.n} points, ${t.n - t.m} more than ${t.b}.`],
+    ],
+  },
+  {
+    // The best score by anyone, in any gameweek so far. This is big news, also
+    // when that person is not in.
+    type: "season-high", theme: "scores", when: AFTER, everyone: true,
+    find: (f) => {
+      const high = findSeasonHigh(f);
+      return high
+        ? { score: 92, stars: [high.entry.entryId], figure: `${pointsOf(high.entry)}`, a: f.name(high.entry.entryId), n: pointsOf(high.entry), m: high.old }
+        : null;
+    },
+    mine: () => "That is the best score by anyone this season.",
+    say: [
+      (t) => [`${t.n}! Nobody has scored more this season.`, `${t.a} did it. The old season high was ${t.m}.`],
+      (t) => [`${t.a} has the best score of the season.`, `${t.n} points. The best before was ${t.m}.`],
+      (t) => [`${t.a} set a new season high.`, `${t.n} points, past the old best of ${t.m}.`],
+      (t) => [`The number to beat is now ${t.n}.`, `${t.a} has the best score of the season. It used to be ${t.m}.`],
     ],
   },
   {
@@ -799,7 +850,7 @@ const GROUP: Kind[] = [
       const before = f.seasonBefore[0] && f.seasonBefore[1] ? f.seasonBefore[0].points - f.seasonBefore[1].points : 0;
       const now = first && second ? first.points - second.points : 0;
       return f.earlier.length >= 2 && first?.entryId === f.seasonBefore[0]?.entryId && now - before >= 10
-        ? { score: 42 + Math.min(20, now - before), stars: [first.entryId], figure: `+${now}`, a: f.name(first.entryId), b: f.name(second.entryId), n: now, m: before }
+        ? { score: rateGapChange(now - before), stars: [first.entryId], figure: `+${now}`, a: f.name(first.entryId), b: f.name(second.entryId), n: now, m: before }
         : null;
     },
     say: [
@@ -817,9 +868,9 @@ const GROUP: Kind[] = [
     },
     say: [
       (t) => [`Everybody brought a chip.`, `Well, ${t.n} people did. That is a lot for one gameweek.`],
-      (t) => [`${t.n} chips in one week.`, `Somebody must have been selling plantain.`],
+      (t) => [`${t.n} chips in one week, all of us together.`, `Somebody must have been selling plantain.`],
       (t) => [`Chips were on the menu.`, `${t.n} people played one this gameweek.`],
-      (t) => [`A big week for chips.`, `${t.n} of them were played.`],
+      (t) => [`A big week for chips.`, `Together we played ${t.n} of them.`],
     ],
   },
   {
@@ -833,10 +884,11 @@ const GROUP: Kind[] = [
         : null;
     },
     say: [
-      (t) => [`A busy week for transfers.`, `${t.m} people gave up ${t.n} points between them for extra ones.`],
-      (t) => [`${t.n} points went on extra transfers.`, `That is ${t.m} people added together.`],
-      (t) => [`Plenty of moving around.`, `Extra transfers took ${t.n} points off ${t.m} people in total.`],
-      (t) => [`Extra transfers added up.`, `${t.m} people made extra transfers, for ${t.n} points in all.`],
+      // The number is always for the group, so the headline says "together".
+      (t) => [`Together we lost ${t.n} points to transfers.`, `${t.m} of us made extra ones.`],
+      (t) => [`Together, extra transfers cost us ${t.n} points.`, `That is ${t.m} people added up, not one person.`],
+      (t) => [`${t.n} points gone on transfers, all of us together.`, `${t.m} people made extra ones.`],
+      (t) => [`As a group we gave up ${t.n} points for transfers.`, `${t.m} of us made more than the free ones.`],
     ],
   },
 ];
@@ -986,20 +1038,20 @@ const CALENDAR: Kind[] = [
     type: "high-week", theme: "scores", when: AFTER, everyone: true,
     find: (f) => findAverage(f, 1),
     say: [
-      (t) => [`Everybody ate this week.`, `An average of ${t.n}, our best of the season.`],
-      (t) => [`Points for everyone.`, `The average was ${t.n}, higher than any other gameweek.`],
+      (t) => [`Everybody ate this week.`, `Our average was ${t.n}, the best of the season.`],
+      (t) => [`Points for everyone.`, `Our average was ${t.n}, higher than any other gameweek.`],
       (t) => [`Our best week as a group.`, `${t.n} points on average. The old high was ${t.m}.`],
-      (t) => [`A generous gameweek.`, `The average score was ${t.n}, a season high.`],
+      (t) => [`A generous gameweek.`, `Our average score was ${t.n}, a season high.`],
     ],
   },
   {
     type: "low-week", theme: "scores", when: AFTER, everyone: true,
     find: (f) => findAverage(f, -1),
     say: [
-      (t) => [`Harmattan came for the points.`, `The average was ${t.n}, the driest of the season.`],
-      (t) => [`It was hard for everyone.`, `An average of ${t.n}, the lowest so far.`],
-      (t) => [`We do not talk about this one.`, `${t.n} points on average, a season low.`],
-      (t) => [`FPL was not sharing this week.`, `The average was ${t.n}. The old low was ${t.m}.`],
+      (t) => [`Harmattan came for the points.`, `Our average was ${t.n}, the driest of the season.`],
+      (t) => [`It was hard for everyone.`, `Our average was ${t.n}, the lowest so far.`],
+      (t) => [`We do not talk about this one.`, `We got ${t.n} points each on average, a season low.`],
+      (t) => [`FPL was not sharing this week.`, `Our average was ${t.n}. The old low was ${t.m}.`],
     ],
   },
   {

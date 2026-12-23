@@ -233,3 +233,34 @@ test("the opening is right in every situation", () => {
   assert.equal(read(scores(null, null), 0, "before"), "Ama, gameweek 9 has not started. You are 3rd in the season.");
   assert.equal(read([person(0, null), person(1, 40)], 0, "live"), "Ama, FPL has not sent your score yet.");
 });
+
+test("a season-high score beats a climb by the same person", () => {
+  // Eleven people hardly move, and Badu goes from the bottom to 122 points.
+  const low = scores(60, 58, 56, 54, 52, 50, 48, 46, 44, 42, 40, 38).map((entry) => ({ ...entry, isIn: false }));
+  const weeks = [1, 2, 3, 4].map((gameweek) => week(gameweek, low, { hasEntries: false }));
+  const big = low.map((entry, index) => (index === 9 ? { ...entry, fplPoints: 122, sharksPoints: 122 } : entry));
+  const { main } = pickStories([...weeks, week(5, big, { hasEntries: false })], 5, "final");
+
+  assert.equal(main.type, "season-high");
+  assert.match(`${main.headline} ${main.detail}`, /122/);
+});
+
+test("a winner with a season high gets both in the main story", () => {
+  const low = scores(60, 58, 56, 54, 52, 50, 48, 46, 44, 42, 40, 38);
+  const big = low.map((entry, index) => (index === 9 ? { ...entry, fplPoints: 122, sharksPoints: 122 } : entry));
+  const { main } = pickStories([1, 2, 3, 4].map((gameweek) => week(gameweek, low)).concat(week(5, big)), 5, "final");
+
+  assert.equal(main.type, "season-high-win");
+  assert.ok(main.isWin);
+});
+
+test("team names lose broken characters and keep real emojis", async () => {
+  const { cleanName } = await import("../names.ts");
+
+  assert.equal(cleanName("We United \u2764\ufe0f\ufffd"), "We United \u2764\ufe0f");
+  assert.equal(cleanName("Fire \u2764\ufe0f\u200d\ud83d"), "Fire \u2764\ufe0f");
+  for (const name of ["Fire \u2764\ufe0f\u200d\ud83d\udd25", "Black Stars \ud83c\uddec\ud83c\udded", "B1N\u00a3Y F.C", "\ud835\udc35\ud835\udcc1", "\ud83d\udc4d\ud83c\udfff", "\ud83c\udff4\udb40\udc67\udb40\udc62\udb40\udc65\udb40\udc6e\udb40\udc67\udb40\udc7f"]) {
+    assert.equal(cleanName(name), name);
+  }
+  assert.equal(cleanName("\ufffd"), "No name");
+});

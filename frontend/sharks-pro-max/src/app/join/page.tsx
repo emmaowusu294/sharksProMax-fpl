@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import LeagueCodeHelp from "@/components/home/LeagueCodeHelp";
 import PageContainer from "@/components/layout/PageContainer";
 import PagePanel from "@/components/layout/PagePanel";
 import FplManagerSelect from "@/components/members/FplManagerSelect";
@@ -66,6 +67,8 @@ export default function JoinPage() {
             >
               {sending ? "Sending..." : "Send request"}
             </button>
+
+            <LeagueCodeHelp />
           </>
         )}
       </PageContainer>

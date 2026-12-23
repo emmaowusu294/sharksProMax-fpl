@@ -185,16 +185,18 @@ export default function AdminEntriesPage() {
             className="field mt-4"
           />
 
-          <ul className="mt-2 divide-y divide-line">
+          {/* The space below the list keeps the last member clear of the Save
+              bar. scroll-mb does the same when you move with the Tab key. */}
+          <ul className="mb-32 mt-2 divide-y divide-line">
             {people.map((person) => (
-              <li key={person.id}>
+              <li key={person.id} className="scroll-mb-40">
                 <label className="flex min-h-14 cursor-pointer items-center gap-4 py-2">
                   <input
                     type="checkbox"
                     checked={ticked.has(person.id)}
                     disabled={busy}
                     onChange={() => toggle(person.id)}
-                    className="h-6 w-6 shrink-0 accent-purple"
+                    className="h-6 w-6 shrink-0 scroll-mb-40 accent-purple"
                   />
                   <span className="min-w-0">
                     <span className="block truncate font-bold">
