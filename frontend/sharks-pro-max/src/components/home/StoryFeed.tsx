@@ -18,6 +18,19 @@ const WEEKS_TO_SHOW = 4;
 export default function StoryFeed({ stories, weeks, onShow }: StoryFeedProps) {
   const week = weeks[weeks.length - 1];
 
+  if (stories.length === 0 && weeks.length < 2) return null;
+
+  return (
+    <section className="mx-auto w-full max-w-[1120px] pt-8">
+      <h2 className="px-5 text-[28px]">More stories</h2>
+      <ShortStories stories={stories} week={week} onShow={onShow} />
+      <EarlierWeeks weeks={weeks} />
+    </section>
+  );
+}
+
+// The main story of the last few gameweeks before this one.
+export function EarlierWeeks({ weeks }: { weeks: StoryWeek[] }) {
   const older = useMemo(
     () =>
       Array.from(pickAll(weeks.slice(0, -1)))
@@ -26,14 +39,8 @@ export default function StoryFeed({ stories, weeks, onShow }: StoryFeedProps) {
     [weeks],
   );
 
-  if (stories.length === 0 && older.length === 0) return null;
-
   return (
-    <section className="mx-auto w-full max-w-[1120px] pt-8">
-      <h2 className="px-5 text-[28px]">More stories</h2>
-      <ShortStories stories={stories} week={week} onShow={onShow} />
-
-      <ul className="grid gap-3 px-5 min-[900px]:grid-cols-2">
+      <ul className="mt-4 grid gap-3 px-5 min-[900px]:grid-cols-2">
         {older.map(
           ([gameweek, { main }]) =>
             main && (
@@ -50,6 +57,5 @@ export default function StoryFeed({ stories, weeks, onShow }: StoryFeedProps) {
             ),
         )}
       </ul>
-    </section>
   );
 }

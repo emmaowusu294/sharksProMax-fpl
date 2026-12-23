@@ -1,3 +1,9 @@
+/* useStayPut keeps your place after a refresh. The browser must not do the same
+   thing at the same time. */
+.page {
+  overflow-anchor: none;
+}
+
 /* ---- The top panel ---- */
 
 .opening {
@@ -75,6 +81,20 @@
   padding: 16px 20px 0;
   /* So the menu on big screens does not cover the title after a jump. */
   scroll-margin-top: 62px;
+}
+
+/* ---- More stories ---- */
+
+.more {
+  width: 100%;
+  max-width: 1120px;
+  margin-inline: auto;
+  padding-top: 32px;
+}
+
+.more h2 {
+  padding-inline: 20px;
+  font-size: 28px;
 }
 
 /* ---- Big screens ---- */

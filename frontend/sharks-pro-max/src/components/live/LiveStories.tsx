@@ -1,0 +1,79 @@
+import type { LiveStory } from "@/lib/live/pick";
+import type { StoryWeek } from "@/lib/stories/week";
+import type { LeaderboardEntry } from "@/lib/types";
+import styles from "./live.module.css";
+
+interface LiveStoriesProps {
+  stories: LiveStory[];
+  week: StoryWeek;
+  // Stories this phone has not shown before.
+  unseen: string[];
+  // Two next to each other on a big screen.
+  wide?: boolean;
+  onShow: (entry: LeaderboardEntry) => void;
+}
+
+// A mix of big numbers, players, head-to-heads and short lines.
+export default function LiveStories({ stories, week, unseen, wide = false, onShow }: LiveStoriesProps) {
+  if (stories.length === 0) return null;
+
+  return (
+    <div className={wide ? `${styles.feed} ${styles.wide}` : styles.feed}>
+      {stories.map((story) => {
+        const entry = week.entries.find(
+          (item) => item.entryId === story.star && item.sharksPoints !== null,
+        );
+        const shared = {
+          "data-keep": story.id,
+          "data-look": story.look,
+          "data-mine": story.mine || undefined,
+        };
+        const body = <Body story={story} isNew={unseen.includes(story.id)} />;
+
+        // A story about someone opens the score of that person.
+        return entry ? (
+          <button key={story.id} type="button" onClick={() => onShow(entry)} {...shared}>
+            {body}
+          </button>
+        ) : (
+          <div key={story.id} {...shared}>
+            {body}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function Body({ story, isNew }: { story: LiveStory; isNew: boolean }) {
+  return (
+    <>
+      {(isNew || story.label) && (
+        <span className={styles.label}>
+          {isNew && <span className={styles.fresh}>New</span>}
+          {story.label}
+        </span>
+      )}
+
+      {story.sides && (
+        <span className={styles.sides}>
+          {story.sides.map((side) => (
+            <span key={side.name}>
+              <b>{side.value}</b>
+              <span>{side.name}</span>
+            </span>
+          ))}
+        </span>
+      )}
+
+      {story.figure && (
+        <span className={styles.figure}>{story.figure}</span>
+      )}
+
+      <span className={styles.words}>
+        <b>{story.headline}</b>
+        {story.detail}
+      </span>
+    </>
+  );
+}

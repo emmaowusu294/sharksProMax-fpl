@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import CommunityCTA from "@/components/home/CommunityCTA";
+import LeagueCodeHelp from "@/components/home/LeagueCodeHelp";
 import PageContainer from "@/components/layout/PageContainer";
 import PagePanel from "@/components/layout/PagePanel";
 
@@ -76,9 +77,10 @@ export default function InfoPage() {
               </li>
             ))}
           </ol>
-          <Link href="/join" className="btn-primary mt-4">
+          <Link href="/join" className="btn-primary mb-2 mt-4">
             Join Sharks Pro Max
           </Link>
+          <LeagueCodeHelp />
         </section>
 
         <section>

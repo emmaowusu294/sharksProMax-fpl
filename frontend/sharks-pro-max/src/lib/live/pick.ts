@@ -1,0 +1,188 @@
+import type { Story, WeekStories } from "../stories/pick";
+import { pickStories } from "../stories/pick";
+import { makeNextWeek, type StoryHistory } from "../stories/weeks";
+import type { StoryWeek } from "../stories/week";
+import type { LivePhase, LiveSnapshot } from "../types";
+import { gatherLiveFacts, type LiveFacts } from "./facts";
+import { LIVE_KINDS, type Draft, type LiveKind, type Look } from "./kinds";
+
+export interface LiveStory {
+  // The same story keeps the same id, so the page knows what is new.
+  id: string;
+  type: string;
+  look: Look;
+  label: string | null;
+  headline: string;
+  detail: string;
+  figure: string | null;
+  sides: { name: string; value: number }[] | null;
+  star: number | null;
+  mine: boolean;
+  score: number;
+}
+
+// Anything below this is not worth telling. A quiet day shows fewer stories.
+const LEAST_SCORE = 45;
+
+const MOST: Record<LivePhase, number> = {
+  after: 8, before: 10, locked: 10, live: 15, between: 13, done: 13,
+};
+
+// The same story always uses the same words, also after a refresh, and
+// everybody reads the same ones.
+function chooseWords(id: string, count: number): number {
+  let number = 7;
+  for (const letter of id) number = (number * 31 + letter.codePointAt(0)!) % 100_003;
+  return number % count;
+}
+
+function tell(kind: LiveKind, draft: Draft, gameweek: number): LiveStory {
+  const id = `${gameweek}:${kind.type}:${draft.key}`;
+  const [headline, detail] = draft.say[chooseWords(id, draft.say.length)];
+
+  return {
+    id,
+    type: kind.type,
+    look: draft.look,
+    label: draft.label ?? null,
+    headline,
+    detail,
+    figure: draft.figure ?? null,
+    sides: draft.sides ?? null,
+    star: draft.star ?? null,
+    mine: kind.mine ?? false,
+    score: draft.score,
+  };
+}
+
+// A story from the part without live data, such as "Kvng is on a run".
+function fromWeek(story: Story, gameweek: number, label: string): LiveStory {
+  return {
+    id: `${gameweek}:${story.type}:week`,
+    type: story.type,
+    look: story.figure ? "number" : "line",
+    label,
+    headline: story.headline,
+    detail: story.detail,
+    figure: story.figure,
+    sides: null,
+    star: story.stars[0] ?? null,
+    mine: false,
+    score: story.score,
+  };
+}
+
+interface Candidate {
+  story: LiveStory;
+  theme: string;
+  player: number | null;
+}
+
+// The best ones, but never more than two on one theme, one per player and two
+// per person.
+function choose(candidates: Candidate[], most: number): Candidate[] {
+  const themes = new Map<string, number>();
+  const stars = new Map<number, number>();
+  const players = new Set<number>();
+  const chosen: Candidate[] = [];
+
+  for (const item of [...candidates].sort((a, b) => b.story.score - a.story.score)) {
+    const { story, theme, player } = item;
+    if (
+      chosen.length === most ||
+      story.score < LEAST_SCORE ||
+      (themes.get(theme) ?? 0) >= (theme === "goals" ? 4 : 2) ||
+      (player !== null && players.has(player)) ||
+      (!story.mine && story.star !== null && (stars.get(story.star) ?? 0) >= 2)
+    ) {
+      continue;
+    }
+
+    themes.set(theme, (themes.get(theme) ?? 0) + 1);
+    if (player !== null) players.add(player);
+    if (story.star !== null) stars.set(story.star, (stars.get(story.star) ?? 0) + 1);
+    chosen.push(item);
+  }
+
+  return chosen;
+}
+
+// Biggest first, but two stories that look or sound the same do not touch.
+function mix(chosen: Candidate[]): LiveStory[] {
+  const left = [...chosen];
+  const order: Candidate[] = [];
+
+  while (left.length > 0) {
+    const last = order[order.length - 1];
+    const next =
+      left.find((item) => item.story.look !== last?.story.look && item.theme !== last?.theme) ??
+      left.find((item) => item.theme !== last?.theme) ??
+      left[0];
+    left.splice(left.indexOf(next), 1);
+    order.push(next);
+  }
+
+  return order.map((item) => item.story);
+}
+
+export interface LiveFeed {
+  // About me first, then the league. Both are already mixed.
+  mine: LiveStory[];
+  league: LiveStory[];
+}
+
+function findAll(facts: LiveFacts, mine: boolean): Candidate[] {
+  return LIVE_KINDS.filter(
+    (kind) => kind.when.includes(facts.live.phase) && (kind.mine ?? false) === mine,
+  ).flatMap((kind) =>
+    kind.find(facts).map((draft) => ({
+      story: tell(kind, draft, facts.live.gameweekId),
+      theme: kind.theme,
+      player: draft.player ?? null,
+    })),
+  );
+}
+
+// weekStories: the stories of this gameweek from the part without live data.
+export function pickLive(
+  live: LiveSnapshot,
+  weeks: StoryWeek[],
+  history: StoryHistory,
+  weekStories: WeekStories,
+  meId: number | null,
+  now: number,
+): LiveFeed {
+  const facts = gatherLiveFacts(live, weeks, meId, now);
+
+  // Most teams must agree with the table. If not, something is wrong with the
+  // live data, and the page goes back to its other stories.
+  if (live.teams.length > 0 && facts.everyone.length < live.teams.length / 2) {
+    throw new Error("The live teams do not match the table");
+  }
+
+  const league = findAll(facts, false);
+
+  if (live.phase === "after" || live.phase === "before") {
+    const result = weekStories.main
+      ? [{ ...weekStories.main, score: 88 }, ...weekStories.shorts]
+      : weekStories.shorts;
+    league.push(...result.map((story) => ({
+      // Close to the deadline, last week is older news.
+      story: { ...fromWeek(story, live.gameweekId, `Gameweek ${live.gameweekId}`), score: story.score - (live.phase === "before" ? 12 : 0) },
+      theme: `week-${story.type}`,
+      player: null,
+    })));
+
+    const next = live.nextGameweekId ? makeNextWeek(live.nextGameweekId, history) : null;
+    if (next) {
+      const ahead = pickStories([...weeks, next], next.gameweek, "before");
+      league.push(...[ahead.main, ...ahead.shorts]
+        .filter((story): story is Story => story !== null && story.type !== "fresh-start")
+        .map((story) => ({ story: fromWeek(story, next.gameweek, `Before gameweek ${next.gameweek}`), theme: `next-${story.type}`, player: null })));
+    }
+  }
+
+  const mine = mix(choose(findAll(facts, true), 6));
+
+  return { mine, league: mix(choose(league, MOST[live.phase] - Math.min(4, mine.length))) };
+}

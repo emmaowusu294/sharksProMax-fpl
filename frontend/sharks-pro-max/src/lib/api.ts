@@ -7,10 +7,12 @@ import type {
   AdminAuthResponse,
   AdminMember,
   EntryList,
+  LiveSnapshot,
   Member,
   PeriodLeaderboard,
   SavedGameweek,
 } from "./types";
+import { cleanNames } from "./names";
 import type { StoryHistory } from "./stories/weeks";
 
 // These calls go to our own website, for example /api/gameweeks.
@@ -72,7 +74,8 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     return undefined as T;
   }
 
-  return (await response.json()) as T;
+  // One place that cleans the names, so every page shows them the same way.
+  return JSON.parse(await response.text(), cleanNames) as T;
 }
 
 export function getCurrentGameweek(): Promise<Gameweek> {
@@ -87,6 +90,12 @@ export function getGameweeks(): Promise<Gameweek[]> {
 // website, see app/story-weeks/route.ts.
 export function getStoryHistory(): Promise<StoryHistory> {
   return request<StoryHistory>("/story-weeks");
+}
+
+// What is happening right now. null means that live stories are switched off or
+// not possible, and then the page uses its other stories.
+export async function getLive(): Promise<LiveSnapshot | null> {
+  return (await request<LiveSnapshot | undefined>("/api/gameweeks/live")) ?? null;
 }
 
 // Without a gameweek you get the newest one.

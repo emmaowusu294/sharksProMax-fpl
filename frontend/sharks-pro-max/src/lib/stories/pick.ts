@@ -147,7 +147,7 @@ export function tellFor(stories: WeekStories, meId: number | null) {
     main !== null &&
     meId !== null &&
     main.stars.includes(meId) &&
-    (main.isWin || main.type === "top-score");
+    (main.isWin || main.type === "top-score" || main.type === "season-high");
 
   if (!isMine) {
     return { main, shorts, note: null };

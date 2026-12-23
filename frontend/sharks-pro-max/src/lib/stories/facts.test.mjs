@@ -230,6 +230,15 @@ const RECOUNT = {
     const paid = r.ins.filter((id) => r.get(r.now, id).transferCost > 0);
     return { ok: paid.every((id) => r.score(r.now, id) <= r.inScores[4]), n: paid.length, m: 5, figure: "0" };
   },
+  "season-high-win": (r) => {
+    const before = Math.max(...r.old.flatMap((week) => r.ids.map((id) => r.score(week, id))));
+    return { ok: r.top === r.allScores[0] && r.top > r.allScores[1] && r.top > before, a: [r.one], n: r.top, m: before };
+  },
+  // The highest score by anyone, against every single score before it.
+  "season-high": (r) => {
+    const before = Math.max(...r.old.flatMap((week) => r.ids.map((id) => r.score(week, id))));
+    return { ok: r.allScores[0] > before && r.allScores[0] > r.allScores[1], a: r.ids.filter((id) => r.score(r.now, id) === r.allScores[0]), n: r.allScores[0], m: before, figure: `${r.allScores[0]}` };
+  },
   "top-score": (r) => ({ ok: r.ins.length === 0 && r.allScores[0] > r.allScores[1], a: r.ids.filter((id) => r.score(r.now, id) === r.allScores[0]), b: r.ids.filter((id) => r.score(r.now, id) === r.allScores[1]), n: r.allScores[0], m: r.allScores[1], figure: `${r.allScores[0]}`, extra: [r.allScores[0] - r.allScores[1]] }),
   "tight-pack": (r) => ({ ok: r.ids.length >= 15, n: r.allScores[0] - r.allScores[9], figure: `${r.allScores[0] - r.allScores[9]}`, extra: [10] }),
   "chip-week": (r) => {

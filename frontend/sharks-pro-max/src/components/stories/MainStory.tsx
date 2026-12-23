@@ -8,11 +8,13 @@ interface MainStoryProps {
   main: Main;
   week: StoryWeek;
   moment: Moment;
+  // Instead of the normal small line above the headline.
+  label?: string;
   onShow: (entry: LeaderboardEntry) => void;
 }
 
 // The big story of a gameweek. Its mood changes the layout and the shapes.
-export default function MainStory({ main, week, moment, onShow }: MainStoryProps) {
+export default function MainStory({ main, week, moment, label, onShow }: MainStoryProps) {
   return (
     <article
       className={styles.story}
@@ -21,7 +23,7 @@ export default function MainStory({ main, week, moment, onShow }: MainStoryProps
       data-calm={!main.isWin || undefined}
     >
       <StoryArt mood={main.mood} styles={styles} />
-      <p className={styles.label}>{getLabel(main, week, moment)}</p>
+      <p className={styles.label}>{label ?? getLabel(main, week, moment)}</p>
       {!main.isWin && main.figure && <Figure text={main.figure} />}
       <h2>{main.headline}</h2>
       <p className={styles.detail}>{main.detail}</p>
@@ -37,7 +39,7 @@ function getLabel(main: Main, week: StoryWeek, moment: Moment): string {
 }
 
 // The score behind the story. Tap it to see how it was worked out.
-function Scores({ main, week, onShow }: Omit<MainStoryProps, "moment">) {
+function Scores({ main, week, onShow }: Omit<MainStoryProps, "moment" | "label">) {
   const people = bestFirst(week.entries.filter((entry) => entry.isIn));
 
   // A close week shows both scores. A shared one shows everybody in front.

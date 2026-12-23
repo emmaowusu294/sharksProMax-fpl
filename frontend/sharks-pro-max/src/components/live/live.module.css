@@ -1,0 +1,183 @@
+/* Four looks, so the feed never becomes a list of identical cards:
+   line (no box), number (big figure), player (figure on the right) and
+   versus (two scores side by side). */
+
+.feed {
+  display: grid;
+  gap: 12px;
+  padding: 14px 20px;
+}
+
+.feed > * {
+  display: grid;
+  align-content: start;
+  width: 100%;
+  min-height: 44px;
+  text-align: left;
+}
+
+.label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 2px;
+  color: var(--purple-soft);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.fresh {
+  padding: 1px 8px 2px;
+  border-radius: 6px;
+  background: var(--purple);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.words {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.words b {
+  display: block;
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 1.22;
+}
+
+.figure {
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+}
+
+/* ---- line: only words, with a rule on the left ---- */
+
+.feed > [data-look="line"] {
+  padding: 6px 0 6px 16px;
+  border-left: 4px solid #b797f2;
+}
+
+/* ---- number: the figure is the story ---- */
+
+.feed > [data-look="number"] {
+  padding: 16px 20px 18px;
+  border-radius: 4px 28px 4px 4px;
+  background: var(--lilac-deep);
+}
+
+.feed > [data-look="number"] .figure {
+  margin: 6px 0 8px;
+  font-size: 52px;
+}
+
+/* ---- player: white, with the points on the right ---- */
+
+.feed > [data-look="player"] {
+  grid-template-columns: 1fr auto;
+  column-gap: 16px;
+  padding: 14px 18px 16px 20px;
+  border-radius: 4px;
+  background: #fff;
+}
+
+.feed > [data-look="player"] .label {
+  grid-column: 1 / -1;
+  margin-bottom: 4px;
+}
+
+.feed > [data-look="player"] .figure {
+  grid-column: 2;
+  grid-row: 2;
+  align-self: start;
+  font-size: 38px;
+}
+
+.feed > [data-look="player"] .words {
+  grid-column: 1;
+  grid-row: 2;
+}
+
+/* ---- versus: two scores side by side ---- */
+
+.feed > [data-look="versus"] {
+  padding: 14px 20px 18px;
+  border-radius: 28px 4px 4px 4px;
+  background: #fff;
+}
+
+.sides {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  margin: 10px 0 12px;
+}
+
+.sides > span {
+  min-width: 0;
+  padding: 8px 12px 9px;
+  border-radius: 16px 4px 4px 4px;
+  background: var(--purple);
+  color: #fff;
+}
+
+.sides > span + span {
+  border-radius: 4px 16px 4px 4px;
+  background: var(--lilac-deep);
+  color: var(--purple);
+  text-align: right;
+}
+
+.sides b {
+  display: block;
+  font-size: 34px;
+  font-weight: 900;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+}
+
+.sides > span > span {
+  display: block;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+/* Cyan always means you. */
+.feed > [data-mine] {
+  border-color: var(--cyan);
+}
+
+.feed > [data-mine]:is([data-look="number"], [data-look="player"]) {
+  background: var(--cyan-pale);
+}
+
+.feed > [data-mine] .sides > span:first-child {
+  background: var(--cyan);
+  color: var(--purple);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .feed > button:hover .words b {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+@media (min-width: 900px) {
+  .feed {
+    padding-inline: 0;
+  }
+
+  /* In the wide feed under the table, two next to each other. */
+  .wide {
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+    padding-inline: 20px;
+  }
+}

@@ -195,3 +195,59 @@ export interface SavedGameweek {
   saved: number;
   missing: number;
 }
+
+// Live stories: everything from one moment. See LiveDto in the API.
+
+export type LivePhase = "after" | "before" | "locked" | "live" | "between" | "done";
+
+export interface LiveSnapshot {
+  gameweekId: number;
+  phase: LivePhase;
+  updatedAt: string;
+  // true when FPL is down and this is the last answer the API kept.
+  isOld: boolean;
+  refreshSeconds: number;
+  nextGameweekId: number | null;
+  nextDeadline: string | null;
+  // The same board as the gameweek table.
+  board: GameweekLeaderboard;
+  teams: LiveTeam[];
+  players: LivePlayer[];
+  matches: LiveMatch[];
+}
+
+export interface LiveTeam {
+  entryId: number;
+  chip: string | null;
+  picks: LivePick[];
+  pointsBeforeToday: number | null;
+}
+
+export interface LivePick {
+  playerId: number;
+  position: number;
+  multiplier: number;
+  isCaptain: boolean;
+  isViceCaptain: boolean;
+}
+
+export interface LivePlayer {
+  id: number;
+  name: string;
+  club: string;
+  role: number;
+  points: number;
+  status: string;
+  chance: number | null;
+  matches: { matchId: number; points: number; stats: Record<string, number> }[];
+}
+
+export interface LiveMatch {
+  id: number;
+  home: string;
+  away: string;
+  homeScore: number | null;
+  awayScore: number | null;
+  kickoffTime: string | null;
+  state: "waiting" | "playing" | "over";
+}

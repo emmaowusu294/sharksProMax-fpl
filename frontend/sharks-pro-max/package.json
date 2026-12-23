@@ -10,7 +10,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "test": "node --test src/lib/stories/*.test.mjs"
+    "test": "node --test src/lib/stories/*.test.mjs src/lib/live/*.test.mjs"
   },
   "dependencies": {
     "@next/third-parties": "^16.3.3",

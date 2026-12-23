@@ -1,4 +1,5 @@
 import { FaWhatsapp } from "react-icons/fa";
+import { WHATSAPP_GROUP } from "@/lib/links";
 
 export default function CommunityCTA() {
   return (
@@ -8,7 +9,7 @@ export default function CommunityCTA() {
         Tactics, captains and friendly teasing, every gameweek in our WhatsApp group.
       </p>
       <a
-        href="https://chat.whatsapp.com/KBxt1swn6LrKkQ7qt8tI0Y"
+        href={WHATSAPP_GROUP}
         target="_blank"
         rel="noopener noreferrer"
         className="btn-secondary mt-4"

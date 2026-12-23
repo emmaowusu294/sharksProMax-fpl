@@ -2,36 +2,24 @@
 
 import { useCallback, useEffect, useMemo } from "react";
 import Link from "next/link";
-import Opening from "@/components/home/Opening";
-import StoryFeed from "@/components/home/StoryFeed";
+import HomeStories from "@/components/home/HomeStories";
 import CommunityCTA from "@/components/home/CommunityCTA";
 import FixtureList from "@/components/fixtures/FixtureList";
 import GameweekBoard from "@/components/leaderboard/GameweekBoard";
 import { useScoreSheet } from "@/components/leaderboard/ScoreSheet";
-import MainStory from "@/components/stories/MainStory";
-import ShortStories from "@/components/stories/ShortStories";
 import PageContainer from "@/components/layout/PageContainer";
 import PagePanel from "@/components/layout/PagePanel";
 import ErrorState from "@/components/ui/ErrorState";
 import { ListSkeleton } from "@/components/ui/LoadingSkeleton";
 import { useGameweek } from "@/context/GameweekContext";
-import { getGameweekLeaderboard, getGameweeks, getStoryHistory } from "@/lib/api";
-import { pickStories, tellFor } from "@/lib/stories/pick";
-import { NO_HISTORY, getMoment, joinWeeks } from "@/lib/stories/weeks";
+import { getGameweeks } from "@/lib/api";
+import { useFeed } from "@/lib/live/useFeed";
+import { useHome } from "@/lib/live/useHome";
+import { pickStories } from "@/lib/stories/pick";
+import { getMoment } from "@/lib/stories/weeks";
 import { useLoad } from "@/lib/useLoad";
 import { useMyTeam } from "@/lib/useMyTeam";
 import styles from "@/components/home/home.module.css";
-
-// Outside the component, so it stays the same function every time.
-async function loadHome() {
-  const [board, history] = await Promise.all([
-    getGameweekLeaderboard(),
-    // Without the older gameweeks there are simply fewer stories.
-    getStoryHistory().catch(() => NO_HISTORY),
-  ]);
-
-  return { board, weeks: joinWeeks(board, history) };
-}
 
 export default function HomePage() {
   const { currentGameweek, reloadGameweek } = useGameweek();
@@ -40,7 +28,7 @@ export default function HomePage() {
 
   // The deadline loads by itself. If FPL is down, the rest can still show
   // saved results.
-  const home = useLoad(loadHome);
+  const home = useHome();
   const gameweeks = useLoad(getGameweeks);
 
   const needsGameweek = currentGameweek === null;
@@ -66,7 +54,11 @@ export default function HomePage() {
     [data],
   );
 
-  if (!data || !stories) {
+  const board = data?.board;
+  const me = board?.entries.find((entry) => entry.entryId === myTeam && !entry.hasLeft) ?? null;
+  const { feed, unseen } = useFeed(data, stories, me?.entryId ?? null);
+
+  if (!data || !board || !stories) {
     return (
       <main>
         <PagePanel title={home.loading ? "One moment..." : "Sorry about this."} />
@@ -85,47 +77,38 @@ export default function HomePage() {
     );
   }
 
-  const { board, weeks } = data;
-  const week = weeks[weeks.length - 1];
-  const me = board.entries.find((entry) => entry.entryId === myTeam && !entry.hasLeft) ?? null;
-
-  // When I lead or have won, the top of the page already says so.
-  const { main, shorts, note } = tellFor(stories, me?.entryId ?? null);
+  // The table is the same with and without live stories.
+  const table = (
+    <section id="table" data-keep="table" className={styles.table}>
+      <h2 className="mb-3 text-[28px]">Gameweek {board.gameweekId} table</h2>
+      <GameweekBoard board={board} limit={7} />
+      <Link href="/table" className="btn-secondary mt-4 w-full">
+        View full table
+      </Link>
+    </section>
+  );
 
   return (
-    <main>
-      <Opening
-        board={board}
-        weeks={weeks}
+    <main className={styles.page}>
+      <HomeStories
+        data={data}
+        stories={stories}
+        feed={feed}
+        unseen={unseen}
         moment={moment}
         me={me}
-        note={note}
         gameweeks={gameweeks.data}
-        // The wave takes the colour of the panel below it.
-        edge={!main ? "lilac" : main.isWin ? "green" : "calm"}
+        table={table}
         onPickMe={saveMyTeam}
         onShow={show}
       />
 
-      <div className={styles.columns}>
-        <section aria-label="Stories of the week">
-          {main && <MainStory main={main} week={week} moment={moment} onShow={show} />}
-          <ShortStories stories={shorts.slice(0, 2)} week={week} onShow={show} />
-        </section>
-
-        <section id="table" className={styles.table}>
-          <h2 className="mb-3 text-[28px]">Gameweek {board.gameweekId} table</h2>
-          <GameweekBoard board={board} limit={7} />
-          <Link href="/table" className="btn-secondary mt-4 w-full">
-            View full table
-          </Link>
-        </section>
-      </div>
-
-      <StoryFeed stories={shorts.slice(2)} weeks={weeks} onShow={show} />
-
       <PageContainer className="flex flex-col gap-10">
-        {currentGameweek && <FixtureList gameweek={currentGameweek.id} limit={3} />}
+        {currentGameweek && (
+          <div data-keep="matches">
+            <FixtureList gameweek={currentGameweek.id} limit={3} />
+          </div>
+        )}
         <CommunityCTA />
       </PageContainer>
 
