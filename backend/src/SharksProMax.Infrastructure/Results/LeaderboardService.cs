@@ -35,7 +35,8 @@ public class LeaderboardService
                 var chosen = gameweek ?? season.Latest;
                 return chosen >= 1 && chosen <= season.Latest ? (chosen, chosen) : null;
             },
-            cancellationToken);
+            cancellationToken,
+            keepEntrantScores: true);
 
         if (board is null || board.Weeks.Count == 0)
         {
@@ -294,7 +295,8 @@ public class LeaderboardService
     private async Task<Board?> LoadAsync(
         Func<SeasonView, (int First, int Last)?> choose,
         CancellationToken cancellationToken,
-        Guid? captainFor = null)
+        Guid? captainFor = null,
+        bool keepEntrantScores = false)
     {
         var season = await _reader.TryGetSeasonAsync(cancellationToken);
 
@@ -309,7 +311,8 @@ public class LeaderboardService
             }
 
             var weeks = await LoadWeeksAsync(
-                view, range.Value.First, range.Value.Last, season, captainFor, cancellationToken);
+                view, range.Value.First, range.Value.Last, season,
+                captainFor, keepEntrantScores, cancellationToken);
 
             // If FPL gave us nothing at all for the newest gameweek, it has
             // just gone down, so carry on below with saved results.
@@ -332,7 +335,8 @@ public class LeaderboardService
             saved,
             savedRange,
             await LoadWeeksAsync(
-                saved, savedRange.First, savedRange.Last, null, null, cancellationToken),
+                saved, savedRange.First, savedRange.Last, null,
+                null, keepEntrantScores, cancellationToken),
             isSavedCopy: true);
     }
 
@@ -387,6 +391,7 @@ public class LeaderboardService
         int last,
         SeasonInfo? fpl,
         Guid? captainFor,
+        bool keepEntrantScores,
         CancellationToken cancellationToken)
     {
         // Approved members, plus people who have left but were in for one of
@@ -411,6 +416,22 @@ public class LeaderboardService
                 result => (result.ParticipantId, result.Gameweek),
                 cancellationToken);
 
+        // Someone who starts fresh gets 0 for older weeks. But if they were in
+        // for one of those weeks, the gameweek table keeps their real score.
+        // Otherwise starting fresh could take away an old win.
+        // Month and season tables do not use this, so there it stays 0.
+        var entrantWeeks = keepEntrantScores
+            ? (await _database.GameweekEntries
+                .Where(entry => entry.Season == view.Season
+                    && entry.Gameweek >= first
+                    && entry.Gameweek <= last
+                    && entry.RemovedAt == null)
+                .Select(entry => new { entry.ParticipantId, entry.Gameweek })
+                .ToListAsync(cancellationToken))
+                .Select(entry => (entry.ParticipantId, entry.Gameweek))
+                .ToHashSet()
+            : [];
+
         var weeks = new ConcurrentBag<MemberWeek>();
 
         var jobs = members.SelectMany(member =>
@@ -429,7 +450,8 @@ public class LeaderboardService
             {
                 var (member, gameweek) = job;
 
-                if (!member.HasJoinedBy(view.Season, gameweek))
+                if (!member.HasJoinedBy(view.Season, gameweek)
+                    && !entrantWeeks.Contains((member.Id, gameweek)))
                 {
                     weeks.Add(MemberWeek.NotJoinedYet(member, gameweek));
                 }

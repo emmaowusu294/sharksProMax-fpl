@@ -22,11 +22,16 @@ public class AdminMembersController : ControllerBase
         CancellationToken cancellationToken) =>
         Ok(await _memberService.GetAllAsync(cancellationToken));
 
+    // Add ?startFresh=true to count a returning member from the next deadline.
+    // Without it, they get their old scores back.
     [HttpPost("{id:guid}/approve")]
     public async Task<ActionResult> Approve(
         Guid id,
-        CancellationToken cancellationToken) =>
-        await _memberService.ApproveAsync(id, cancellationToken) ? NoContent() : NotFound();
+        CancellationToken cancellationToken,
+        bool startFresh = false) =>
+        await _memberService.ApproveAsync(id, startFresh, cancellationToken)
+            ? NoContent()
+            : NotFound();
 
     [HttpPost("{id:guid}/remove")]
     public async Task<ActionResult> Remove(

@@ -289,8 +289,80 @@ public class MemberAndResultTests : IAsyncLifetime
 
         var season = await _visitor.GetFromJsonAsync<PeriodLeaderboardDto>("/api/leaderboards/season");
         Assert.DoesNotContain(season!.Entries, e => e.EntryId == 9);
+    }
 
-        // Coming back keeps the gameweek they first joined in.
+    // Manager 9 wins gameweek 5, gets removed, and comes back.
+    private async Task RemoveAndBringBackAsync(string choice)
+    {
+        (await SaveEntriesAsync(5, true, 3, 9)).EnsureSuccessStatusCode();
+
+        var member = await FindMemberAsync(9);
+        (await _admin.PostAsync($"/api/admin/members/{member.Id}/remove", null)).EnsureSuccessStatusCode();
+        Assert.Equal("removed", (await FindMemberAsync(9)).Status);
+
+        (await _admin.PostAsync($"/api/admin/members/{member.Id}/approve{choice}", null)).EnsureSuccessStatusCode();
+        Assert.Equal("approved", (await FindMemberAsync(9)).Status);
+    }
+
+    private async Task<PeriodEntryDto> GetSeasonRowAsync(int entryId) =>
+        (await _visitor.GetFromJsonAsync<PeriodLeaderboardDto>("/api/leaderboards/season"))!
+            .Entries.Single(row => row.EntryId == entryId);
+
+    [Theory]
+    [InlineData("")] // Restore is the default
+    [InlineData("?startFresh=false")]
+    public async Task Restore_keeps_the_first_gameweek_and_old_scores(string choice)
+    {
+        await RemoveAndBringBackAsync(choice);
+
+        Assert.Equal(1, (await FindMemberAsync(9)).JoinedGameweek);
+
+        var season = await GetSeasonRowAsync(9);
+        Assert.Equal((1, 4 * 59 + 108), (season.Rank, season.SharksPoints));
+        Assert.Null(season.Note);
+        Assert.Equal([9], (await GetBoardAsync()).Winners);
+    }
+
+    [Fact]
+    public async Task Start_fresh_counts_from_the_next_deadline_but_keeps_an_old_win()
+    {
+        await RemoveAndBringBackAsync("?startFresh=true");
+
+        Assert.Equal(6, (await FindMemberAsync(9)).JoinedGameweek);
+
+        var season = await GetSeasonRowAsync(9);
+        Assert.Equal((0, "Gameweeks 1 to 5 count as 0 (joined later)"), (season.SharksPoints, season.Note));
+
+        // They were in for gameweek 5 and won it. That stays true.
+        var board = await GetBoardAsync();
+        Assert.Equal([9], board.Winners);
+        Assert.Equal(108, board.Entries.Single(row => row.EntryId == 9).SharksPoints);
+
+        // They were not in for gameweek 4, so that one counts as 0.
+        Assert.Equal(0, (await GetBoardAsync(4)).Entries.Single(row => row.EntryId == 9).SharksPoints);
+
+        // The win is saved too, so it also stays when FPL is down.
+        Assert.Equal(new SavedGameweek(5, 9, 0), await SaveResultsAsync(5));
+        _api.BreakFpl();
+        Assert.Equal([9], (await GetBoardAsync()).Winners);
+
+        // From the next deadline they can be ticked again.
+        _api.Fpl.IsDown = false;
+        _api.Clock.Now += TimeSpan.FromSeconds(31);
+        (await SaveEntriesAsync(6, false, 9)).EnsureSuccessStatusCode();
+    }
+
+    [Fact]
+    public async Task Asking_to_join_again_still_lets_the_admin_restore()
+    {
+        var member = await FindMemberAsync(9);
+        (await _admin.PostAsync($"/api/admin/members/{member.Id}/remove", null)).EnsureSuccessStatusCode();
+        (await _visitor.PostAsJsonAsync("/api/members/join", new { entryId = 9 })).EnsureSuccessStatusCode();
+
+        // The first gameweek is remembered, so the page can offer the choice.
+        member = await FindMemberAsync(9);
+        Assert.Equal(("pending", 1), (member.Status, member.JoinedGameweek));
+
         (await _admin.PostAsync($"/api/admin/members/{member.Id}/approve", null)).EnsureSuccessStatusCode();
         Assert.Equal(1, (await FindMemberAsync(9)).JoinedGameweek);
     }

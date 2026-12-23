@@ -128,14 +128,17 @@ public class ResultSaver
         int gameweek,
         CancellationToken cancellationToken)
     {
+        var entrantIds = await _database.GameweekEntries
+            .Where(entry => entry.Season == season
+                && entry.Gameweek == gameweek
+                && entry.RemovedAt == null)
+            .Select(entry => entry.ParticipantId)
+            .ToHashSetAsync(cancellationToken);
+
         // Approved members, plus anyone who was in that week and has left.
         var people = await _database.SharksParticipants
             .Where(member => member.Status == ParticipantStatus.Approved
-                || _database.GameweekEntries.Any(entry =>
-                    entry.ParticipantId == member.Id
-                    && entry.Season == season
-                    && entry.Gameweek == gameweek
-                    && entry.RemovedAt == null))
+                || entrantIds.Contains(member.Id))
             .ToListAsync(cancellationToken);
 
         var savedIds = await _database.GameweekResults
@@ -144,7 +147,8 @@ public class ResultSaver
             .ToHashSetAsync(cancellationToken);
 
         var needed = people
-            .Where(member => member.HasJoinedBy(season, gameweek))
+            .Where(member => member.HasJoinedBy(season, gameweek)
+                || entrantIds.Contains(member.Id))
             .ToList();
 
         var missing = needed.Where(member => !savedIds.Contains(member.Id)).ToList();
