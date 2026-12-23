@@ -423,7 +423,7 @@ const CHOICES: LiveKind[] = [
         key: `${best.player.id}`, player: best.player.id, look: "number", figure: `${best.player.points * 2}`, label: "Captains so far",
         score: 50 + Math.min(20, best.player.points) + (names.length <= 3 ? 6 : 0),
         say: [
-          [`The best captain so far: ${best.player.name}.`, `${best.player.points * 2} points, counted twice, for ${who}.`],
+          [`The best captain so far: ${best.player.name}.`, `${best.player.points} points, times two, for ${who}.`],
           [`${best.player.name} is worth the armband.`, `${who} ${has} ${best.player.points * 2} points from it.`],
           [`No captain has more than ${best.player.name}.`, `${best.player.points} points, times two. ${who} chose well.`],
           [`${who} picked the right captain, so far.`, `${best.player.name} has brought ${best.player.points * 2} points.`],

@@ -10,6 +10,7 @@ import {
   type Facts,
   type Moment,
 } from "./week";
+import { isMe } from "./you";
 
 // How the main story is laid out.
 export type Mood = "runaway" | "close" | "shared" | "shock" | "low" | "steady";
@@ -125,7 +126,7 @@ const WINS: Kind[] = [
       (t) => [`Nobody near ${t.a}.`, `${t.m} points, which is ${t.n} more than ${t.b} in second.`],
       (t) => [`${t.a} took the express.`, `The rest of us were waiting for the trotro. ${t.m} points, ${t.n} clear of ${t.b}.`],
       (t) => [`${t.a}, by a distance.`, `${t.a} finished on ${t.m}. ${t.b} was second, ${pts(t.n)} behind.`],
-      (t) => [`${t.n} points clear. Well played, ${t.a}.`, `${t.m} was too many for the rest of us. ${t.b} came closest.`],
+      (t) => [`${t.n} points clear. Well played${isMe(t.a) ? "" : `, ${t.a}`}.`, `${isMe(t.a) ? `${t.a} won it. ` : ""}${t.m} was too many for the rest of us. ${t.b} came closest.`],
     ],
   },
   {
@@ -138,7 +139,7 @@ const WINS: Kind[] = [
     },
     say: [
       (t) => [`${t.a} wins it by one.`, `${t.n} to ${t.m}. One more point and ${t.b} would have shared it.`],
-      (t) => [`One point. That was all.`, `${t.a} finished on ${t.n} and ${t.b} on ${t.m}. You could not fit a trotro ticket between them.`],
+      (t) => [`One point. That was all.`, `${t.a} finished on ${t.n} and ${t.b} on ${t.m}. No room for even a trotro ticket in between.`],
       (t) => [`${t.a}, by the smallest margin.`, `${t.b} was a single point away: ${t.n} to ${t.m}.`],
       (t) => [`${t.n} beats ${t.m}. Just.`, `${t.a} takes the week, one point ahead of ${t.b}.`],
     ],
@@ -152,7 +153,7 @@ const WINS: Kind[] = [
         : null;
     },
     say: [
-      (t) => [`${t.a} holds off ${t.b}.`, `Only ${pts(t.n)} in it. ${t.a} finished on ${t.m}.`],
+      (t) => [`${t.a} stays ahead of ${t.b}.`, `Only ${pts(t.n)} in it. ${t.a} finished on ${t.m}.`],
       (t) => [`A tight one goes to ${t.a}.`, `${t.m} points, with ${t.b} just ${t.n} behind.`],
       (t) => [`${t.a} gets there first.`, `${t.b} was only ${pts(t.n)} away after a whole gameweek.`],
       (t) => [`${t.a} wins, with ${t.b} close by.`, `${t.m} to ${t.m - t.n} in the end.`],
@@ -178,16 +179,15 @@ const WINS: Kind[] = [
       const before = f.seasonBefore.find((row) => row.entryId === winner?.entryId);
       const wonBefore = f.books.some((week) => week.winners.includes(winner?.entryId ?? 0));
       return winner && before && f.earlier.length >= 3 && !wonBefore && before.rank > f.seasonBefore.length / 2
-        ? { score: 88, stars: [winner.entryId], a: f.name(winner.entryId), n: pointsOf(winner), m: f.gap }
+        ? { score: 88, stars: [winner.entryId], a: f.name(winner.entryId), n: pointsOf(winner), m: before.rank }
         : null;
     },
-    // No exact place here: it could be last, and we never single that out.
-    mine: () => "From the lower half of the season table, too.",
+    mine: (t) => `You were ${ordinal(t.m)} in the season before this week.`,
     say: [
-      (t) => [`Who saw ${t.a} coming?`, `From the lower half of the season table to first this week, with ${t.n} points.`],
-      (t) => [`${t.a} did not check the table.`, `The season said lower half. This gameweek says first, with ${t.n} points.`],
-      (t) => [`Make way for ${t.a}.`, `Started the week in the lower half of the season and ended it on top with ${t.n}.`],
-      (t) => [`${t.a} turns the table over.`, `Lower half of the season, winner of the week. ${t.n} points did it.`],
+      (t) => [`Who saw ${t.a} coming?`, `${t.a} was ${ordinal(t.m)} in the season, then won the week with ${t.n} points.`],
+      (t) => [`From the lower half to first.`, `${t.a} was ${ordinal(t.m)} in the season, then won the week with ${t.n}.`],
+      (t) => [`From ${ordinal(t.m)} in the season to first this week.`, `${t.a} won it with ${t.n} points.`],
+      (t) => [`${t.a} wins from the lower half.`, `${ordinal(t.m)} in the season before this week, and now first for the week with ${t.n} points.`],
     ],
   },
   {
@@ -338,7 +338,7 @@ const ALONE: Kind = {
   say: [
     (t) => [`Just ${t.a} this week.`, `One entry, and ${pts(t.n)}.`],
     (t) => [`${t.a} has the week alone.`, `The only entry, with ${pts(t.n)}.`],
-    (t) => [`One chair, one ${t.a}.`, `The only entry has ${pts(t.n)}.`],
+    (t) => [`One chair, and ${t.a} has it.`, `The only entry has ${pts(t.n)}.`],
     (t) => [`A quiet table for ${t.a}.`, `Nobody else is in this week. The score is ${t.n}.`],
   ],
 };
@@ -356,7 +356,7 @@ const LIVE: Kind[] = [
     },
     say: [
       (t) => [`${t.a} is ${t.n} clear.`, `${t.m} so far, with ${t.b} next. It is not final yet.`],
-      (t) => [`Catch ${t.a} if you can.`, `${pts(t.n)} ahead for now. Scores can still change.`],
+      (t) => [`${t.a} is the one to catch.`, `${pts(t.n)} ahead for now. Scores can still change.`],
       (t) => [`${t.a} is out in front.`, `${t.n} ahead of ${t.b} at the moment. Nothing is final.`],
       (t) => [`A big lead for ${t.a}, so far.`, `${t.m} points, ${t.n} more than ${t.b}. Scores can still change.`],
     ],
@@ -373,7 +373,7 @@ const LIVE: Kind[] = [
       (t) => [`${t.a} leads by ${t.n}. For now.`, `${t.b} is right there, and it is not final yet.`],
       (t) => [`Just ${pts(t.n)} in it.`, `${t.a} is ahead of ${t.b}, and scores can still change.`],
       (t) => [`Do not put the phone down yet.`, `${t.a} leads ${t.b} by ${t.n}. Nothing is final.`],
-      (t) => [`${t.a} and ${t.b}, neck and neck.`, `${pts(t.n)} between them so far, with ${t.a} ahead.`],
+      (t) => [`${t.a} and ${t.b}, neck and neck.`, `${pts(t.n)} in it so far, with ${t.a} ahead.`],
     ],
   },
   {
@@ -436,7 +436,7 @@ const BEFORE: Kind[] = [
     say: [
       (t) => [`${t.b} can take the lead.`, `Only ${pts(t.n)} behind ${t.a} in the season.`],
       (t) => [`The top spot is in reach.`, `${t.a} has ${t.m} points. ${t.b} needs ${t.n + 1} more than ${t.a} this week to pass.`],
-      (t) => [`${t.a} leads. ${t.b} is close.`, `${pts(t.n)} separate them at the top of the season table.`],
+      (t) => [`${t.a} leads. ${t.b} is close.`, `The gap at the top of the season table is ${pts(t.n)}.`],
       (t) => [`One good week could change the top.`, `${t.b} is ${pts(t.n)} behind ${t.a}.`],
     ],
   },
@@ -445,7 +445,7 @@ const BEFORE: Kind[] = [
     find: (f) => findBestRun(f, false),
     say: [
       (t) => [`${t.a} is on a run.`, `${t.n} gameweeks in a row in our top 10.`],
-      (t) => [`Keep an eye on ${t.a}.`, `In our top 10 for ${t.n} gameweeks running.`],
+      (t) => [isMe(t.a) ? "Look at you go." : `Keep an eye on ${t.a}.`, `In our top 10 for ${t.n} gameweeks running.`],
       (t) => [`${t.a} keeps turning up.`, `That is ${t.n} straight weeks in the top 10.`],
       (t) => [`Who can stop ${t.a}?`, `In our top 10 for each of the last ${t.n} gameweeks.`],
     ],
@@ -463,7 +463,7 @@ const BEFORE: Kind[] = [
       (t) => [`${t.a} leads the month.`, `${t.b} is ${pts(t.n)} behind.`],
       (t) => [`The month is still open.`, `${t.a} is ahead of ${t.b} by ${t.n}.`],
       (t) => [`${pts(t.n)} at the top of the month.`, `${t.a} first, ${t.b} second.`],
-      (t) => [`${t.b} is after ${t.a}.`, `There are ${pts(t.n)} between them this month.`],
+      (t) => [`${t.b} is after ${t.a}.`, `The gap is ${pts(t.n)} this month.`],
     ],
   },
   {
@@ -525,10 +525,10 @@ const RACE: Kind[] = [
         : null;
     },
     say: [
-      (t) => [`Nothing between ${t.a} and ${t.b}.`, `${t.n} each, so they share ${ordinal(t.m)} place.`],
+      (t) => [`Nothing between ${t.a} and ${t.b}.`, `${t.n} each, so ${ordinal(t.m)} place is shared.`],
       (t) => [`${t.a} and ${t.b} on the same step.`, `Both have ${t.n}, joint ${ordinal(t.m)}.`],
       (t) => [`Same score for ${t.a} and ${t.b}.`, `Two teams, both on ${t.n}.`],
-      (t) => [`${t.a} and ${t.b} are side by side.`, `They share ${ordinal(t.m)} place on ${t.n}.`],
+      (t) => [`${t.a} and ${t.b} are side by side.`, `Joint ${ordinal(t.m)}, on ${t.n} each.`],
     ],
   },
   {
@@ -639,8 +639,8 @@ const MOVEMENT: Kind[] = [
     say: [
       (t) => [`${t.a} has a new best.`, `${t.n} points, past the old season best of ${t.m}.`],
       (t) => [`Best week yet for ${t.a}.`, `${t.n} this time. The best before was ${t.m}.`],
-      (t) => [`${t.a} beats ${t.a}.`, `The old season best was ${t.m}. The new one is ${t.n}.`],
-      (t) => [`Frame this one, ${t.a}.`, `${t.n} points is a new season best. The old one was ${t.m}.`],
+      (t) => [isMe(t.a) ? "You beat your own best." : `${t.a} beats ${t.a}.`, `The old season best was ${t.m}. The new one is ${t.n}.`],
+      (t) => [`Frame this one.`, `${t.n} points is a new season best for ${t.a}. The old one was ${t.m}.`],
     ],
   },
   {
@@ -855,7 +855,7 @@ const GROUP: Kind[] = [
     },
     say: [
       (t) => [`${t.a} pulls away in the season.`, `${pts(t.n)} clear now. It was ${t.m} last week.`],
-      (t) => [`More room at the top for ${t.a}.`, `The lead over ${t.b} is ${pts(t.n)}, up from ${t.m}.`],
+      (t) => [`More room at the top for ${t.a}.`, `${pts(t.n)} clear of ${t.b}, up from ${t.m}.`],
       (t) => [`${t.a} stretches the lead.`, `From ${t.m} to ${pts(t.n)} in one gameweek.`],
       (t) => [`The season leader is not slowing down.`, `${t.a} is ${pts(t.n)} ahead of ${t.b}. The gap was ${t.m}.`],
     ],
@@ -922,10 +922,10 @@ const PEOPLE: Kind[] = [
         : null;
     },
     say: [
-      (t) => [`Welcome in, ${t.a}.`, `A first time in this week's entries, on record.`],
-      (t) => [`Akwaaba, ${t.a}!`, `The first week in the entries, on record.`],
+      (t) => [isMe(t.a) ? "Welcome in!" : `Welcome in, ${t.a}.`, isMe(t.a) ? "This is your first time in the entries, on record." : `A first time in this week's entries, on record.`],
+      (t) => [isMe(t.a) ? "Akwaaba!" : `Akwaaba, ${t.a}!`, isMe(t.a) ? "Your first week in the entries, on record." : `The first week in the entries, on record.`],
       (t) => [`New in the entries: ${t.a}.`, `The first time in, on record. Good to have you.`],
-      (t) => [`Pull up a chair for ${t.a}.`, `In for the first time on record.`],
+      (t) => [isMe(t.a) ? "Pull up a chair." : `Pull up a chair for ${t.a}.`, `In for the first time on record.`],
     ],
   },
   {
@@ -977,9 +977,9 @@ const PEOPLE: Kind[] = [
     },
     say: [
       (t) => [`${t.a} and ${t.b}, again.`, `Within 3 points of each other in each of the last ${t.n} gameweeks.`],
-      (t) => [`${t.a} cannot shake off ${t.b}.`, `They were ${pts(t.m)} apart this week. It keeps happening.`],
-      (t) => [`These two should share a taxi.`, `${t.a} and ${t.b} finished ${pts(t.m)} apart, and have been close for ${t.n} gameweeks running.`],
-      (t) => [`${t.a} v ${t.b} is becoming a series.`, `Close in each of the last ${t.n} gameweeks.`],
+      (t) => [`${t.a} and ${t.b} cannot be separated.`, `The gap was ${pts(t.m)} this week. It keeps happening.`],
+      (t) => [`Somebody book a shared taxi.`, `${t.a} and ${t.b} finished ${pts(t.m)} apart, and have been close for ${t.n} gameweeks running.`],
+      (t) => [`This is becoming a series.`, `${t.a} and ${t.b}, close in each of the last ${t.n} gameweeks.`],
     ],
   },
   {

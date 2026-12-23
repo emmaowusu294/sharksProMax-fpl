@@ -13,6 +13,9 @@ registerHooks({
 
 const { KINDS } = await import("./kinds.ts");
 const { gatherFacts } = await import("./week.ts");
+const { speak } = await import("./you.ts");
+const { pickAll } = await import("./pick.ts");
+const { checkYou } = await import("./you.check.mjs");
 
 let seed = 11;
 const random = () => ((seed = (seed * 48271) % 2147483647) / 2147483647);
@@ -133,7 +136,7 @@ const RECOUNT = {
   "one-point": (r) => ({ ok: r.gap === 1, a: [r.one], b: r.seconds, n: r.top, m: r.top - 1 }),
   narrow: (r) => ({ ok: r.gap === 2 || r.gap === 3, a: [r.one], b: r.seconds, n: r.gap, m: r.top, extra: [r.top - r.gap] }),
   "shared-win": (r) => ({ ok: r.winners.length > 1, list: r.winners, n: r.top, m: r.winners.length }),
-  shock: (r) => ({ ok: r.place(r.before, r.one) > r.ids.length / 2 && r.wonIn(r.one).length === 0, a: [r.one], n: r.top, m: r.gap }),
+  shock: (r) => ({ ok: r.place(r.before, r.one) > r.ids.length / 2 && r.wonIn(r.one).length === 0, a: [r.one], n: r.top, m: r.place(r.before, r.one) }),
   "back-to-back": (r) => {
     let run = 1;
     while (r.wonIn(r.one).includes(r.now.gameweek - run)) run++;
@@ -345,4 +348,63 @@ test("the second calculation agrees with every story and every wording", () => {
   assert.deepEqual(missing, [], "these types never came up");
   console.log([...seen].sort((a, b) => a[1] - b[1]).slice(0, 6).map(([type, count]) => `${type} ${count}`).join(", "));
   console.log(`${seen.size} types, ${[...seen.values()].reduce((a, b) => a + b, 0)} stories checked`);
+});
+
+// ---- Stories about me ------------------------------------------------------
+
+// Every type, read by every person it names. The facts must stay the same.
+test("every weekly story about me says you", () => {
+  const usesNames = new Set();
+  const checked = new Map();
+
+  for (let season = 0; season < 40; season++) {
+    const weeks = makeSeason();
+
+    for (let gameweek = 1; gameweek <= 38; gameweek++) {
+      const facts = gatherFacts(weeks, gameweek);
+      const week = weeks[gameweek - 1];
+      const mine = new Map();
+
+      for (const kind of KINDS) {
+        if (!kind.when.some((moment) => NEEDS_ENTRIES_FREE(kind, week, moment))) continue;
+        const found = kind.find(facts);
+        if (!found) continue;
+
+        for (const slot of ["a", "b"]) {
+          for (const { entryId } of week.entries.filter((entry) => (found[slot] ?? "").includes(entry.managerName))) {
+            const key = `${kind.type} ${slot}`;
+            usesNames.add(key);
+            if ((checked.get(key) ?? 0) >= 12) continue;
+            checked.set(key, (checked.get(key) ?? 0) + 1);
+
+            if (!mine.has(entryId)) mine.set(entryId, gatherFacts(weeks, gameweek, entryId));
+            const forMe = kind.find(mine.get(entryId));
+            const read = (item, words) => words({ a: item.a, b: item.b ?? "", n: item.n ?? 0, m: item.m ?? 0 });
+
+            for (const words of kind.say) {
+              const text = read(forMe, words).map(speak).join(" ");
+              checkYou(text, nameOf(entryId), kind.type);
+              // The same numbers as everybody else reads.
+              assert.deepEqual(text.match(/\d+/g), read(found, words).join(" ").match(/\d+/g), kind.type);
+            }
+          }
+        }
+      }
+    }
+
+    // The finished stories too, as the pages show them.
+    for (const id of [1, 5, 9]) {
+      const plain = pickAll(weeks);
+      for (const [gameweek, { main, shorts }] of pickAll(weeks, id)) {
+        const all = [main, ...shorts].filter(Boolean);
+        const others = [plain.get(gameweek).main, ...plain.get(gameweek).shorts].filter(Boolean);
+        assert.deepEqual(all.map((story) => [story.type, story.figure]), others.map((story) => [story.type, story.figure]));
+        for (const story of all) checkYou(story.headline, nameOf(id), story.type), checkYou(story.detail, nameOf(id), story.type);
+      }
+      if (season > 8) break;
+    }
+  }
+
+  assert.deepEqual([...usesNames].filter((key) => !checked.has(key)), []);
+  console.log(`${new Set([...checked.keys()].map((key) => key.split(" ")[0])).size} weekly types with names, ${[...checked.values()].reduce((a, b) => a + b, 0)} read as "you"`);
 });

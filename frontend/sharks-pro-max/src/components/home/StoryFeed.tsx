@@ -9,13 +9,14 @@ interface StoryFeedProps {
   // The stories of this week that did not fit higher up.
   stories: Story[];
   weeks: StoryWeek[];
+  meId: number | null;
   onShow: (entry: LeaderboardEntry) => void;
 }
 
-const WEEKS_TO_SHOW = 4;
+const WEEKS_TO_SHOW = 2;
 
 // More of this week, then the main story of the weeks before it.
-export default function StoryFeed({ stories, weeks, onShow }: StoryFeedProps) {
+export default function StoryFeed({ stories, weeks, meId, onShow }: StoryFeedProps) {
   const week = weeks[weeks.length - 1];
 
   if (stories.length === 0 && weeks.length < 2) return null;
@@ -24,22 +25,30 @@ export default function StoryFeed({ stories, weeks, onShow }: StoryFeedProps) {
     <section className="mx-auto w-full max-w-[1120px] pt-8">
       <h2 className="px-5 text-[28px]">More stories</h2>
       <ShortStories stories={stories} week={week} onShow={onShow} />
-      <EarlierWeeks weeks={weeks} />
+      <EarlierWeeks weeks={weeks} meId={meId} />
     </section>
   );
 }
 
-// The main story of the last few gameweeks before this one.
-export function EarlierWeeks({ weeks }: { weeks: StoryWeek[] }) {
+interface EarlierWeeksProps {
+  weeks: StoryWeek[];
+  meId: number | null;
+}
+
+// The main story of the last two gameweeks, and the way to all the others.
+export function EarlierWeeks({ weeks, meId }: EarlierWeeksProps) {
   const older = useMemo(
     () =>
-      Array.from(pickAll(weeks.slice(0, -1)))
+      Array.from(pickAll(weeks.slice(0, -1), meId))
         .reverse()
         .slice(0, WEEKS_TO_SHOW),
-    [weeks],
+    [weeks, meId],
   );
 
+  if (older.length === 0) return null;
+
   return (
+    <>
       <ul className="mt-4 grid gap-3 px-5 min-[900px]:grid-cols-2">
         {older.map(
           ([gameweek, { main }]) =>
@@ -57,5 +66,11 @@ export function EarlierWeeks({ weeks }: { weeks: StoryWeek[] }) {
             ),
         )}
       </ul>
+      <p className="px-5 pt-2">
+        <Link href="/gameweeks" className="text-link">
+          See all gameweeks
+        </Link>
+      </p>
+    </>
   );
 }

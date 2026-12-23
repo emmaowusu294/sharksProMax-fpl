@@ -157,8 +157,10 @@
   text-align: center;
 }
 
-/* A surprise comes in from the other side. */
+/* A surprise comes in from the other side. The fin stands on the left here, so
+   the score sits lower to keep the fin away from the words. */
 .story[data-mood="shock"] .scores {
+  margin-top: 60px;
   justify-content: flex-end;
 }
 

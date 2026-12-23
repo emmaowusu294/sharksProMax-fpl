@@ -157,7 +157,7 @@
   background: var(--cyan-pale);
 }
 
-.feed > [data-mine] .sides > span:first-child {
+.sides > span[data-me] {
   background: var(--cyan);
   color: var(--purple);
 }

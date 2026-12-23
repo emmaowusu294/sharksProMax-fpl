@@ -64,13 +64,13 @@ function WithoutLive({ data, stories, moment, me, gameweeks, table, onPickMe, on
 
       <div className={styles.columns}>
         <section aria-label="Stories of the week">
-          {main && <MainStory main={main} week={week} moment={moment} onShow={onShow} />}
+          {main && <MainStory main={main} week={week} moment={moment} meId={me?.entryId} onShow={onShow} />}
           <ShortStories stories={shorts.slice(0, 2)} week={week} onShow={onShow} />
         </section>
         {table}
       </div>
 
-      <StoryFeed stories={shorts.slice(2)} weeks={weeks} onShow={onShow} />
+      <StoryFeed stories={shorts.slice(2)} weeks={weeks} meId={me?.entryId ?? null} onShow={onShow} />
     </>
   );
 }
@@ -127,6 +127,7 @@ function WithLive({ data, stories, feed, live, unseen, moment, me, gameweeks, ta
                 main={main}
                 week={week}
                 moment={moment}
+                meId={me?.entryId}
                 label={lead ? (lead.label ?? (isOpen ? "Not final yet" : `Before gameweek ${live.nextGameweekId}`)) : undefined}
                 onShow={onShow}
               />
@@ -155,7 +156,7 @@ function WithLive({ data, stories, feed, live, unseen, moment, me, gameweeks, ta
       {weeks.length > 1 && (
         <section className={styles.more} data-keep="earlier">
           <h2>Earlier gameweeks</h2>
-          <EarlierWeeks weeks={weeks} />
+          <EarlierWeeks weeks={weeks} meId={me?.entryId ?? null} />
         </section>
       )}
     </>

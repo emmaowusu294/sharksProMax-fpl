@@ -65,7 +65,7 @@ export function gatherLiveFacts(
   now: number,
 ): LiveFacts {
   const players = new Map(live.players.map((player) => [player.id, player]));
-  const name = makeNames(live.board.entries);
+  const name = makeNames(live.board.entries, meId);
 
   const matchesOf = (player: LivePlayer) =>
     live.matches.filter((match) => match.home === player.club || match.away === player.club);
@@ -106,7 +106,7 @@ export function gatherLiveFacts(
   const everyone = live.teams
     .map(makeSide)
     .filter((side): side is Side => side !== null)
-    .sort((a, b) => b.points - a.points || a.name.localeCompare(b.name));
+    .sort((a, b) => b.points - a.points || a.entry.managerName.localeCompare(b.entry.managerName));
 
   const started = live.matches.filter((match) => match.state !== "waiting" && match.kickoffTime);
   const lastMatch = (player: LivePlayer) =>

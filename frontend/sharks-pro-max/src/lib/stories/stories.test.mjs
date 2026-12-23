@@ -230,7 +230,7 @@ test("the opening is right in every situation", () => {
   assert.equal(read(scores(88, 88, 70), 1, "final"), "Kwesi, you share the win with Ama, on 88 points");
   assert.equal(read([person(0, 60), person(1, 1, { isIn: false })], 1, "final"), "Kwesi, you scored 1 point You are not in this week. Among everyone, that is 2nd of 2.");
   assert.equal(read(scores(60, 50).map((e) => ({ ...e, isIn: false })), 0, "final", { hasEntries: false }), "Ama, you scored 60 points That is 1st of 2 among everyone. This week's entries are not confirmed yet.");
-  assert.equal(read(scores(null, null), 0, "before"), "Ama, gameweek 9 has not started. You are 3rd in the season.");
+  assert.equal(read(scores(null, null), 0, "before"), "Ama, your gameweek 9 team is set. You are 3rd in the season.");
   assert.equal(read([person(0, null), person(1, 40)], 0, "live"), "Ama, FPL has not sent your score yet.");
 });
 
@@ -243,6 +243,19 @@ test("a season-high score beats a climb by the same person", () => {
 
   assert.equal(main.type, "season-high");
   assert.match(`${main.headline} ${main.detail}`, /122/);
+});
+
+test("a winner from the lower half reads clearly, with the real place", () => {
+  // Ama is 4th of 4 in the season after 3 gameweeks, then wins with 70.
+  const weeks = [...[1, 2, 3].map((n) => week(n, scores(10, 60, 50, 40))), week(4, scores(70, 62, 50, 40))];
+  const { main } = pickStories(weeks, 4, "final");
+
+  assert.equal(main.type, "shock");
+  assert.match(`${main.headline} ${main.detail}`, /4th in the season.*70/);
+
+  const texts = kindOf("shock").say.map((words) => words({ a: "Theophilus", b: "", n: 93, m: 18 }).join(" "));
+  assert.ok(texts.includes("From the lower half to first. Theophilus was 18th in the season, then won the week with 93."));
+  for (const text of texts) assert.match(text, /18th in the season/);
 });
 
 test("a winner with a season high gets both in the main story", () => {

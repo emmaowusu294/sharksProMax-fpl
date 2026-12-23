@@ -14,6 +14,7 @@ import { pickAll } from "@/lib/stories/pick";
 import { NO_HISTORY } from "@/lib/stories/weeks";
 import type { Gameweek } from "@/lib/types";
 import { useLoad } from "@/lib/useLoad";
+import { useMyTeam } from "@/lib/useMyTeam";
 
 async function loadGameweeks() {
   const [gameweeks, history] = await Promise.all([
@@ -28,7 +29,8 @@ export default function GameweeksPage() {
   const { currentGameweek } = useGameweek();
   const { data, error, loading, reload } = useLoad(loadGameweeks);
 
-  const stories = useMemo(() => pickAll(data?.history.weeks ?? []), [data]);
+  const { myTeam } = useMyTeam();
+  const stories = useMemo(() => pickAll(data?.history.weeks ?? [], myTeam), [data, myTeam]);
 
   const currentId = currentGameweek?.id ?? null;
   const gameweeks = data?.gameweeks ?? [];

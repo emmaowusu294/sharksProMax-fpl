@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { sendGAEvent } from "@next/third-parties/google";
-import EmptyState from "@/components/ui/EmptyState";
+import ErrorState from "@/components/ui/ErrorState";
 import Sheet from "@/components/ui/Sheet";
 import { getFixtures } from "@/lib/api";
 import { getStatus, groupByDay, pickNextMatches } from "@/lib/fixtures";
@@ -18,7 +18,7 @@ interface FixtureListProps {
 }
 
 export default function FixtureList({ gameweek, limit }: FixtureListProps) {
-  const { fixtures, error } = useFixtures(gameweek);
+  const { fixtures, error, reload } = useFixtures(gameweek);
   const [selected, setSelected] = useState<Fixture | null>(null);
   const [open, setOpen] = useState(false);
 
@@ -50,10 +50,9 @@ export default function FixtureList({ gameweek, limit }: FixtureListProps) {
       </h2>
 
       {!shown && !error && <div className="skeleton mt-4 h-56" role="status" aria-label="Loading" />}
-      {!shown && error && <p className="mt-3">{error}</p>}
-      {shown?.length === 0 && (
+      {!shown && error && (
         <div className="mt-4">
-          <EmptyState title="No matches yet for this gameweek." />
+          <ErrorState title="We couldn't load the matches." description={error} onRetry={reload} />
         </div>
       )}
 
@@ -93,6 +92,9 @@ export default function FixtureList({ gameweek, limit }: FixtureListProps) {
 function useFixtures(gameweek: number) {
   const [fixtures, setFixtures] = useState<Fixture[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Goes up when somebody taps "Try again", which starts the loading again.
+  const [tries, setTries] = useState(0);
+  const reload = useCallback(() => setTries((count) => count + 1), []);
 
   useEffect(() => {
     let cancelled = false;
@@ -102,6 +104,10 @@ function useFixtures(gameweek: number) {
 
       try {
         const answer = await getFixtures(gameweek);
+        // Every gameweek has matches in FPL, so an empty list means that
+        // something went wrong there.
+        if (answer.length === 0) throw new Error("FPL sent an empty list.");
+
         if (!cancelled) {
           setFixtures(answer);
           setError(null);
@@ -114,6 +120,7 @@ function useFixtures(gameweek: number) {
     }
 
     setFixtures(null);
+    setError(null);
     load();
     const timer = setInterval(load, 60_000);
     document.addEventListener("visibilitychange", load);
@@ -123,7 +130,7 @@ function useFixtures(gameweek: number) {
       clearInterval(timer);
       document.removeEventListener("visibilitychange", load);
     };
-  }, [gameweek]);
+  }, [gameweek, tries]);
 
-  return { fixtures, error };
+  return { fixtures, error, reload };
 }
