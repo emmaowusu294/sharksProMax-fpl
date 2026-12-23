@@ -154,8 +154,12 @@ export function getAdminMembers(): Promise<AdminMember[]> {
   return request<AdminMember[]>("/api/admin/members");
 }
 
-export function approveMember(id: string): Promise<void> {
-  return request<void>(`/api/admin/members/${id}/approve`, { method: "POST" });
+// startFresh is only for someone who was a member before.
+export function approveMember(id: string, startFresh = false): Promise<void> {
+  return request<void>(
+    `/api/admin/members/${id}/approve?startFresh=${startFresh}`,
+    { method: "POST" },
+  );
 }
 
 export function removeMember(id: string): Promise<void> {
