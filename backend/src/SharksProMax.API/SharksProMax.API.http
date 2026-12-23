@@ -1,6 +1,0 @@
-@SharksProMax.API_HostAddress = http://localhost:5157
-
-GET {{SharksProMax.API_HostAddress}}/weatherforecast/
-Accept: application/json
-
-###

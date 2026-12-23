@@ -1,4 +1,4 @@
-﻿using System.Security.Cryptography;
+using System.Security.Cryptography;
 using System.Text;
 using Microsoft.Extensions.Configuration;
 using SharksProMax.Application.Admin.Interfaces;
@@ -14,9 +14,7 @@ namespace SharksProMax.Application.Admin.Services
             _configuration = configuration;
         }
 
-        /// <summary>
-        /// Verifies the supplied admin access code against the configured secret.
-        /// </summary>
+        // Checks the code the admin typed against the secret one.
         public bool VerifyAdminCode(string accessCode)
         {
             // Read the expected admin code from configuration.

@@ -1,4 +1,4 @@
-﻿namespace SharksProMax.Application.Fpl.DTOs;
+namespace SharksProMax.Application.Fpl.DTOs;
 
 public class GameweekStatusDto
 {
@@ -15,7 +15,4 @@ public class GameweekStatusDto
     public bool Finished { get; set; }
 
     public bool DataChecked { get; set; }
-
-    public bool IsEntryOpen =>
-        DateTimeOffset.UtcNow < DeadlineTime.AddHours(-3);
 }

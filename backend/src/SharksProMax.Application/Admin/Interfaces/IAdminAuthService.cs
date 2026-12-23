@@ -2,9 +2,7 @@
 {
     public interface IAdminAuthService
     {
-        /// <summary>
-        /// Verifies whether the supplied access code matches the configured admin code.
-        /// </summary>
+        // Checks the code the admin typed against the secret one.
         bool VerifyAdminCode(string accessCode);
     }
 }

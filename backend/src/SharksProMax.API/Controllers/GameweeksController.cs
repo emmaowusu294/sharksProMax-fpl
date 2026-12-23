@@ -1,7 +1,6 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
 using SharksProMax.Application.Fpl;
 using SharksProMax.Application.Fpl.DTOs;
-using SharksProMax.Application.Payments.Services;
 
 namespace SharksProMax.API.Controllers;
 
@@ -9,82 +8,55 @@ namespace SharksProMax.API.Controllers;
 [Route("api/gameweeks")]
 public class GameweeksController : ControllerBase
 {
+    private const int FirstGameweek = 1;
+    private const int LastGameweek = 38;
+
     private readonly IFplService _fplService;
-    private readonly PaymentService _paymentService;
+    private readonly ILeaderboardService _leaderboardService;
 
     public GameweeksController(
         IFplService fplService,
-        PaymentService paymentService)
+        ILeaderboardService leaderboardService)
     {
         _fplService = fplService;
-        _paymentService = paymentService;
+        _leaderboardService = leaderboardService;
     }
 
     [HttpGet]
     public async Task<ActionResult<IReadOnlyList<GameweekDto>>> GetGameweeks(
         CancellationToken cancellationToken)
     {
-        var gameweeks = await _fplService.GetGameweeksAsync(
-            cancellationToken);
-
-        return Ok(gameweeks);
+        return Ok(await _fplService.GetGameweeksAsync(cancellationToken));
     }
 
     [HttpGet("current")]
-    public async Task<IActionResult> GetCurrentGameweek(
+    public async Task<ActionResult<GameweekStatusDto>> GetCurrentGameweek(
         CancellationToken cancellationToken)
     {
-        var gameweek = await _fplService.GetCurrentGameweekAsync(
-            cancellationToken);
-
-        return Ok(gameweek);
+        return Ok(await _fplService.GetCurrentGameweekAsync(cancellationToken));
     }
-
-    [HttpGet("entry-status")]
-    public async Task<ActionResult<EntryStatusDto>> GetEntryStatus(
-    CancellationToken cancellationToken)
-    {
-        var status = await _fplService.GetEntryStatusAsync(
-            cancellationToken);
-
-        return Ok(status);
-    }
-
-    [HttpGet("summary")]
-    public async Task<ActionResult<IReadOnlyList<GameweekSummaryDto>>>
-        GetGameweekSummary(
-            CancellationToken cancellationToken)
-    {
-        var summaries =
-            await _paymentService.GetGameweekSummariesAsync(
-                cancellationToken);
-
-        return Ok(summaries);
-    }
-
 
     [HttpGet("leaderboard")]
-    public async Task<ActionResult<GameweekLeaderboardDto>>
-    GetCurrentGameweekLeaderboard(
+    public async Task<ActionResult<GameweekLeaderboardDto>> GetLeaderboard(
         CancellationToken cancellationToken)
     {
-
-        var leaderboard =
-            await _fplService.GetCurrentGameweekLeaderboardAsync(
-                cancellationToken);
-
-        return Ok(leaderboard);
+        return Ok(await _leaderboardService.GetCurrentAsync(cancellationToken));
     }
 
-    [HttpGet("{gameweek}/fixtures")]
+    [HttpGet("{gameweek:int}/fixtures")]
     public async Task<ActionResult<IReadOnlyList<FixtureDto>>> GetFixtures(
-    int gameweek,
-    CancellationToken cancellationToken)
+        int gameweek,
+        CancellationToken cancellationToken)
     {
-        var fixtures = await _fplService.GetFixturesAsync(
-            gameweek,
-            cancellationToken);
+        // Stop bad numbers here, before we bother FPL with them.
+        if (gameweek is < FirstGameweek or > LastGameweek)
+        {
+            return BadRequest(new
+            {
+                message = $"Gameweek must be from {FirstGameweek} to {LastGameweek}."
+            });
+        }
 
-        return Ok(fixtures);
+        return Ok(await _fplService.GetFixturesAsync(gameweek, cancellationToken));
     }
 }
