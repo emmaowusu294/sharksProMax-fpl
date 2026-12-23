@@ -15,8 +15,8 @@ API (.NET on Azure) ----> FPL (unofficial public API)
 Database (PostgreSQL on Neon)
 ```
 
-The database is not used by any page yet. It holds old records, and saved
-results and members will use it next.
+Leaderboards use saved results first, and ask FPL only for gameweeks that are
+not saved yet. If FPL is down, they show only saved results.
 
 ## API projects
 
@@ -36,12 +36,20 @@ no database or web calls, so it is easy to test.
 | -------------------------------- | ------ | ------------------------------------ |
 | `GET /api/gameweeks`             | Anyone | All gameweeks                        |
 | `GET /api/gameweeks/current`     | Anyone | The active gameweek and its deadline |
-| `GET /api/gameweeks/leaderboard` | Anyone | Latest scores with every deduction   |
+| `GET /api/gameweeks/leaderboard` | Anyone | Newest scores with every deduction   |
+| `GET /api/gameweeks/{n}/leaderboard` | Anyone | The same for one gameweek        |
+| `GET /api/leaderboards/season`   | Anyone | Season table                         |
+| `GET /api/leaderboards/months/{name}` | Anyone | Month table                     |
+| `GET /api/members/{entryId}`     | Anyone | One member's page                    |
+| `POST /api/members/join`         | Anyone | Asks to join                         |
 | `GET /api/gameweeks/{n}/fixtures`| Anyone | Fixtures for gameweek 1 to 38        |
 | `GET /api/fpl/managers`          | Anyone | Names and teams in the league        |
 | `POST /api/admin/login`          | Anyone | Sets the login cookie                |
 | `POST /api/admin/logout`         | Anyone | Removes the login cookie             |
 | `GET /api/admin/me`              | Admin  | Checks the login                     |
+| `/api/admin/members`             | Admin  | List, approve and remove members     |
+| `/api/admin/entries/{n}`         | Admin  | Read and save who is in              |
+| `/api/admin/results`             | Admin  | See and save finished gameweeks      |
 
 ## Remembering FPL answers
 
@@ -49,10 +57,16 @@ no database or web calls, so it is easy to test.
 | ----------------------- | ---------------------------------------------------------------- |
 | Gameweeks, teams        | 5 minutes                                                        |
 | Fixtures                | 60 seconds during matches, up to 15 minutes before, 1 hour after |
-| Leaderboard             | 5 minutes, or 30 minutes when final                              |
+| Scores                  | 5 minutes, until we save them in the database                     |
 
 If many visitors ask at once, only one call goes to FPL. A call that takes
-longer than 10 seconds is stopped.
+longer than 10 seconds is stopped. We make at most 4 calls at a time, and when
+FPL is down we leave it alone for 30 seconds.
+
+## Saving results
+
+While the API is running, it checks every 15 minutes if FPL has marked a new
+gameweek final, and saves it. The admin can also do it with a button.
 
 ## Admin login
 

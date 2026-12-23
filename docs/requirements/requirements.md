@@ -10,15 +10,17 @@
 - See the latest leaderboard with Sharks scoring, and search it.
 - See which chips were used and how many points were lost on transfers.
 - See the fixtures, scores, goals and assists of any gameweek.
-- Admin can log in and out.
+- See leaderboards by gameweek, month and season.
+- See the weekly winner among the people who are in.
+- See a page for each member.
+- Ask to join the site.
+- See saved results when FPL is down.
+- Admin can approve and remove members, tick weekly entries, see how scores
+  were worked out, save results and copy them for WhatsApp.
 
 ## Planned next
 
-- Saved results, so the site still works when FPL is down
-- Asking to join, with admin approval
-- Leaderboards by gameweek, month and season
-- A page for each member
-- "Copy results for WhatsApp" for the admin
+- A full redesign, phones first
 
 ## Must always be true
 

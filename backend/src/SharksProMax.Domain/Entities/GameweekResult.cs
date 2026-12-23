@@ -1,0 +1,40 @@
+namespace SharksProMax.Domain.Entities;
+
+// One member's final score in one gameweek. We save it once FPL marks the
+// gameweek final, and then it never changes.
+public class GameweekResult
+{
+    public Guid Id { get; set; }
+
+    // For example "2026/27".
+    public string Season { get; set; } = "";
+
+    public int Gameweek { get; set; }
+
+    // The FPL month, such as "December". Saved so the month table
+    // still works when FPL is down.
+    public string Month { get; set; } = "";
+
+    public Guid ParticipantId { get; set; }
+
+    public SharksParticipant Participant { get; set; } = null!;
+
+    // False if they had no FPL team yet that week. Then every number is 0.
+    public bool Played { get; set; }
+
+    public int FplPoints { get; set; }
+
+    public int TransferCost { get; set; }
+
+    public int TripleCaptainExtra { get; set; }
+
+    public int BenchBoostPoints { get; set; }
+
+    public int SharksPoints { get; set; }
+
+    public string? ChipUsed { get; set; }
+
+    public string? CaptainName { get; set; }
+
+    public DateTimeOffset SavedAt { get; set; }
+}

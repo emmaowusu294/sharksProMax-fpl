@@ -17,6 +17,9 @@ public class FakeFpl : HttpMessageHandler
     public bool IsFinal { get; set; } = true;
     public string? BrokenPath { get; set; }
 
+    // Gameweek 5 points for a manager, when a test needs a special number.
+    public Dictionary<int, int> Points { get; } = [];
+
     public int CountCalls(string text) => Calls.Count(call => call.Contains(text));
 
     protected override async Task<HttpResponseMessage> SendAsync(
@@ -52,16 +55,25 @@ public class FakeFpl : HttpMessageHandler
 
     private string Answer(string path)
     {
-        var final = IsFinal ? "true" : "false";
-
         if (path.Contains("bootstrap"))
         {
+            // Gameweeks 1 to 4 are final, 5 is the current one, 6 is next.
+            var events = Enumerable.Range(1, 6).Select(id =>
+            {
+                var isDone = id < 5 || (id == 5 && IsFinal) ? "true" : "false";
+                var deadline = $"2026-{(id < 5 ? "08" : "09")}-{(id < 5 ? id * 7 - 2 : (id - 5) * 7 + 1):00}T10:00:00Z";
+
+                return $$"""{"id":{{id}},"is_current":{{(id == 5 ? "true" : "false")}},"is_next":{{(id == 6 ? "true" : "false")}},"deadline_time":"{{deadline}}","finished":{{isDone}},"data_checked":{{isDone}}}""";
+            });
+
+            var players = Enumerable.Range(1, 15).Select(id =>
+                $$"""{"id":{{id}},"web_name":"Player {{id}}","opta_code":"p{{id}}","team":1}""");
+
             return $$"""
-            {"events":[
-              {"id":5,"is_current":true,"is_next":false,"deadline_time":"2026-09-01T10:00:00Z","finished":{{final}},"data_checked":{{final}}},
-              {"id":6,"is_current":false,"is_next":true,"deadline_time":"2026-09-08T10:00:00Z","finished":false,"data_checked":false}],
+            {"events":[{{string.Join(",", events)}}],
+             "phases":[{"name":"Overall","start_event":1,"stop_event":38},{"name":"August","start_event":1,"stop_event":3},{"name":"September","start_event":4,"stop_event":6},{"name":"Festive Fixtures","start_event":2,"stop_event":5}],
              "teams":[{"id":1,"code":3,"name":"Arsenal","short_name":"ARS"},{"id":2,"code":6,"name":"Spurs","short_name":"TOT"}],
-             "elements":[{"id":10,"web_name":"Saka","opta_code":"p1","team":1}]}
+             "elements":[{{string.Join(",", players)}}]}
             """;
         }
 
@@ -105,6 +117,15 @@ public class FakeFpl : HttpMessageHandler
         var cost = entry is 1 or 5 ? 4 : 0;
         var chips = chip is null ? "" : $$"""{"name":"{{chip}}","event":5,"time":"2026-09-01T09:00:00Z"}""";
 
-        return $$"""{"current":[{"event":5,"points":{{99 + entry}},"event_transfers":3,"event_transfers_cost":{{cost}}}],"chips":[{{chips}}]}""";
+        var points = Points.GetValueOrDefault(entry, 99 + entry);
+
+        // Earlier weeks are simple: 50 points plus the manager's number.
+        // Manager 8 started their FPL team in gameweek 3.
+        var weeks = Enumerable.Range(1, 4)
+            .Where(week => entry != 8 || week >= 3)
+            .Select(week => $$"""{"event":{{week}},"points":{{50 + entry}},"event_transfers_cost":0}""")
+            .Append($$"""{"event":5,"points":{{points}},"event_transfers":3,"event_transfers_cost":{{cost}}}""");
+
+        return $$"""{"current":[{{string.Join(",", weeks)}}],"chips":[{{chips}}]}""";
     }
 }

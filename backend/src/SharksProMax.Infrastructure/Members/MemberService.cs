@@ -1,0 +1,184 @@
+using Microsoft.EntityFrameworkCore;
+using SharksProMax.Domain.Entities;
+using SharksProMax.Infrastructure.Fpl;
+using SharksProMax.Infrastructure.Persistence;
+
+namespace SharksProMax.Infrastructure.Members;
+
+public enum JoinResult
+{
+    Requested,
+    AlreadyWaiting,
+    AlreadyMember,
+    NotInLeague
+}
+
+// One row on the admin members page.
+public record AdminMember(
+    Guid Id,
+    int EntryId,
+    string ManagerName,
+    string TeamName,
+    string Status,
+    int? JoinedGameweek,
+    DateTimeOffset CreatedAt,
+    DateTimeOffset? RequestedAt,
+    DateTimeOffset? ApprovedAt,
+    DateTimeOffset? RemovedAt);
+
+// Asking to join, approving and removing.
+public class MemberService
+{
+    private readonly AppDbContext _database;
+    private readonly FplApi _fplApi;
+    private readonly FplScoreReader _reader;
+    private readonly TimeProvider _clock;
+
+    public MemberService(
+        AppDbContext database,
+        FplApi fplApi,
+        FplScoreReader reader,
+        TimeProvider clock)
+    {
+        _database = database;
+        _fplApi = fplApi;
+        _reader = reader;
+        _clock = clock;
+    }
+
+    public async Task<JoinResult> RequestToJoinAsync(
+        int entryId,
+        CancellationToken cancellationToken)
+    {
+        // The names come from FPL, never from the visitor,
+        // so nobody can type something rude or false.
+        var team = (await _fplApi.GetLeagueAsync(cancellationToken))
+            .FirstOrDefault(entry => entry.EntryId == entryId);
+
+        if (team is null)
+        {
+            return JoinResult.NotInLeague;
+        }
+
+        var member = await _database.SharksParticipants
+            .FirstOrDefaultAsync(person => person.FplEntryId == entryId, cancellationToken);
+
+        if (member?.Status == ParticipantStatus.Approved)
+        {
+            return JoinResult.AlreadyMember;
+        }
+
+        if (member?.Status == ParticipantStatus.Pending && member.RequestedAt is not null)
+        {
+            return JoinResult.AlreadyWaiting;
+        }
+
+        var now = _clock.GetUtcNow();
+
+        if (member is null)
+        {
+            member = new SharksParticipant { FplEntryId = entryId, CreatedAt = now };
+            _database.SharksParticipants.Add(member);
+        }
+
+        member.Name = team.PlayerName;
+        member.TeamName = team.EntryName;
+        member.Status = ParticipantStatus.Pending;
+        member.RequestedAt = now;
+
+        try
+        {
+            await _database.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException) when (_database.Entry(member).State == EntityState.Added)
+        {
+            // They tapped twice, and the other tap was saved first.
+            return JoinResult.AlreadyWaiting;
+        }
+
+        return JoinResult.Requested;
+    }
+
+    public Task<List<AdminMember>> GetAllAsync(CancellationToken cancellationToken) =>
+        _database.SharksParticipants
+            .OrderBy(member => member.Name)
+            .Select(member => new AdminMember(
+                member.Id,
+                member.FplEntryId,
+                member.Name,
+                member.TeamName,
+                member.Status,
+                member.JoinedGameweek,
+                member.CreatedAt,
+                member.RequestedAt,
+                member.ApprovedAt,
+                member.RemovedAt))
+            .ToListAsync(cancellationToken);
+
+    // Gives false if the member does not exist.
+    public async Task<bool> ApproveAsync(Guid id, CancellationToken cancellationToken)
+    {
+        var member = await _database.SharksParticipants.FindAsync([id], cancellationToken);
+
+        if (member is null)
+        {
+            return false;
+        }
+
+        if (member.Status == ParticipantStatus.Approved)
+        {
+            return true;
+        }
+
+        // A new member starts at the next deadline. Someone who comes back
+        // keeps the gameweek they first joined in.
+        if (member.JoinedGameweek is null)
+        {
+            var season = await _reader.GetSeasonAsync(cancellationToken);
+
+            member.JoinedSeason = season.Season;
+            member.JoinedGameweek = season.NextGameweek ?? season.LatestGameweek;
+        }
+
+        member.Status = ParticipantStatus.Approved;
+        member.ApprovedAt = _clock.GetUtcNow();
+        member.RemovedAt = null;
+
+        await _database.SaveChangesAsync(cancellationToken);
+
+        return true;
+    }
+
+    // Removing hides someone. Nothing is deleted, so old winners stay.
+    public async Task<bool> RemoveAsync(Guid id, CancellationToken cancellationToken)
+    {
+        var member = await _database.SharksParticipants.FindAsync([id], cancellationToken);
+
+        if (member is null)
+        {
+            return false;
+        }
+
+        var now = _clock.GetUtcNow();
+        var season = await _reader.GetSeasonAsync(cancellationToken);
+
+        // Take them out of gameweeks that have not started yet.
+        var entries = await _database.GameweekEntries
+            .Where(entry => entry.ParticipantId == id
+                && entry.Season == season.Season
+                && entry.RemovedAt == null)
+            .ToListAsync(cancellationToken);
+
+        foreach (var entry in entries.Where(entry => season.Deadlines[entry.Gameweek] > now))
+        {
+            entry.RemovedAt = now;
+        }
+
+        member.Status = ParticipantStatus.Removed;
+        member.RemovedAt = now;
+
+        await _database.SaveChangesAsync(cancellationToken);
+
+        return true;
+    }
+}

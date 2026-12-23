@@ -12,11 +12,19 @@ public class FplApi
 
     private readonly HttpClient _httpClient;
     private readonly FplCache _cache;
+    private readonly FplHealth _health;
+    private readonly TimeProvider _clock;
 
-    public FplApi(HttpClient httpClient, FplCache cache)
+    public FplApi(
+        HttpClient httpClient,
+        FplCache cache,
+        FplHealth health,
+        TimeProvider clock)
     {
         _httpClient = httpClient;
         _cache = cache;
+        _health = health;
+        _clock = clock;
     }
 
     // Gameweeks, teams and players. This is a big answer (almost 2 MB).
@@ -49,12 +57,23 @@ public class FplApi
 
                     everyone.AddRange(response.Standings.Results);
 
+                    if (page == 1)
+                    {
+                        everyone.AddRange(response.NewEntries.Results.Select(
+                            newcomer => new FplLeagueStanding
+                            {
+                                EntryId = newcomer.EntryId,
+                                EntryName = newcomer.EntryName,
+                                PlayerName = $"{newcomer.FirstName} {newcomer.LastName}".Trim()
+                            }));
+                    }
+
                     hasNext = response.Standings.HasNext;
                     page++;
                 }
                 while (hasNext);
 
-                return everyone;
+                return everyone.DistinctBy(entry => entry.EntryId).ToList();
             },
             _ => TimeSpan.FromMinutes(5),
             cancellationToken);
@@ -75,7 +94,15 @@ public class FplApi
     {
         return _cache.GetAsync(
             $"history-{entryId}-{lastFinalGameweek}",
-            () => GetAsync<FplManagerHistoryResponse>($"api/entry/{entryId}/history/"),
+            async () =>
+            {
+                var history = await GetAsync<FplManagerHistoryResponse>(
+                    $"api/entry/{entryId}/history/");
+
+                history.FetchedAt = _clock.GetUtcNow();
+
+                return history;
+            },
             _ => TimeSpan.FromMinutes(5));
     }
 
@@ -118,16 +145,33 @@ public class FplApi
     // so the rest of the code only has to look for that one.
     private async Task<T> GetAsync<T>(string path)
     {
+        // Wait for a free place, so we never make more than 4 calls at once.
+        using var place = await _health.WaitForPlaceAsync();
+
+        // If FPL just failed, do not make the visitor wait for it again.
+        if (_health.IsDown)
+        {
+            throw new FplUnavailableException(path);
+        }
+
         try
         {
-            return await _httpClient.GetFromJsonAsync<T>(path)
+            var answer = await _httpClient.GetFromJsonAsync<T>(path)
                 ?? throw new FplUnavailableException(path);
+
+            _health.Worked();
+
+            return answer;
         }
         catch (Exception exception) when (
             exception is HttpRequestException   // FPL is down or said no
                 or TaskCanceledException        // FPL took longer than 10 seconds
                 or JsonException)               // FPL sent something we cannot read
         {
+            // Without the bootstrap data we can do nothing, so that one
+            // failure is enough to say FPL is down.
+            _health.Failed(isSerious: path.Contains("bootstrap"));
+
             throw new FplUnavailableException(path, exception);
         }
     }
