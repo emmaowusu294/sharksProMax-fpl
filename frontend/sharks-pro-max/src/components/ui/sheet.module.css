@@ -1,0 +1,72 @@
+/* A panel that slides up from the bottom. It leaves faster than it arrives. */
+
+.sheet {
+  width: 100%;
+  max-width: 480px;
+  max-height: 85dvh;
+  margin: auto auto 0;
+  background: transparent;
+  color: var(--purple);
+  transform: translateY(100%);
+  transition:
+    transform 200ms var(--ease-out),
+    overlay 200ms allow-discrete,
+    display 200ms allow-discrete;
+}
+
+.sheet[open] {
+  transform: none;
+  transition-duration: 320ms;
+  transition-timing-function: var(--ease-drawer);
+}
+
+@starting-style {
+  .sheet[open] {
+    transform: translateY(100%);
+  }
+}
+
+.sheet::backdrop {
+  background: rgb(26 6 71 / 65%);
+}
+
+.paper {
+  padding: 28px 24px calc(20px + env(safe-area-inset-bottom));
+  border-radius: 6px 44px 0 0;
+  background: #fff;
+}
+
+.close {
+  width: 100%;
+  min-height: 52px;
+  margin-top: 16px;
+  border-radius: 12px;
+  background: var(--purple);
+  color: #fff;
+  font-weight: 700;
+}
+
+@media (min-width: 900px) {
+  .sheet {
+    margin-bottom: auto;
+    transform: translateY(16px);
+    opacity: 0;
+    transition-property: transform, opacity, overlay, display;
+  }
+
+  .sheet[open] {
+    opacity: 1;
+    transition-duration: 220ms;
+  }
+
+  @starting-style {
+    .sheet[open] {
+      transform: translateY(16px);
+      opacity: 0;
+    }
+  }
+
+  .paper {
+    border-radius: 6px 44px 6px 6px;
+  }
+}

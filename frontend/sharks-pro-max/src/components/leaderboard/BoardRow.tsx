@@ -8,10 +8,14 @@ interface BoardRowProps {
   managerName: string;
   points: number | null;
   isMe: boolean;
+  // Green is only for whoever leads or has won.
+  isLeader?: boolean;
   badges?: React.ReactNode;
   note?: string | null;
   // People who have left do not have a member page.
   hasPage?: boolean;
+  // Opens the sum behind the score.
+  onShowSum?: () => void;
 }
 
 export default function BoardRow({
@@ -21,16 +25,18 @@ export default function BoardRow({
   managerName,
   points,
   isMe,
+  isLeader = false,
   badges,
   note,
   hasPage = true,
+  onShowSum,
 }: BoardRowProps) {
-  const content = (
+  const who = (
     <>
       <span
         className={cn(
-          "scoreboard-digit w-7 shrink-0 text-lg font-bold",
-          rank === 1 ? "text-cyan" : "text-ink-muted",
+          "grid h-9 w-9 shrink-0 place-items-center rounded-lg font-extrabold",
+          isLeader && "bg-green",
         )}
       >
         {rank ?? "–"}
@@ -38,38 +44,42 @@ export default function BoardRow({
 
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-1.5">
-          <span className="truncate font-semibold text-ink">{teamName}</span>
-          {isMe && (
-            <span className="shrink-0 rounded-md bg-lavender/20 px-1.5 py-0.5 text-[11px] font-bold text-lavender-soft">
-              You
-            </span>
-          )}
+          <span className="truncate font-bold">{managerName}</span>
+          {isMe && <span className="shrink-0 rounded bg-cyan px-1.5 text-sm font-bold">You</span>}
+        </span>
+        <span className="flex items-center gap-1.5 text-sm">
           {badges}
+          <span className="truncate text-purple-soft">{teamName}</span>
         </span>
-
-        <span className="block truncate text-sm text-ink-muted">
-          {managerName}
-        </span>
-
-        {note && <span className="block text-xs text-pending">{note}</span>}
-      </span>
-
-      <span className="scoreboard-digit text-xl font-bold text-ink">
-        {points ?? "–"}
+        {note && <span className="block text-sm text-purple-soft">{note}</span>}
       </span>
     </>
   );
 
-  const style = "flex items-center gap-3 py-3.5";
+  const score = "min-w-14 pr-5 text-right text-2xl font-black";
+  const style = "flex min-h-16 min-w-0 flex-1 items-center gap-3 py-2 pl-5 pr-2";
 
   return (
-    <li>
+    <li className={cn("flex items-stretch border-t border-line", isMe && "bg-cyan-pale")}>
       {hasPage ? (
         <Link href={`/members/${entryId}`} className={style}>
-          {content}
+          {who}
         </Link>
       ) : (
-        <div className={style}>{content}</div>
+        <div className={style}>{who}</div>
+      )}
+
+      {onShowSum && points !== null ? (
+        <button
+          type="button"
+          onClick={onShowSum}
+          aria-label={`${points} points. See the sum for ${managerName}`}
+          className={cn(score, "underline decoration-line decoration-2 underline-offset-[6px]")}
+        >
+          {points}
+        </button>
+      ) : (
+        <span className={cn(score, "self-center")}>{points ?? "–"}</span>
       )}
     </li>
   );

@@ -2,14 +2,19 @@
 
 import { useCallback } from "react";
 import { useParams } from "next/navigation";
-import PageContainer from "@/components/layout/PageContainer";
 import BoardNotice from "@/components/leaderboard/BoardNotice";
 import ScoreBadges from "@/components/leaderboard/ScoreBadges";
+import PageContainer from "@/components/layout/PageContainer";
+import PagePanel from "@/components/layout/PagePanel";
 import PointsChart from "@/components/members/PointsChart";
+import { Figure } from "@/components/stories/MainStory";
+import styles from "@/components/stories/stories.module.css";
 import ErrorState from "@/components/ui/ErrorState";
-import { LeaderboardSkeleton } from "@/components/ui/LoadingSkeleton";
-import { getMember } from "@/lib/api";
+import { ListSkeleton } from "@/components/ui/LoadingSkeleton";
+import { getMember, getStoryHistory } from "@/lib/api";
 import { explainScore } from "@/lib/scores";
+import { writeMemberStory } from "@/lib/stories/member";
+import { gatherFacts } from "@/lib/stories/week";
 import type { MemberWeek } from "@/lib/types";
 import { useLoad } from "@/lib/useLoad";
 import { useMyTeam } from "@/lib/useMyTeam";
@@ -18,132 +23,156 @@ export default function MemberPage() {
   const entryId = Number(useParams<{ id: string }>().id);
   const { myTeam, saveMyTeam } = useMyTeam();
 
-  const load = useCallback(() => getMember(entryId), [entryId]);
-  const { data: member, error, loading, reload } = useLoad(load);
+  const load = useCallback(async () => {
+    const [member, history] = await Promise.all([
+      getMember(entryId),
+      // Only for the wins and the short name.
+      getStoryHistory().catch(() => null),
+    ]);
 
-  if (loading) {
+    return { member, weeks: history?.weeks ?? [] };
+  }, [entryId]);
+
+  const { data, error, loading, reload } = useLoad(load);
+
+  if (!data) {
     return (
-      <PageContainer className="py-6">
-        <LeaderboardSkeleton />
-      </PageContainer>
+      <main>
+        <PagePanel title={loading ? "One moment..." : "Member"} />
+        <PageContainer>
+          {loading ? <ListSkeleton /> : <ErrorState description={error ?? undefined} onRetry={reload} />}
+        </PageContainer>
+      </main>
     );
   }
 
-  if (!member) {
-    return (
-      <PageContainer className="py-16">
-        <ErrorState description={error ?? undefined} onRetry={reload} />
-      </PageContainer>
-    );
-  }
-
+  const { member, weeks } = data;
   const isMe = myTeam === member.entryId;
+  const story = writeMemberStory(member, isMe ? null : getName(member, weeks), getWins(member.entryId, weeks));
 
   return (
-    <PageContainer className="flex flex-col gap-8 py-6 sm:py-10">
-      <div>
-        <h1 className="font-display break-words text-3xl font-bold text-ink">
-          {member.teamName}
-        </h1>
-        <p className="mt-1 text-ink-muted">{member.managerName}</p>
-
+    <main>
+      <PagePanel title={member.managerName}>
+        <p className="[overflow-wrap:anywhere]">{member.teamName}</p>
         <button
           type="button"
-          className="btn-secondary mt-4"
+          // Cyan always means you.
+          className={`mt-4 min-h-12 rounded-xl px-5 font-bold text-purple ${isMe ? "bg-cyan" : "bg-white"}`}
           onClick={() => saveMyTeam(isMe ? null : member.entryId)}
         >
           {isMe ? "✓ This is me (tap to undo)" : "This is me"}
         </button>
-      </div>
+      </PagePanel>
 
-      {member.weeks.length === 0 ? (
-        <p className="text-ink-muted">No gameweeks yet.</p>
-      ) : (
-        <>
-          <dl className="grid grid-cols-2 gap-3">
-            <Stat label="Season points" value={member.seasonPoints ?? "–"} />
-            <Stat
-              label="Season rank"
-              value={`${member.seasonRank ?? "–"} of ${member.memberCount}`}
-            />
-          </dl>
-
-          <PointsChart weeks={member.weeks} />
-
-          <section>
-            <h2 className="font-display text-xl font-bold text-ink">
-              Week by week
-            </h2>
-            <ol className="mt-2 divide-y divide-line">
-              {[...member.weeks].reverse().map((week) => (
-                <WeekRow key={week.gameweekId} week={week} />
+      <PageContainer className="flex max-w-3xl flex-col gap-9">
+        <section>
+          <h2 className="text-[30px]">{story.opening}</h2>
+          {story.lines.length > 0 && (
+            <div className={`${styles.shorts} -mx-5`}>
+              {story.lines.map((line) => (
+                <div key={line.headline}>
+                  <Figure text={line.figure} />
+                  <span className={styles.words}>
+                    <b>{line.headline}</b>
+                    {line.detail}
+                  </span>
+                </div>
               ))}
-            </ol>
-          </section>
-        </>
-      )}
+            </div>
+          )}
+        </section>
 
-      <BoardNotice
-        isSavedCopy={member.isSavedCopy}
-        isProvisional={member.weeks.some((week) => week.isProvisional)}
-        lastUpdated={member.lastUpdated}
-      />
-    </PageContainer>
+        {member.weeks.length > 0 && (
+          <>
+            <PointsChart weeks={member.weeks} />
+
+            <dl className="grid grid-cols-2 gap-3">
+              <Stat label="Season points" value={member.seasonPoints ?? "–"} />
+              <Stat label="Season place" value={`${member.seasonRank ?? "–"} of ${member.memberCount}`} />
+            </dl>
+
+            <section>
+              <h2 className="text-[28px]">Week by week</h2>
+              <ol className="mt-3 overflow-hidden rounded-[4px_28px_4px_4px] bg-white">
+                {[...member.weeks].reverse().map((week) => (
+                  <WeekRow key={week.gameweekId} week={week} />
+                ))}
+              </ol>
+            </section>
+          </>
+        )}
+
+        <BoardNotice
+          isSavedCopy={member.isSavedCopy}
+          isProvisional={member.weeks.some((week) => week.isProvisional)}
+          lastUpdated={member.lastUpdated}
+        />
+      </PageContainer>
+    </main>
   );
+}
+
+type Weeks = Parameters<typeof gatherFacts>[0];
+
+// The short name if we know everybody, otherwise the full one.
+function getName(member: { entryId: number; managerName: string }, weeks: Weeks): string {
+  const last = weeks[weeks.length - 1];
+  const isKnown = last?.entries.some((entry) => entry.entryId === member.entryId);
+  return isKnown ? gatherFacts(weeks, last.gameweek).name(member.entryId) : member.managerName;
+}
+
+function getWins(entryId: number, weeks: Weeks): number[] {
+  return weeks
+    .filter((week) => gatherFacts([week], week.gameweek).winners.some((entry) => entry.entryId === entryId))
+    .map((week) => week.gameweek);
 }
 
 function Stat({ label, value }: { label: string; value: number | string }) {
   return (
-    <div className="surface-card px-4 py-3">
-      <dt className="text-sm text-ink-muted">{label}</dt>
-      <dd className="mt-1 text-2xl font-bold text-ink">{value}</dd>
+    <div className="rounded-xl bg-white px-4 py-3">
+      <dt className="text-[15px] text-purple-soft">{label}</dt>
+      <dd className="mt-0.5 text-[26px] font-black leading-tight">{value}</dd>
     </div>
   );
 }
 
 function WeekRow({ week }: { week: MemberWeek }) {
   return (
-    <li className="flex items-start gap-3 py-3.5">
-      <span className="w-12 shrink-0 pt-0.5 text-sm font-semibold text-ink-muted">
-        GW {week.gameweekId}
-      </span>
+    <li className="flex items-start gap-3 border-t border-line px-5 py-3.5 first:border-t-0">
+      <span className="w-12 shrink-0 font-extrabold">GW{week.gameweekId}</span>
 
-      <div className="min-w-0 flex-1 text-sm text-ink-muted">
+      <div className="min-w-0 flex-1 text-[15px] text-purple-soft">
         <p>{week.note ?? explainScore(week)}</p>
 
         <p className="mt-1 flex flex-wrap items-center gap-1.5">
           {week.captainName && <span>Captain: {week.captainName}</span>}
-          <ScoreBadges chipUsed={week.chipUsed} transferCost={null} />
+          <span className="text-purple">
+            <ScoreBadges chipUsed={week.chipUsed} transferCost={null} />
+          </span>
         </p>
 
         <p className="mt-1">
-          Season rank {week.seasonRank ?? "–"} <RankChange places={week.rankChange} />
+          Season place {week.seasonRank ?? "–"} <RankChange places={week.rankChange} />
         </p>
       </div>
 
-      <span className="scoreboard-digit text-xl font-bold text-ink">
-        {week.sharksPoints ?? "–"}
-      </span>
+      <span className="text-2xl font-black leading-none">{week.sharksPoints ?? "–"}</span>
     </li>
   );
 }
 
 function RankChange({ places }: { places: number | null }) {
-  if (places === null) {
-    return null;
+  if (!places) {
+    return places === 0 ? <span aria-label="no change">=</span> : null;
   }
 
-  if (places === 0) {
-    return <span aria-label="no change">=</span>;
-  }
-
-  return places > 0 ? (
-    <span className="text-success" aria-label={`up ${places}`}>
-      ▲ {places}
-    </span>
-  ) : (
-    <span className="text-danger" aria-label={`down ${-places}`}>
-      ▼ {-places}
+  return (
+    <span
+      role="img"
+      className="font-bold text-purple"
+      aria-label={places > 0 ? `up ${places}` : `down ${-places}`}
+    >
+      {places > 0 ? `▲ ${places}` : `▼ ${-places}`}
     </span>
   );
 }

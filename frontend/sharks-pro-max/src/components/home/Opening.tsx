@@ -1,0 +1,139 @@
+import Link from "next/link";
+import { OpeningArt, Wave } from "@/components/art/Art";
+import { Brand } from "@/components/layout/PagePanel";
+import Countdown from "@/components/stories/Countdown";
+import { formatTime } from "@/lib/scores";
+import { writeOpening } from "@/lib/stories/opening";
+import { addUpSeason, type Moment, type StoryWeek } from "@/lib/stories/week";
+import type { Gameweek, GameweekLeaderboard, LeaderboardEntry } from "@/lib/types";
+import styles from "./home.module.css";
+
+interface OpeningProps {
+  board: GameweekLeaderboard;
+  weeks: StoryWeek[];
+  moment: Moment;
+  me: LeaderboardEntry | null;
+  note: string | null;
+  gameweeks: Gameweek[] | null;
+  edge: "green" | "calm" | "lilac";
+  onPickMe: (entryId: number) => void;
+  onShow: (entry: LeaderboardEntry) => void;
+}
+
+// The big purple panel: how is my week going?
+export default function Opening({
+  board,
+  weeks,
+  moment,
+  me,
+  note,
+  gameweeks,
+  edge,
+  onPickMe,
+  onShow,
+}: OpeningProps) {
+  return (
+    <header className={`${styles.opening} on-purple`}>
+      <OpeningArt styles={styles} />
+
+      <div className={styles.inside}>
+        <div className="flex items-center justify-between">
+          <Brand />
+          <span className="text-[15px]">Gameweek {board.gameweekId}</span>
+        </div>
+
+        {board.isSavedCopy && (
+          <p role="status" className="mb-3 rounded-xl bg-white px-4 py-2.5 text-[15px] text-purple">
+            FPL is not answering. This is what we saved
+            {board.lastUpdated && ` on ${formatTime(board.lastUpdated)}`}.
+          </p>
+        )}
+
+        {me ? (
+          <Mine weeks={weeks} moment={moment} me={me} note={note} onShow={onShow} />
+        ) : (
+          <>
+            <h1>Hello! Which team is yours?</h1>
+            <TeamPicker people={board.entries} onPick={onPickMe} />
+          </>
+        )}
+
+        <p className="mt-1 flex gap-6">
+          <a href="#table" className="text-link">
+            See the table
+          </a>
+          {me && (
+            <Link href={`/members/${me.entryId}`} className="text-link">
+              My season
+            </Link>
+          )}
+        </p>
+
+        <div className="mt-2">
+          <Countdown gameweeks={gameweeks} />
+        </div>
+      </div>
+
+      <Wave className={`${styles.edge} ${styles[edge]}`} />
+    </header>
+  );
+}
+
+interface MineProps {
+  weeks: StoryWeek[];
+  moment: Moment;
+  me: LeaderboardEntry;
+  note: string | null;
+  onShow: (entry: LeaderboardEntry) => void;
+}
+
+function Mine({ weeks, moment, me, note, onShow }: MineProps) {
+  const week = weeks[weeks.length - 1];
+  const seasonRank =
+    addUpSeason(weeks.slice(0, -1)).find((row) => row.entryId === me.entryId)?.rank ?? null;
+  const opening = writeOpening(week, me, moment, seasonRank);
+  const lines = [opening.note, note].filter(Boolean).join(" ");
+
+  return (
+    <>
+      <h1>
+        {opening.start}{" "}
+        {opening.score && (
+          <button type="button" className={styles.score} onClick={() => onShow(me)}>
+            {opening.score}
+          </button>
+        )}
+      </h1>
+      {lines && <p className="mt-2.5 max-w-[36ch]">{lines}</p>}
+    </>
+  );
+}
+
+interface TeamPickerProps {
+  people: LeaderboardEntry[];
+  onPick: (entryId: number) => void;
+}
+
+function TeamPicker({ people, onPick }: TeamPickerProps) {
+  const sorted = people
+    .filter((person) => !person.hasLeft)
+    .sort((a, b) => a.managerName.localeCompare(b.managerName));
+
+  return (
+    <select
+      aria-label="Pick your team"
+      className="field mt-4 max-w-[440px] font-semibold"
+      value=""
+      onChange={(event) => onPick(Number(event.target.value))}
+    >
+      <option value="" disabled>
+        Pick your team
+      </option>
+      {sorted.map((person) => (
+        <option key={person.entryId} value={person.entryId}>
+          {person.managerName} ({person.teamName})
+        </option>
+      ))}
+    </select>
+  );
+}

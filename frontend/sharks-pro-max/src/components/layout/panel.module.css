@@ -1,0 +1,49 @@
+.panel {
+  position: relative;
+  overflow: hidden;
+  padding-bottom: 76px;
+  background: var(--purple);
+  color: #fff;
+}
+
+/* The fins stay in the bottom corner, away from the words. */
+.openingArt {
+  position: absolute;
+  inset: auto 0 0;
+  height: 84px;
+}
+
+.openingArt svg {
+  position: absolute;
+  inset: auto 0 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.openingArt .openingWave {
+  height: 48px;
+  color: #7f4bf0;
+}
+
+.edge {
+  position: absolute;
+  inset: auto 0 -1px;
+  width: 100%;
+  height: 28px;
+  color: var(--lilac);
+}
+
+.green {
+  color: var(--green);
+}
+
+.calm {
+  color: var(--lilac-deep);
+}
+
+@media (min-width: 900px) {
+  .edge {
+    color: var(--lilac);
+  }
+}

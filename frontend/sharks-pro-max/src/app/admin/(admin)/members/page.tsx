@@ -62,7 +62,7 @@ export default function AdminMembersPage() {
   // Keep the list on screen while it reloads after a change.
   if (!members) {
     return loading ? (
-      <p className="text-ink-muted">Loading members...</p>
+      <p className="text-purple-soft">Loading members...</p>
     ) : (
       <ErrorState description={error ?? undefined} onRetry={reload} />
     );
@@ -79,22 +79,22 @@ export default function AdminMembersPage() {
 
   return (
     <>
-      <h1 className="font-display text-2xl font-bold text-ink">Members</h1>
+      <h1 className="text-[28px]">Members</h1>
 
       {problem && (
-        <p role="alert" className="mt-4 text-sm text-danger">
+        <p role="alert" className="mt-4 text-[15px] font-semibold text-pink-dark">
           {problem}
         </p>
       )}
 
       {groups.map(({ title, people }) => (
         <section key={title} className="mt-8">
-          <h2 className="font-semibold text-ink">
+          <h2 className="font-bold">
             {title} ({people.length})
           </h2>
 
           {people.length === 0 && (
-            <p className="mt-2 text-sm text-ink-muted">Nobody.</p>
+            <p className="mt-2 text-[15px] text-purple-soft">Nobody.</p>
           )}
 
           <ul className="mt-2 divide-y divide-line">
@@ -104,13 +104,13 @@ export default function AdminMembersPage() {
                 className="flex flex-wrap items-center gap-3 py-3"
               >
                 <div className="min-w-0 flex-1">
-                  <p className="truncate font-semibold text-ink">
+                  <p className="truncate font-bold">
                     {member.managerName || `FPL team ${member.entryId}`}
                   </p>
-                  <p className="truncate text-sm text-ink-muted">
+                  <p className="truncate text-[15px] text-purple-soft">
                     {member.teamName}
                   </p>
-                  <p className="text-xs text-ink-faint">{describe(member)}</p>
+                  <p className="text-sm text-purple-soft">{describe(member)}</p>
                 </div>
 
                 {member.status === "approved" ? (
@@ -118,7 +118,7 @@ export default function AdminMembersPage() {
                     type="button"
                     disabled={busyId !== null}
                     onClick={() => remove(member)}
-                    className="min-h-11 rounded-full border border-line px-4 text-sm text-danger disabled:opacity-50"
+                    className="min-h-11 rounded-xl border border-purple-soft px-4 font-semibold text-pink-dark disabled:opacity-60"
                   >
                     Remove
                   </button>
@@ -127,7 +127,7 @@ export default function AdminMembersPage() {
                     type="button"
                     disabled={busyId !== null}
                     onClick={() => approve(member)}
-                    className="min-h-11 rounded-full bg-cyan px-4 text-sm font-semibold text-bg disabled:opacity-50"
+                    className="min-h-11 rounded-xl bg-purple px-4 font-bold text-white disabled:opacity-60"
                   >
                     {member.joinedGameweek === null ? "Approve" : "Bring back"}
                   </button>
@@ -180,7 +180,7 @@ function BringBackChoice({
   ];
 
   return (
-    <fieldset className="surface-card w-full p-4">
+    <fieldset className="rounded-xl bg-white w-full p-4">
       <legend className="sr-only">Bring back {member.managerName}</legend>
 
       {choices.map((choice) => (
@@ -194,11 +194,11 @@ function BringBackChoice({
             checked={startFresh === choice.value}
             disabled={busy}
             onChange={() => setStartFresh(choice.value)}
-            className="mt-0.5 h-5 w-5 shrink-0 accent-cyan"
+            className="mt-0.5 h-5 w-5 shrink-0 accent-purple"
           />
           <span>
-            <span className="block font-semibold text-ink">{choice.title}</span>
-            <span className="block text-sm text-ink-muted">{choice.text}</span>
+            <span className="block font-bold">{choice.title}</span>
+            <span className="block text-[15px] text-purple-soft">{choice.text}</span>
           </span>
         </label>
       ))}

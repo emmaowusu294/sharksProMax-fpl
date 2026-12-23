@@ -11,6 +11,7 @@ import type {
   PeriodLeaderboard,
   SavedGameweek,
 } from "./types";
+import type { StoryHistory } from "./stories/weeks";
 
 // These calls go to our own website, for example /api/gameweeks.
 // src/middleware.ts passes them on to the real API.
@@ -80,6 +81,12 @@ export function getCurrentGameweek(): Promise<Gameweek> {
 
 export function getGameweeks(): Promise<Gameweek[]> {
   return request<Gameweek[]>("/api/gameweeks");
+}
+
+// All finished gameweeks, for the stories. This one is answered by our own
+// website, see app/story-weeks/route.ts.
+export function getStoryHistory(): Promise<StoryHistory> {
+  return request<StoryHistory>("/story-weeks");
 }
 
 // Without a gameweek you get the newest one.

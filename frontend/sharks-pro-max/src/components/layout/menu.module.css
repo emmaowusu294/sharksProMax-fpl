@@ -1,0 +1,62 @@
+.menu {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 10;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  padding-bottom: env(safe-area-inset-bottom);
+  background: #fff;
+  box-shadow: 0 -1px 0 var(--line);
+}
+
+.item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 62px;
+  color: var(--purple-soft);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.item[aria-current] {
+  color: var(--purple);
+  font-weight: 800;
+}
+
+/* The current page has a small fin above it. */
+.item[aria-current]::before {
+  content: "";
+  position: absolute;
+  top: -13px;
+  width: 24px;
+  height: 14px;
+  background: var(--purple);
+  clip-path: path("M0 14C3 8 8 2 20 0C17 4 17 9 23 14Z");
+}
+
+@media (min-width: 900px) {
+  .menu {
+    position: sticky;
+    inset: 0 0 auto;
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    box-shadow: 0 1px 0 var(--line);
+  }
+
+  .item {
+    flex-direction: row;
+    gap: 8px;
+    padding: 0 20px;
+    font-size: 16px;
+  }
+
+  .item[aria-current]::before {
+    top: auto;
+    bottom: 0;
+  }
+}

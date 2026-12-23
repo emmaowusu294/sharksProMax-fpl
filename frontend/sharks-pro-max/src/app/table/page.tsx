@@ -2,10 +2,11 @@
 
 import { useCallback, useState } from "react";
 import PageContainer from "@/components/layout/PageContainer";
+import PagePanel from "@/components/layout/PagePanel";
 import GameweekBoard from "@/components/leaderboard/GameweekBoard";
 import PeriodBoard from "@/components/leaderboard/PeriodBoard";
 import ErrorState from "@/components/ui/ErrorState";
-import { LeaderboardSkeleton } from "@/components/ui/LoadingSkeleton";
+import { ListSkeleton } from "@/components/ui/LoadingSkeleton";
 import Tabs from "@/components/ui/Tabs";
 import {
   getGameweekLeaderboard,
@@ -16,31 +17,29 @@ import { useLoad } from "@/lib/useLoad";
 
 type Scope = "gameweek" | "month" | "season";
 
-const SELECT_STYLE =
-  "h-12 w-full rounded-xl border border-line bg-bg-raised px-4 text-base text-ink";
-
 export default function TablePage() {
   const [scope, setScope] = useState<Scope>("gameweek");
 
   return (
-    <PageContainer className="flex flex-col gap-6 py-6 sm:py-10">
-      <h1 className="font-display text-3xl font-bold text-ink">Table</h1>
+    <main>
+      <PagePanel title="Table" />
+      <PageContainer className="flex max-w-3xl flex-col gap-5">
+        <Tabs
+          label="Which table"
+          tabs={[
+            { value: "gameweek", label: "Gameweek" },
+            { value: "month", label: "Month" },
+            { value: "season", label: "Season" },
+          ]}
+          selected={scope}
+          onSelect={setScope}
+        />
 
-      <Tabs
-        label="Which table"
-        tabs={[
-          { value: "gameweek", label: "Gameweek" },
-          { value: "month", label: "Month" },
-          { value: "season", label: "Season" },
-        ]}
-        selected={scope}
-        onSelect={setScope}
-      />
-
-      {scope === "gameweek" && <GameweekView />}
-      {scope === "month" && <MonthView />}
-      {scope === "season" && <SeasonView />}
-    </PageContainer>
+        {scope === "gameweek" && <GameweekView />}
+        {scope === "month" && <MonthView />}
+        {scope === "season" && <SeasonView />}
+      </PageContainer>
+    </main>
   );
 }
 
@@ -70,7 +69,7 @@ function GameweekView() {
           aria-label="Gameweek"
           value={gameweek ?? newest}
           onChange={(event) => setGameweek(Number(event.target.value))}
-          className={SELECT_STYLE}
+          className="field font-semibold"
         >
           {Array.from({ length: newest }, (_, index) => newest - index).map(
             (id) => (
@@ -83,9 +82,9 @@ function GameweekView() {
       )}
 
       {loading ? (
-        <LeaderboardSkeleton />
+        <ListSkeleton />
       ) : data ? (
-        <GameweekBoard board={data} />
+        <GameweekBoard board={data} showWinner />
       ) : (
         <ErrorState description={error ?? undefined} onRetry={reload} />
       )}
@@ -97,7 +96,7 @@ function SeasonView() {
   const { data, error, loading, reload } = useLoad(getSeasonLeaderboard);
 
   if (loading) {
-    return <LeaderboardSkeleton />;
+    return <ListSkeleton />;
   }
 
   return data ? (
@@ -132,7 +131,7 @@ function MonthView() {
           aria-label="Month"
           value={data.title}
           onChange={(event) => setMonth(event.target.value)}
-          className={SELECT_STYLE}
+          className="field font-semibold"
         >
           {[...data.months].reverse().map((name) => (
             <option key={name}>{name}</option>
@@ -141,7 +140,7 @@ function MonthView() {
       )}
 
       {loading ? (
-        <LeaderboardSkeleton />
+        <ListSkeleton />
       ) : data ? (
         <PeriodBoard board={data} />
       ) : (

@@ -1,47 +1,140 @@
 "use client";
 
+import { useCallback, useMemo } from "react";
+import Link from "next/link";
 import { useParams } from "next/navigation";
+import FixtureList from "@/components/fixtures/FixtureList";
 import PageContainer from "@/components/layout/PageContainer";
-import FixturePreview from "@/components/fixtures/FixturePreview";
-import EmptyState from "@/components/ui/EmptyState";
-import { useGameweek } from "@/context/GameweekContext";
+import PagePanel from "@/components/layout/PagePanel";
+import GameweekBoard from "@/components/leaderboard/GameweekBoard";
+import { useScoreSheet } from "@/components/leaderboard/ScoreSheet";
+import Countdown from "@/components/stories/Countdown";
+import MainStory from "@/components/stories/MainStory";
+import ShortStories from "@/components/stories/ShortStories";
+import ErrorState from "@/components/ui/ErrorState";
+import { ListSkeleton } from "@/components/ui/LoadingSkeleton";
+import { ApiError, getGameweekLeaderboard, getGameweeks, getStoryHistory } from "@/lib/api";
+import { pickStories } from "@/lib/stories/pick";
+import { NO_HISTORY, getMoment, joinWeeks, makeNextWeek } from "@/lib/stories/weeks";
+import type { GameweekLeaderboard } from "@/lib/types";
+import { useLoad } from "@/lib/useLoad";
 
 export default function GameweekDetailsPage() {
-  const params = useParams<{ id: string }>();
-  const gameweekId = Number(params.id);
-
-  const { currentGameweek } = useGameweek();
+  const gameweek = Number(useParams<{ id: string }>().id);
 
   // An FPL season always has gameweeks 1 to 38.
-  const isValid =
-    Number.isInteger(gameweekId) && gameweekId >= 1 && gameweekId <= 38;
+  const isValid = Number.isInteger(gameweek) && gameweek >= 1 && gameweek <= 38;
 
-  if (!isValid) {
-    return (
-      <PageContainer className="py-16">
-        <EmptyState
-          title="Gameweek not found."
-          description="Gameweeks go from 1 to 38."
-        />
+  return isValid ? (
+    <GameweekView key={gameweek} gameweek={gameweek} />
+  ) : (
+    <main>
+      <PagePanel title="Gameweek not found.">
+        <p>Gameweeks go from 1 to 38.</p>
+      </PagePanel>
+      <PageContainer>
+        <Link href="/gameweeks" className="btn-primary">
+          See all gameweeks
+        </Link>
       </PageContainer>
-    );
-  }
+    </main>
+  );
+}
+
+function GameweekView({ gameweek }: { gameweek: number }) {
+  const gameweeks = useLoad(getGameweeks);
+  const { show, sheet } = useScoreSheet();
+
+  const load = useCallback(async () => {
+    const [board, history] = await Promise.all([
+      getBoardOrNull(gameweek),
+      getStoryHistory().catch(() => NO_HISTORY),
+    ]);
+
+    if (board) {
+      return { board, weeks: joinWeeks(board, history), moment: getMoment(board) };
+    }
+
+    // Not started. The next gameweek still gets stories that look ahead.
+    const next = makeNextWeek(gameweek, history);
+    return { board: null, weeks: next ? [...history.weeks, next] : [], moment: "before" as const };
+  }, [gameweek]);
+
+  const { data, error, loading, reload } = useLoad(load);
+
+  const stories = useMemo(
+    () => (data && data.weeks.length > 0 ? pickStories(data.weeks, gameweek, data.moment) : null),
+    [data, gameweek],
+  );
+  const week = data?.weeks[data.weeks.length - 1];
 
   return (
-    <PageContainer className="flex flex-col gap-10 py-6 sm:py-10">
-      <div className="flex items-center gap-3">
-        <h1 className="font-display text-3xl font-bold text-ink sm:text-4xl">
-          Gameweek {gameweekId}
-        </h1>
+    <main>
+      <PagePanel
+        title={`Gameweek ${gameweek}`}
+        edge={stories?.main ? (stories.main.isWin ? "green" : "calm") : undefined}
+      >
+        {/* Only the next gameweek has a countdown. */}
+        <Countdown gameweeks={gameweeks.data} only={gameweek} />
+        <nav aria-label="On this page" className="flex flex-wrap gap-x-6">
+          {gameweek > 1 && (
+            <Link href={`/gameweeks/${gameweek - 1}`} className="text-link">
+              Gameweek {gameweek - 1}
+            </Link>
+          )}
+          {gameweek < 38 && (
+            <Link href={`/gameweeks/${gameweek + 1}`} className="text-link">
+              Gameweek {gameweek + 1}
+            </Link>
+          )}
+          <a href="#matches" className="text-link">
+            Matches
+          </a>
+        </nav>
+      </PagePanel>
 
-        {gameweekId === currentGameweek?.id && (
-          <span className="rounded-full bg-cyan/15 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-cyan">
-            Current
-          </span>
+      <div className="mx-auto w-full max-w-3xl">
+        {stories && week && (
+          <section aria-label="Stories of this gameweek">
+            {stories.main && (
+              <MainStory main={stories.main} week={week} moment={data!.moment} onShow={show} />
+            )}
+            <ShortStories stories={stories.shorts} week={week} onShow={show} />
+          </section>
         )}
       </div>
 
-      <FixturePreview gameweek={gameweekId} />
-    </PageContainer>
+      <PageContainer className="flex max-w-3xl flex-col gap-10">
+        {loading && <ListSkeleton />}
+
+        {!loading && !data && (
+          <ErrorState
+            title="We couldn't load the scores."
+            description={error ?? undefined}
+            onRetry={reload}
+          />
+        )}
+
+        {data?.board && (
+          <section>
+            <h2 className="mb-3 text-[28px]">Table</h2>
+            <GameweekBoard board={data.board} />
+          </section>
+        )}
+
+        <FixtureList gameweek={gameweek} />
+      </PageContainer>
+      {sheet}
+    </main>
   );
+}
+
+// 404 only means that this gameweek has not started.
+async function getBoardOrNull(gameweek: number): Promise<GameweekLeaderboard | null> {
+  try {
+    return await getGameweekLeaderboard(gameweek);
+  } catch (problem) {
+    if (problem instanceof ApiError && problem.status === 404) return null;
+    throw problem;
+  }
 }

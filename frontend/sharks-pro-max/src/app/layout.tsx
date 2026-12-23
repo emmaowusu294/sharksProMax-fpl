@@ -1,32 +1,19 @@
 import type { Metadata, Viewport } from "next";
 import { GoogleAnalytics } from "@next/third-parties/google";
-import { Sora, Inter, JetBrains_Mono } from "next/font/google";
+import { Archivo } from "next/font/google";
 import "./globals.css";
-import Header from "@/components/layout/Header";
-import BottomNavigation from "@/components/layout/BottomNavigation";
 import Footer from "@/components/layout/Footer";
+import SiteMenu from "@/components/layout/SiteMenu";
 import { getCurrentGameweekCached } from "@/lib/server-api";
 import type { Gameweek } from "@/lib/types";
 import { GameweekProvider } from "@/context/GameweekContext";
 
-const sora = Sora({
+// A sporty font with an open licence (SIL OFL), so we may use it freely.
+// "wdth" lets the headlines be a little wider than the text.
+const archivo = Archivo({
   subsets: ["latin"],
-  weight: ["600", "700", "800"],
-  variable: "--font-sora",
-  display: "swap",
-});
-
-const inter = Inter({
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  variable: "--font-inter",
-  display: "swap",
-});
-
-const jbMono = JetBrains_Mono({
-  subsets: ["latin"],
-  weight: ["500", "600", "700"],
-  variable: "--font-jbmono",
+  axes: ["wdth"],
+  variable: "--font-archivo",
   display: "swap",
 });
 
@@ -34,7 +21,7 @@ export const metadata: Metadata = {
   metadataBase: new URL("https://sharkspromax.vercel.app"),
 
   title: {
-    default: "Sharks Pro Max — FPL Competition",
+    default: "Sharks Pro Max: FPL with friends",
     template: "%s | Sharks Pro Max",
   },
 
@@ -57,7 +44,7 @@ export const metadata: Metadata = {
   },
 
   openGraph: {
-    title: "Sharks Pro Max — FPL Competition",
+    title: "Sharks Pro Max: FPL with friends",
     description:
       "Follow the Sharks Pro Max leaderboard, fixtures and every FPL gameweek.",
     url: "https://sharkspromax.vercel.app",
@@ -69,14 +56,14 @@ export const metadata: Metadata = {
         url: "/opengraph-image.jpg",
         width: 1200,
         height: 630,
-        alt: "Sharks Pro Max — FPL Competition",
+        alt: "Sharks Pro Max: FPL with friends",
       },
     ],
   },
 
   twitter: {
     card: "summary_large_image",
-    title: "Sharks Pro Max — FPL Competition",
+    title: "Sharks Pro Max: FPL with friends",
     description:
       "Follow the Sharks Pro Max leaderboard, fixtures and every FPL gameweek.",
     images: ["/opengraph-image.jpg"],
@@ -84,7 +71,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0C0918",
+  themeColor: "#2a0c66",
   width: "device-width",
   initialScale: 1,
 };
@@ -104,18 +91,12 @@ export default async function RootLayout({
   }
 
   return (
-    <html
-      lang="en"
-      className={`${sora.variable} ${inter.variable} ${jbMono.variable}`}
-    >
+    <html lang="en" className={archivo.variable}>
       <body>
         <GameweekProvider serverGameweek={currentGameweek}>
-          <Header />
-
-          <main className="pb-16 md:pb-0">{children}</main>
-
+          <SiteMenu />
+          {children}
           <Footer />
-          <BottomNavigation />
         </GameweekProvider>
 
         <GoogleAnalytics gaId={process.env.NEXT_PUBLIC_GA_ID ?? ""} />

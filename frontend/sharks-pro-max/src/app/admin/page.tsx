@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ApiError, checkAdminAuth, loginAdmin } from "@/lib/api";
 
@@ -74,89 +75,51 @@ export default function AdminLoginPage() {
 
   if (isCheckingAuth) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-bg px-5 text-ink">
-        <p className="text-sm text-ink-muted">Checking admin access...</p>
+      <main className="mx-auto max-w-md px-5 py-16">
+        <p>Checking admin access...</p>
       </main>
     );
   }
 
   return (
-    <main className="min-h-screen bg-bg text-ink">
-      <div className="mx-auto flex min-h-screen w-full max-w-7xl items-center justify-center px-5 py-10 sm:px-8">
-        <section className="w-full max-w-[420px]">
-          {/* Header */}
-          <div className="mb-9">
-            <p className="mb-3 text-[11px] font-bold uppercase tracking-[0.28em] text-cyan">
-              Sharks Pro Max
-            </p>
+    <main className="mx-auto max-w-md px-5 py-16">
+      <p className="font-black">Sharks Pro Max</p>
+      <h1 className="mt-1 text-[34px]">Admin login</h1>
 
-            <h1 className="text-3xl font-bold tracking-[-0.03em] sm:text-4xl">
-              Admin access
-            </h1>
+      <form onSubmit={handleSubmit} className="mt-6">
+        <label htmlFor="accessCode" className="font-bold">
+          Access code
+        </label>
 
-            <p className="mt-3 max-w-sm text-sm leading-6 text-ink-muted">
-              Sign in to access the Sharks Pro Max admin control panel.
-            </p>
-          </div>
+        <input
+          id="accessCode"
+          name="accessCode"
+          type="password"
+          value={accessCode}
+          onChange={(event) => {
+            setAccessCode(event.target.value);
+            setError("");
+          }}
+          autoComplete="current-password"
+          autoFocus
+          disabled={isLoading}
+          className="field mt-2 disabled:opacity-60"
+        />
 
-          {/* Login card */}
-          <div className="rounded-[28px] border border-white/10 bg-surface p-5 shadow-2xl sm:p-7">
-            <form onSubmit={handleSubmit} className="space-y-6">
-              <div>
-                <label
-                  htmlFor="accessCode"
-                  className="mb-2.5 block text-xs font-semibold uppercase tracking-[0.12em] text-ink-muted"
-                >
-                  Access code
-                </label>
-
-                <input
-                  id="accessCode"
-                  name="accessCode"
-                  type="password"
-                  value={accessCode}
-                  onChange={(event) => {
-                    setAccessCode(event.target.value);
-                    setError("");
-                  }}
-                  placeholder="Enter your access code"
-                  autoComplete="current-password"
-                  autoFocus
-                  disabled={isLoading}
-                  className="h-14 w-full rounded-2xl border border-white/10 bg-raised px-4 text-base text-bg outline-none transition placeholder:text-ink-faint focus:border-cyan/50 focus:ring-4 focus:ring-cyan/10 disabled:cursor-not-allowed disabled:opacity-60"
-                />
-              </div>
-
-              {error && (
-                <div
-                  role="alert"
-                  className="rounded-2xl border border-danger/20 bg-danger/5 px-4 py-3 text-sm leading-5 text-danger"
-                >
-                  {error}
-                </div>
-              )}
-
-              <button
-                type="submit"
-                disabled={isLoading}
-                className="h-14 w-full rounded-2xl bg-cyan px-5 text-sm font-bold text-bg transition hover:opacity-90 focus:outline-none focus:ring-4 focus:ring-cyan/20 disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {isLoading ? "Authenticating..." : "Continue"}
-              </button>
-            </form>
-
-            <div className="mt-6 border-t border-white/10 pt-5">
-              <p className="text-center text-xs leading-5 text-ink-faint">
-                Authorized Sharks Pro Max administrators only.
-              </p>
-            </div>
-          </div>
-
-          <p className="mt-6 text-center text-[11px] text-ink-faint">
-            Sharks Pro Max · Admin Control
+        {error && (
+          <p role="alert" className="mt-3 font-semibold text-pink-dark">
+            {error}
           </p>
-        </section>
-      </div>
+        )}
+
+        <button type="submit" disabled={isLoading} className="btn-primary mt-4 w-full">
+          {isLoading ? "Checking..." : "Log in"}
+        </button>
+      </form>
+
+      <Link href="/" className="text-link mt-6">
+        Back to the website
+      </Link>
     </main>
   );
 }
