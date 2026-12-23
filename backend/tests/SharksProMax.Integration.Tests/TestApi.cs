@@ -28,12 +28,20 @@ public class TestApi : WebApplicationFactory<Program>
 
     public TestClock Clock { get; } = new();
 
+    // What the Azure setting Live__Enabled says. Null means it is not there.
+    public string? LiveSetting { get; init; }
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
         builder.UseSetting("ConnectionStrings:DefaultConnection", _connectionString);
         builder.UseSetting("Admin:AccessCode", AccessCode);
         builder.UseSetting("Proxy:Secret", ProxySecret);
+
+        if (LiveSetting is not null)
+        {
+            builder.UseSetting("Live:Enabled", LiveSetting);
+        }
 
         // Tests save results themselves.
         builder.UseSetting("Results:SaveAutomatically", "false");

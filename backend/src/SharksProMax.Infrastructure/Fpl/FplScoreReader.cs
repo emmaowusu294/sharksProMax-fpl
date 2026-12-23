@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 using SharksProMax.Application.Scoring;
 using SharksProMax.Infrastructure.Fpl.Models;
+using SharksProMax.Infrastructure.Live;
 
 namespace SharksProMax.Infrastructure.Fpl;
 
@@ -18,15 +19,18 @@ public class FplScoreReader
 {
     private readonly FplApi _fplApi;
     private readonly TimeProvider _clock;
+    private readonly LiveSettings _live;
     private readonly ILogger<FplScoreReader> _logger;
 
     public FplScoreReader(
         FplApi fplApi,
         TimeProvider clock,
+        LiveSettings live,
         ILogger<FplScoreReader> logger)
     {
         _fplApi = fplApi;
         _clock = clock;
+        _live = live;
         _logger = logger;
     }
 
@@ -60,6 +64,15 @@ public class FplScoreReader
     {
         var isFinal = season.FinalGameweeks.Contains(gameweek);
 
+        // The gameweek that is being played now: add up the players ourselves.
+        // The live stories use the same player points, so the table and the
+        // stories always agree. If it fails, the way below still works.
+        if (_live.IsOn && !isFinal && gameweek == season.LatestGameweek
+            && await TryReadLiveAsync(entryId, gameweek, season) is { } liveWeek)
+        {
+            return liveWeek;
+        }
+
         FplManagerGameweekHistory? week = null;
         DateTimeOffset? fetchedAt = null;
         string? chip = null;
@@ -88,15 +101,10 @@ public class FplScoreReader
 
             if (week is not null && (needsCaptain || SharksScoring.NeedsPicks(chip)))
             {
-                var response = await _fplApi.GetPicksAsync(entryId, gameweek, isFinal);
-                var points = await _fplApi.GetPlayerPointsAsync(gameweek, isFinal);
+                var response = await _fplApi.GetPicksAsync(entryId, gameweek, season);
+                var live = await _fplApi.GetLiveAsync(gameweek, isFinal);
 
-                picks = response.Picks
-                    .Select(pick => new PickedPlayer(
-                        pick.Position,
-                        pick.Multiplier,
-                        points.TryGetValue(pick.PlayerId, out var p) ? p : null))
-                    .ToList();
+                picks = GetPickedPlayers(response, GetPoints(live));
 
                 captain = await GetCaptainNameAsync(response.Picks);
             }
@@ -114,6 +122,63 @@ public class FplScoreReader
 
         return new FplWeek(score, Played: true, chip, captain, fetchedAt);
     }
+
+    private async Task<FplWeek?> TryReadLiveAsync(
+        int entryId, int gameweek, SeasonInfo season)
+    {
+        try
+        {
+            var team = await _fplApi.GetPicksAsync(entryId, gameweek, season);
+            var live = await _fplApi.GetLiveAsync(gameweek, isFinal: false);
+            var score = ScoreTeam(team, GetPoints(live), isFinal: false);
+
+            // One missing part means the whole score is not sure.
+            return score.SharksPoints is null
+                ? null
+                : new FplWeek(
+                    score, Played: true, team.ActiveChip,
+                    await GetCaptainNameAsync(team.Picks), live.FetchedAt);
+        }
+        catch (FplUnavailableException exception)
+        {
+            _logger.LogWarning(exception, "No live team for entry {EntryId}", entryId);
+            return null;
+        }
+    }
+
+    // Adds up a team from the points of its players, and gives the sum to
+    // SharksScoring. LiveService uses this too.
+    public static SharksScore ScoreTeam(
+        FplPicksResponse team,
+        IReadOnlyDictionary<int, int> points,
+        bool isFinal)
+    {
+        var picks = GetPickedPlayers(team, points);
+
+        // A missing player makes the sum null, which means "we do not know".
+        int? fplPoints = picks.Count == 15 ? 0 : null;
+
+        foreach (var player in picks)
+        {
+            fplPoints += player.Points * player.Multiplier;
+        }
+
+        return SharksScoring.Calculate(
+            fplPoints, team.History?.EventTransfersCost, team.ActiveChip, picks, isFinal);
+    }
+
+    // Player ID -> points in that gameweek.
+    public static Dictionary<int, int> GetPoints(FplLiveResponse live) =>
+        live.Players.ToDictionary(player => player.Id, player => player.Stats.TotalPoints);
+
+    private static List<PickedPlayer> GetPickedPlayers(
+        FplPicksResponse team, IReadOnlyDictionary<int, int> points) =>
+        team.Picks
+            .Select(pick => new PickedPlayer(
+                pick.Position,
+                pick.Multiplier,
+                points.TryGetValue(pick.PlayerId, out var p) ? p : null))
+            .ToList();
 
     // The captain is the player who counted 2 or 3 times. That can be the
     // vice-captain. If neither played, we show the captain they picked.

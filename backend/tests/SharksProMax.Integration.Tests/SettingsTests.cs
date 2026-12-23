@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Configuration;
 using SharksProMax.API.Setup;
-using SharksProMax.Application.Fpl.DTOs;
+using SharksProMax.Infrastructure.Fpl.Models;
 using SharksProMax.Infrastructure.Fpl;
 
 namespace SharksProMax.Integration.Tests;
@@ -64,7 +64,7 @@ public class SettingsTests
 
         TimeSpan For(double hoursToKickoff, bool started = false, bool finished = false) =>
             FixtureCacheTime.Get(
-                [new FixtureDto { KickoffTime = now.AddHours(hoursToKickoff), Started = started, Finished = finished }], now);
+                [new FplFixture { KickoffTime = now.AddHours(hoursToKickoff), Started = started, Finished = finished }], now);
 
         Assert.Equal(TimeSpan.FromSeconds(60), For(-1, started: true));
         Assert.Equal(TimeSpan.FromSeconds(60), For(-0.01));          // FPL is slow to say "started"

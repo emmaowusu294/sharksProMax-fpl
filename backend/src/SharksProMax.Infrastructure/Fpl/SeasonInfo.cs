@@ -11,7 +11,10 @@ public record SeasonInfo(
     int? NextGameweek,
     IReadOnlySet<int> FinalGameweeks,
     IReadOnlyDictionary<int, DateTimeOffset> Deadlines,
-    IReadOnlyList<SeasonMonth> Months)
+    IReadOnlyList<SeasonMonth> Months,
+
+    // All matches of the newest gameweek are over. It may not be final yet.
+    bool LatestIsFinished)
 {
     public int LastFinalGameweek => FinalGameweeks.DefaultIfEmpty(0).Max();
 
@@ -39,7 +42,8 @@ public record SeasonInfo(
                 .Where(phase => MonthNames.Contains(phase.Name))
                 .Select(phase => new SeasonMonth(
                     phase.Name, phase.FirstGameweek, phase.LastGameweek))
-                .ToList());
+                .ToList(),
+            events.FirstOrDefault(e => e.IsCurrent)?.Finished ?? false);
     }
 
     // A season starts in August, so July 2026 or later gives "2026/27".

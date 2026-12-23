@@ -1,8 +1,9 @@
-using SharksProMax.Application.Fpl.DTOs;
+using SharksProMax.Infrastructure.Fpl.Models;
 
 namespace SharksProMax.Infrastructure.Fpl;
 
-// Decides how long to remember a gameweek's fixtures.
+// Decides how long to remember a gameweek's fixtures and live points.
+// About a minute while a match is on, and much longer when nothing happens.
 public static class FixtureCacheTime
 {
     private static readonly TimeSpan Live = TimeSpan.FromSeconds(60);
@@ -10,7 +11,7 @@ public static class FixtureCacheTime
     private static readonly TimeSpan AllFinished = TimeSpan.FromHours(1);
 
     public static TimeSpan Get(
-        IReadOnlyList<FixtureDto> fixtures,
+        IReadOnlyList<FplFixture> fixtures,
         DateTimeOffset now)
     {
         if (fixtures.Count > 0 && fixtures.All(fixture => fixture.Finished))
