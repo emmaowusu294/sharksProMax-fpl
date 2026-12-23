@@ -48,7 +48,8 @@ public class FplService : IFplService
             .Select(e => new GameweekDto
             {
                 Id = e.Id,
-                Name = $"Gameweek {e.Id}"
+                Name = $"Gameweek {e.Id}",
+                DeadlineTime = e.DeadlineTime
             })
             .ToList();
     }
