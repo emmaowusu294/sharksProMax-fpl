@@ -9,13 +9,11 @@ import type { FplLeagueManager } from "@/lib/types";
 interface FplManagerSelectProps {
   value: number;
   onChange: (entryId: number) => void;
-  error?: string;
 }
 
 export default function FplManagerSelect({
   value,
   onChange,
-  error,
 }: FplManagerSelectProps) {
   const [managers, setManagers] = useState<FplLeagueManager[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
@@ -123,9 +121,7 @@ export default function FplManagerSelect({
             setIsOpen(true);
           }}
           placeholder="Search your name or FPL team..."
-          aria-invalid={Boolean(error)}
-          aria-describedby={error ? "fpl-manager-error" : undefined}
-          className="w-full rounded-xl border border-line bg-bg-raised px-4 py-3 text-sm text-ink outline-none placeholder:text-ink-faint focus:border-cyan/50"
+          className="w-full rounded-xl border border-line bg-bg-raised px-4 py-3 text-base text-ink outline-none placeholder:text-ink-faint focus:border-cyan/50"
         />
       )}
 
@@ -160,12 +156,6 @@ export default function FplManagerSelect({
             </p>
           )}
         </div>
-      )}
-
-      {error && (
-        <p id="fpl-manager-error" className="text-xs text-danger">
-          {error}
-        </p>
       )}
 
       <p className="text-xs text-ink-faint">

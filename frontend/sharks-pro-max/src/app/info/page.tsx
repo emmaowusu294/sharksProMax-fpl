@@ -1,3 +1,4 @@
+import Link from "next/link";
 import PageContainer from "@/components/layout/PageContainer";
 import { FaWhatsapp } from "react-icons/fa";
 
@@ -41,6 +42,10 @@ export default function InfoPage() {
             </li>
           ))}
         </ol>
+
+        <Link href="/join" className="btn-primary self-start">
+          Join Sharks Pro Max
+        </Link>
       </section>
 
       <section className="surface-card flex flex-col items-center gap-3 px-6 py-10 text-center">

@@ -11,6 +11,18 @@ const navigationItems = [
     label: "Dashboard",
     href: "/admin/dashboard",
   },
+  {
+    label: "Members",
+    href: "/admin/members",
+  },
+  {
+    label: "Weekly entries",
+    href: "/admin/entries",
+  },
+  {
+    label: "Results",
+    href: "/admin/results",
+  },
 ];
 
 export default function AdminSidebar() {

@@ -5,6 +5,11 @@ import type {
   Fixture,
   AdminLoginPayload,
   AdminAuthResponse,
+  AdminMember,
+  EntryList,
+  Member,
+  PeriodLeaderboard,
+  SavedGameweek,
 } from "./types";
 
 // These calls go to our own website, for example /api/gameweeks.
@@ -77,8 +82,36 @@ export function getGameweeks(): Promise<Gameweek[]> {
   return request<Gameweek[]>("/api/gameweeks");
 }
 
-export function getCurrentGameweekLeaderboard(): Promise<GameweekLeaderboard> {
-  return request<GameweekLeaderboard>("/api/gameweeks/leaderboard");
+// Without a gameweek you get the newest one.
+export function getGameweekLeaderboard(
+  gameweek?: number,
+): Promise<GameweekLeaderboard> {
+  return request<GameweekLeaderboard>(
+    gameweek
+      ? `/api/gameweeks/${gameweek}/leaderboard`
+      : "/api/gameweeks/leaderboard",
+  );
+}
+
+export function getSeasonLeaderboard(): Promise<PeriodLeaderboard> {
+  return request<PeriodLeaderboard>("/api/leaderboards/season");
+}
+
+export function getMonthLeaderboard(month: string): Promise<PeriodLeaderboard> {
+  return request<PeriodLeaderboard>(
+    `/api/leaderboards/months/${encodeURIComponent(month)}`,
+  );
+}
+
+export function getMember(entryId: number): Promise<Member> {
+  return request<Member>(`/api/members/${entryId}`);
+}
+
+export function askToJoin(entryId: number): Promise<{ message: string }> {
+  return request<{ message: string }>("/api/members/join", {
+    method: "POST",
+    body: JSON.stringify({ entryId }),
+  });
 }
 
 export function getFplLeagueManagers(): Promise<FplLeagueManager[]> {
@@ -111,6 +144,46 @@ export function logoutAdmin(): Promise<AdminAuthResponse> {
   return request<AdminAuthResponse>("/api/admin/logout", {
     method: "POST",
     credentials: "same-origin",
+  });
+}
+
+// Admin pages. The browser sends the login cookie by itself,
+// because these calls go to our own website.
+
+export function getAdminMembers(): Promise<AdminMember[]> {
+  return request<AdminMember[]>("/api/admin/members");
+}
+
+export function approveMember(id: string): Promise<void> {
+  return request<void>(`/api/admin/members/${id}/approve`, { method: "POST" });
+}
+
+export function removeMember(id: string): Promise<void> {
+  return request<void>(`/api/admin/members/${id}/remove`, { method: "POST" });
+}
+
+export function getEntries(gameweek: number): Promise<EntryList> {
+  return request<EntryList>(`/api/admin/entries/${gameweek}`);
+}
+
+export function saveEntries(
+  gameweek: number,
+  memberIds: string[],
+  confirmLateChange: boolean,
+): Promise<EntryList> {
+  return request<EntryList>(`/api/admin/entries/${gameweek}`, {
+    method: "PUT",
+    body: JSON.stringify({ memberIds, confirmLateChange }),
+  });
+}
+
+export function getSavedGameweeks(): Promise<SavedGameweek[]> {
+  return request<SavedGameweek[]>("/api/admin/results");
+}
+
+export function saveGameweek(gameweek: number): Promise<SavedGameweek> {
+  return request<SavedGameweek>(`/api/admin/results/${gameweek}`, {
+    method: "POST",
   });
 }
 

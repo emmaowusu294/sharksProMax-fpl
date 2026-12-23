@@ -37,7 +37,10 @@ Never commit `.env` files.
 - `/gameweeks` and `/gameweeks/[id]`: fixtures for each gameweek
 - `/info`: about the community
 - `/admin`: admin login
-- `/admin/dashboard`: member management (coming)
+- `/table`: gameweek, month and season tables
+- `/members/[id]`: one member
+- `/join`: ask to join
+- `/admin/members`, `/admin/entries`, `/admin/results`: admin pages
 
 ## Structure
 
@@ -47,10 +50,10 @@ src/
   components/
     layout/       header, bottom menu, footer
     home/         home page sections
-    leaderboard/  leaderboard card and full list
+    leaderboard/  leaderboards
     fixtures/     fixtures and match details
     gameweeks/    gameweek list
-    members/      "find your team" search, ready for the join page
+    members/      "find your team" search and the points chart
     ui/           small shared pieces
   context/        shares the current gameweek with every page
   middleware.ts   passes /api/... on to the real API

@@ -14,35 +14,101 @@ export interface FplLeagueManager {
   teamName: string;
 }
 
-export interface LeaderboardEntry {
-  entryId: number;
-  managerName: string;
-  teamName: string;
-
-  // null means FPL has not given us the data yet.
-  rank: number | null;
-  chipUsed: string | null;
-
-  // How the score was worked out:
-  // fplPoints - transferCost - tripleCaptainExtra - benchBoostPoints
+// How a score was worked out:
+// fplPoints - transferCost - tripleCaptainExtra - benchBoostPoints
+// null means FPL has not given us the data yet.
+export interface ScoreBreakdown {
   fplPoints: number | null;
   transferCost: number | null;
   tripleCaptainExtra: number | null;
   benchBoostPoints: number | null;
   sharksPoints: number | null;
+}
+
+export interface LeaderboardEntry extends ScoreBreakdown {
+  entryId: number;
+  managerName: string;
+  teamName: string;
+
+  // Place among all members.
+  rank: number | null;
+
+  // Was in that week, but is no longer a member.
+  hasLeft: boolean;
+
+  // Is this person in for the gameweek, and their place among those people.
+  isIn: boolean;
+  entrantRank: number | null;
+
+  chipUsed: string | null;
 
   // true until FPL marks the gameweek final.
   isProvisional: boolean;
+
+  note: string | null;
 }
 
 export interface GameweekLeaderboard {
   gameweekId: number;
 
-  lastUpdated: string;
+  lastUpdated: string | null;
 
   isProvisional: boolean;
 
+  // true when FPL is down and we show what we saved before.
+  isSavedCopy: boolean;
+
+  hasEntries: boolean;
+
+  // Entry IDs. More than one means a tie.
+  winners: number[];
+  winnerIsFinal: boolean;
+
   entries: LeaderboardEntry[];
+}
+
+// A month or the whole season.
+export interface PeriodLeaderboard {
+  title: string;
+  firstGameweek: number;
+  lastGameweek: number;
+  lastUpdated: string | null;
+  isProvisional: boolean;
+  isSavedCopy: boolean;
+  months: string[];
+  entries: PeriodEntry[];
+}
+
+export interface PeriodEntry {
+  entryId: number;
+  managerName: string;
+  teamName: string;
+  rank: number | null;
+  sharksPoints: number | null;
+  note: string | null;
+}
+
+export interface Member {
+  entryId: number;
+  managerName: string;
+  teamName: string;
+  season: string;
+  seasonPoints: number | null;
+  seasonRank: number | null;
+  memberCount: number;
+  lastUpdated: string | null;
+  isSavedCopy: boolean;
+  weeks: MemberWeek[];
+}
+
+export interface MemberWeek extends ScoreBreakdown {
+  gameweekId: number;
+  chipUsed: string | null;
+  captainName: string | null;
+  isProvisional: boolean;
+  note: string | null;
+  seasonRank: number | null;
+  rankChange: number | null;
 }
 
 export interface FixtureEvent {
@@ -90,4 +156,41 @@ export interface AdminLoginPayload {
 export interface AdminAuthResponse {
   success: boolean;
   message: string;
+}
+
+// Admin pages
+
+export interface AdminMember {
+  id: string;
+  entryId: number;
+  managerName: string;
+  teamName: string;
+  status: "pending" | "approved" | "removed";
+  joinedGameweek: number | null;
+  requestedAt: string | null;
+  approvedAt: string | null;
+  removedAt: string | null;
+}
+
+export interface EntryPerson {
+  id: string;
+  entryId: number;
+  managerName: string;
+  teamName: string;
+  isIn: boolean;
+}
+
+export interface EntryList {
+  gameweekId: number;
+  deadline: string;
+  isAfterDeadline: boolean;
+  lastChangedAt: string | null;
+  lastLateChangeAt: string | null;
+  people: EntryPerson[];
+}
+
+export interface SavedGameweek {
+  gameweekId: number;
+  saved: number;
+  missing: number;
 }

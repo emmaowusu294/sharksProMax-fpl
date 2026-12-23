@@ -8,6 +8,7 @@ import { useGameweek } from "@/context/GameweekContext";
 
 const NAV_LINKS = [
   { href: "/", label: "Home" },
+  { href: "/table", label: "Table" },
   { href: "/gameweeks", label: "Gameweeks" },
   { href: "/info", label: "Info" },
 ];
