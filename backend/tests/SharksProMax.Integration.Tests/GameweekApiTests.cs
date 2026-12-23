@@ -119,6 +119,18 @@ public class GameweekApiTests : IDisposable
     }
 
     [Fact]
+    public async Task Every_gameweek_has_its_deadline()
+    {
+        var gameweeks = await _client.GetFromJsonAsync<List<GameweekDto>>("/api/gameweeks");
+
+        // The fake FPL has gameweek 6 as the next one, on 8 September.
+        Assert.Equal(6, gameweeks!.Count);
+        Assert.Equal(
+            new DateTimeOffset(2026, 9, 8, 10, 0, 0, TimeSpan.Zero),
+            gameweeks.Single(gameweek => gameweek.Id == 6).DeadlineTime);
+    }
+
+    [Fact]
     public async Task Answers_are_compressed_and_never_saved_by_vercel()
     {
         var request = new HttpRequestMessage(HttpMethod.Get, "/api/gameweeks");
