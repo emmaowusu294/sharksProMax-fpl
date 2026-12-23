@@ -32,7 +32,7 @@ const person = (index, fpl, extra = {}) => {
 };
 
 const week = (gameweek, entries, extra = {}) => ({
-  gameweek, month: `Month ${Math.ceil(gameweek / 4)}`, matchDays: [], isFinal: true, hasEntries: true, entries, zeros: [], ...extra,
+  gameweek, month: `Month ${Math.ceil(gameweek / 4)}`, kickOffs: [], isFinal: true, hasEntries: true, entries, zeros: [], ...extra,
 });
 
 const scores = (...list) => list.map((points, index) => person(index, points));
@@ -46,14 +46,14 @@ test("there are at least 25 story types with at least 4 different wordings each"
   assert.equal(new Set(KINDS.map((kind) => kind.type)).size, KINDS.length);
 
   for (const kind of KINDS) {
-    const said = kind.say.map((words) => words({ a: "Ama", b: "Nii", n: 5, m: 7 })[0]);
+    const said = kind.say.map((words) => words({ a: "Ama", b: "Nii", n: 5, m: 7, gw: 9 })[0]);
     assert.ok(said.length >= 4, `${kind.type} has ${said.length}`);
     assert.equal(new Set(said).size, said.length, `${kind.type} says the same thing twice`);
   }
 });
 
 test("no wording mentions money or paying", () => {
-  const text = KINDS.flatMap((kind) => kind.say.map((words) => words({ a: "A", b: "B", n: 2, m: 3 }).join(" "))).join("\n");
+  const text = KINDS.flatMap((kind) => kind.say.map((words) => words({ a: "A", b: "B", n: 2, m: 3, gw: 9 }).join(" "))).join("\n");
   assert.doesNotMatch(text, /unpaid|\bpaid\b|\bpay\b|money|cash|prize|\bpot\b|gambl|\bbet\b|price|cedi/i);
 });
 
@@ -77,7 +77,7 @@ test("300 random seasons keep every rule", () => {
           benchBoostPoints: chip > 0.97 ? Math.round(random() * 20) : 0,
           isIn: isIn[index],
         });
-      }), { matchDays: gameweek === 18 ? ["2026-12-26"] : gameweek === 20 ? ["2027-01-01"] : [] }));
+      }), { kickOffs: gameweek === 18 ? ["2026-12-26T12:30:00Z"] : gameweek === 20 ? ["2027-01-01T17:30:00Z"] : [] }));
     }
 
     // Three gameweeks from each season, so the test stays quick.
@@ -251,11 +251,30 @@ test("a winner from the lower half reads clearly, with the real place", () => {
   const { main } = pickStories(weeks, 4, "final");
 
   assert.equal(main.type, "shock");
-  assert.match(`${main.headline} ${main.detail}`, /4th in the season.*70/);
+  assert.match(`${main.headline} ${main.detail}`, /4th in the season/);
 
-  const texts = kindOf("shock").say.map((words) => words({ a: "Theophilus", b: "", n: 93, m: 18 }).join(" "));
-  assert.ok(texts.includes("From the lower half to first. Theophilus was 18th in the season, then won the week with 93."));
+  const texts = kindOf("shock").say.map((words) => words({ a: "Theophilus", b: "", n: 93, m: 18, gw: 14 }).join(" "));
+  assert.ok(texts.includes("Theophilus came from the lower half to win. Theophilus was 18th in the season, then won the week with 93."));
   for (const text of texts) assert.match(text, /18th in the season/);
+});
+
+test("Boxing Day uses the real first kick-off, and looks ahead only before it", () => {
+  const list = scores(60, 50);
+  const boxing = kindOf("boxing-day");
+  const read = (extra) => {
+    const facts = gatherFacts([week(16, list), week(17, list, { kickOffs: ["2026-12-26T12:30:00Z", "2026-12-27T14:00:00Z"], ...extra })], 17);
+    const found = boxing.find(facts);
+    return [found, boxing.say.map((words) => words({ a: "", b: found.b, n: found.n, m: 0, gw: 17 }).join(" ")).join(" ")];
+  };
+  const time = new Date("2026-12-26T12:30:00Z").toTimeString().slice(0, 5);
+
+  const [ahead, before] = read({ isFinal: false, entries: scores(null, null) });
+  assert.equal(ahead.figure, "26 Dec");
+  assert.ok(before.includes(`Matches on Boxing Day. Save some jollof for the ${time} kick-off.`));
+
+  const [, after] = read({});
+  assert.doesNotMatch(after, /Save some|starts at|Eat early/);
+  assert.equal(boxing.find(gatherFacts([week(17, list, { kickOffs: ["2026-12-27T14:00:00Z"] })], 17)), null);
 });
 
 test("a winner with a season high gets both in the main story", () => {

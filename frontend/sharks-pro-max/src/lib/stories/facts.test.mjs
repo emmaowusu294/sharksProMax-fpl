@@ -15,7 +15,7 @@ const { KINDS } = await import("./kinds.ts");
 const { gatherFacts } = await import("./week.ts");
 const { speak } = await import("./you.ts");
 const { pickAll } = await import("./pick.ts");
-const { checkYou } = await import("./you.check.mjs");
+const { checkYou, checkPlain } = await import("./you.check.mjs");
 
 let seed = 11;
 const random = () => ((seed = (seed * 48271) % 2147483647) / 2147483647);
@@ -59,7 +59,7 @@ function makeSeason() {
     weeks.push({
       gameweek, entries, zeros: [], isFinal: true,
       month: MONTHS[Math.floor((gameweek - 1) / 4)],
-      matchDays: gameweek === 18 ? ["2026-12-26"] : gameweek === 20 ? ["2027-01-01"] : [],
+      kickOffs: gameweek === 18 ? ["2026-12-24T15:00:00Z", "2026-12-26T12:30:00Z", "2026-12-27T14:00:00Z"] : gameweek === 20 ? ["2027-01-01T17:30:00Z"] : [],
       hasEntries: entries.some((entry) => entry.isIn),
     });
   }
@@ -118,6 +118,8 @@ function recount(weeks, gameweek) {
 }
 
 const th = (n) => `${n}${[11, 12, 13].includes(n % 100) ? "th" : { 1: "st", 2: "nd", 3: "rd" }[n % 10] ?? "th"}`;
+// On the clock of this computer, like the website does it.
+const clock = (time) => { const date = new Date(time); return [date.getHours(), date.getMinutes()].map((n) => String(n).padStart(2, "0")).join(":"); };
 const minus = (n) => `\u2212${n}`;
 // The people at one place of a list of totals.
 const at = (map, index) => {
@@ -132,7 +134,7 @@ const lead = (map) => {
 // a and b: who it may be about. n, m, figure: the exact values.
 // ok: anything else that must be true. extra: numbers that the words may use.
 const RECOUNT = {
-  runaway: (r) => ({ ok: r.gap >= 15, a: [r.one], b: r.seconds, n: r.gap, m: r.top }),
+  runaway: (r) => ({ ok: r.gap >= 15, a: [r.one], b: r.seconds, n: r.gap, m: r.top, extra: [r.top - r.gap] }),
   "one-point": (r) => ({ ok: r.gap === 1, a: [r.one], b: r.seconds, n: r.top, m: r.top - 1 }),
   narrow: (r) => ({ ok: r.gap === 2 || r.gap === 3, a: [r.one], b: r.seconds, n: r.gap, m: r.top, extra: [r.top - r.gap] }),
   "shared-win": (r) => ({ ok: r.winners.length > 1, list: r.winners, n: r.top, m: r.winners.length }),
@@ -150,7 +152,7 @@ const RECOUNT = {
   "record-gap": (r) => ({ ok: r.books.length >= 4 && Math.max(...r.books.map((book) => book.gap)) < r.gap, a: [r.one], n: r.gap, m: r.top }),
   "record-score": (r) => ({ ok: r.books.length >= 4 && Math.max(...r.books.map((book) => book.top)) < r.top, a: [r.one], n: r.top, m: Math.max(...r.books.map((book) => book.top)) }),
   "low-win": (r) => ({ ok: r.books.length >= 4 && Math.min(...r.books.map((book) => book.top)) > r.top, a: [r.one], n: r.top, m: r.gap }),
-  win: (r) => ({ ok: r.one, a: [r.one], b: r.seconds, n: r.gap, m: r.top }),
+  win: (r) => ({ ok: r.one, a: [r.one], b: r.seconds, n: r.gap, m: r.top, extra: [r.top - r.gap] }),
   alone: (r) => ({ ok: r.ins.length === 1, a: r.ins, n: r.top }),
   "live-runaway": (r) => ({ ok: r.gap >= 15, a: [r.one], b: r.seconds, n: r.gap, m: r.top }),
   "live-close": (r) => ({ ok: r.gap >= 1 && r.gap <= 3, a: [r.one], b: r.seconds, n: r.gap, m: r.top }),
@@ -163,7 +165,7 @@ const RECOUNT = {
   "top-within-reach": (r) => ({ ok: lead(r.before) > 0, a: at(r.before, 0), b: at(r.before, 1), n: lead(r.before), m: Math.max(...r.before.values()), figure: `${lead(r.before)}`, extra: [lead(r.before) + 1] }),
   "on-a-run": (r) => {
     const best = Math.max(...r.ids.map((id) => r.streak(r.old, id)));
-    return { ok: best >= 3, a: r.ids.filter((id) => r.streak(r.old, id) === best), n: best, figure: `${best}\u00d7`, extra: [10] };
+    return { ok: best >= 3, a: r.ids.filter((id) => r.streak(r.old, id) === best), n: best, figure: `${best}`, extra: [10] };
   },
   "month-race": (r) => ({ ok: lead(r.month(r.old)) > 0, a: at(r.month(r.old), 0), b: at(r.month(r.old), 1), n: lead(r.month(r.old)), m: 0, figure: `+${lead(r.month(r.old))}` }),
   "fresh-start": (r) => ({ ok: true, n: r.now.gameweek }),
@@ -186,7 +188,7 @@ const RECOUNT = {
   climber: (r) => {
     const up = (id) => r.place(r.before, id) - r.place(r.after, id);
     const best = Math.max(...r.ids.map(up));
-    return { ok: best >= 4, a: r.ids.filter((id) => up(id) === best), n: best, m: (id) => r.place(r.after, id), figure: `+${best}` };
+    return { ok: best >= 4, a: r.ids.filter((id) => up(id) === best), n: best, m: (id) => r.place(r.after, id), figure: `+${best}`, extraOf: (id) => [r.place(r.before, id)] };
   },
   comeback: (r) => {
     const last = r.old.at(-1);
@@ -202,7 +204,7 @@ const RECOUNT = {
   "good-run": (r) => {
     const run = (id) => r.streak([...r.old, r.now], id);
     const best = Math.max(...r.ids.map(run));
-    return { ok: best >= 3, a: r.ids.filter((id) => run(id) === best), n: best, figure: `${best}\u00d7`, extra: [10] };
+    return { ok: best >= 3, a: r.ids.filter((id) => run(id) === best), n: best, figure: `${best}`, extra: [10] };
   },
   "order-changed": (r) => {
     const net = (id) => r.get(r.now, id).fplPoints - r.get(r.now, id).transferCost;
@@ -262,7 +264,7 @@ const RECOUNT = {
   "close-rivals": (r, found) => {
     const [x, y] = found.stars;
     const apart = [...r.old.slice(-3), r.now].map((week) => Math.abs(r.score(week, x) - r.score(week, y)));
-    return { ok: apart.length === 4 && Math.max(...apart) <= 3, a: [x], b: [y], n: 4, m: apart.at(-1), figure: `\u00b1${apart.at(-1)}`, extra: [3] };
+    return { ok: apart.length === 4 && Math.max(...apart) <= 3, a: [x], b: [y], n: 4, m: apart.at(-1), figure: `${apart.at(-1)}`, extra: [3] };
   },
   "beat-rival": (r, found) => {
     const [x, y] = found.stars;
@@ -273,9 +275,9 @@ const RECOUNT = {
   "high-week": (r) => ({ ok: r.mean(r.now) > Math.max(...r.old.map(r.mean)), n: r.mean(r.now), m: Math.max(...r.old.map(r.mean)), figure: `${r.mean(r.now)}` }),
   "low-week": (r) => ({ ok: r.mean(r.now) < Math.min(...r.old.map(r.mean)), n: r.mean(r.now), m: Math.min(...r.old.map(r.mean)), figure: `${r.mean(r.now)}` }),
   halfway: (r) => ({ ok: r.now.gameweek === 19, n: 19, figure: "19", extra: [38] }),
-  "final-day": (r) => ({ ok: r.now.gameweek === 38, n: 38, figure: "38" }),
-  "boxing-day": (r) => ({ ok: r.now.matchDays.includes("2026-12-26"), n: 26, figure: "26/12" }),
-  "new-year": (r) => ({ ok: r.now.matchDays.includes("2027-01-01"), n: 1, figure: "1/1" }),
+  "final-day": (r) => ({ ok: r.now.gameweek === 38, n: 38, figure: "38", extra: [38] }),
+  "boxing-day": (r) => ({ ok: r.now.gameweek === 18, text: clock("2026-12-26T12:30:00Z"), n: 0, figure: "26 Dec", extra: [26, ...clock("2026-12-26T12:30:00Z").split(":")] }),
+  "new-year": (r) => ({ ok: r.now.gameweek === 20, text: "1 January", figure: "1 Jan", extra: [1] }),
 };
 
 const NEEDS_ENTRIES_FREE = (kind, week, moment) => kind.everyone || week.hasEntries || moment === "before";
@@ -319,11 +321,17 @@ test("the second calculation agrees with every story and every wording", () => {
           // Now read every wording. It may only use names and numbers that the
           // second calculation knows.
           const people = [...(real.list ?? real.who ?? []), who, idOf(found.b)].filter(Boolean);
-          const numbers = [value(real.n), value(real.m), ...(real.extra ?? [])].map(String);
+          const numbers = [value(real.n), value(real.m), ...(real.extra ?? []), ...(real.extraOf?.(who) ?? []), gameweek].map(String);
           if (real.textOf) numbers.push(String(parseInt(found.b)));
 
+          // A big number always says what it counts.
+          assert.equal(Boolean(found.figure), Boolean(found.unit), `${where}: a number without a label`);
+          assert.doesNotMatch(`${found.figure} ${found.unit}`, /^\D?1 points|\//, where);
+
           for (const say of kind.say) {
-            const text = say({ a: found.a, b: found.b ?? "", n: found.n ?? 0, m: found.m ?? 0 }).join(" ");
+            const [headline, detail] = say({ a: found.a, b: found.b ?? "", n: found.n ?? 0, m: found.m ?? 0, gw: gameweek });
+            const text = `${headline} ${detail}`;
+            checkPlain(headline, [found.a, found.b], where);
             for (const number of text.match(/\d+/g) ?? []) {
               assert.ok(numbers.includes(number), `${where}: where does ${number} come from? "${text}"`);
             }
@@ -379,7 +387,7 @@ test("every weekly story about me says you", () => {
 
             if (!mine.has(entryId)) mine.set(entryId, gatherFacts(weeks, gameweek, entryId));
             const forMe = kind.find(mine.get(entryId));
-            const read = (item, words) => words({ a: item.a, b: item.b ?? "", n: item.n ?? 0, m: item.m ?? 0 });
+            const read = (item, words) => words({ a: item.a, b: item.b ?? "", n: item.n ?? 0, m: item.m ?? 0, gw: gameweek });
 
             for (const words of kind.say) {
               const text = read(forMe, words).map(speak).join(" ");

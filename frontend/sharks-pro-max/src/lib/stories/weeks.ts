@@ -10,11 +10,11 @@ export interface StoryHistory {
   weeks: StoryWeek[];
   // The month of each gameweek that has started.
   months: Record<number, string>;
-  // Days with matches, only for gameweeks around Christmas and New Year.
-  matchDays: Record<number, string[]>;
+  // The first kick-off of each day, only for gameweeks around Christmas and New Year.
+  kickOffs: Record<number, string[]>;
 }
 
-export const NO_HISTORY: StoryHistory = { weeks: [], months: {}, matchDays: {} };
+export const NO_HISTORY: StoryHistory = { weeks: [], months: {}, kickOffs: {} };
 
 export function getMoment(board: GameweekLeaderboard): Moment {
   if (!board.isProvisional) {
@@ -30,7 +30,7 @@ export function toStoryWeek(board: GameweekLeaderboard, history: StoryHistory): 
   return {
     gameweek: board.gameweekId,
     month: history.months[board.gameweekId] ?? "",
-    matchDays: history.matchDays[board.gameweekId] ?? [],
+    kickOffs: history.kickOffs[board.gameweekId] ?? [],
     isFinal: !board.isProvisional,
     hasEntries: board.hasEntries,
     entries: board.entries,
@@ -55,7 +55,7 @@ export function makeNextWeek(gameweek: number, history: StoryHistory): StoryWeek
     ? {
         gameweek,
         month: history.months[gameweek] ?? "",
-        matchDays: history.matchDays[gameweek] ?? [],
+        kickOffs: history.kickOffs[gameweek] ?? [],
         isFinal: false,
         hasEntries: false,
         entries: last.entries

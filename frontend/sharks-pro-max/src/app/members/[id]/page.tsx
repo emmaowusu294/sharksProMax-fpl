@@ -71,7 +71,7 @@ export default function MemberPage() {
             <div className={`${styles.shorts} -mx-5`}>
               {story.lines.map((line) => (
                 <div key={line.headline}>
-                  <Figure text={line.figure} />
+                  <Figure text={line.figure} unit={line.unit} />
                   <span className={styles.words}>
                     <b>{line.headline}</b>
                     {line.detail}

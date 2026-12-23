@@ -16,7 +16,9 @@ export interface LiveStory {
   headline: string;
   detail: string;
   figure: string | null;
-  sides: { name: string; value: number; isMe: boolean }[] | null;
+  // What the number counts, like "of 31 teams".
+  unit: string | null;
+  sides: { name: string; value: number; unit: string; isMe: boolean }[] | null;
   star: number | null;
   mine: boolean;
   score: number;
@@ -58,10 +60,12 @@ function tell(kind: LiveKind, draft: Draft, gameweek: number): LiveStory {
     headline,
     detail,
     figure: draft.figure ?? null,
+    unit: draft.unit ?? null,
     sides:
-      draft.sides?.map(({ name, value }) => ({
+      draft.sides?.map(({ name, value, unit }) => ({
         name: speak(name),
         value,
+        unit,
         // My own stories already say "You".
         isMe: isMe(name) || (kind.mine === true && name === "You"),
       })) ?? null,
@@ -81,6 +85,7 @@ function fromWeek(story: Story, gameweek: number, label: string): LiveStory {
     headline: story.headline,
     detail: story.detail,
     figure: story.figure,
+    unit: story.unit,
     sides: null,
     star: story.stars[0] ?? null,
     mine: false,

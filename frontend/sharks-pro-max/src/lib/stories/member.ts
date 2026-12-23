@@ -1,8 +1,10 @@
 import type { Member, MemberWeek } from "../types";
-import { ordinal, pts } from "./week";
+import { ordinal, pts, unitOf } from "./week";
 
 export interface MemberLine {
   figure: string;
+  // What the number counts.
+  unit: string;
   headline: string;
   detail: string;
 }
@@ -54,8 +56,9 @@ function tellWins(wins: number[]): MemberLine | null {
   if (wins.length === 0) return null;
 
   return {
-    figure: `${wins.length}\u00d7`,
-    headline: wins.length === 1 ? "A win on record." : `${wins.length} wins on record.`,
+    figure: `${wins.length}`,
+    unit: wins.length === 1 ? "win" : "wins",
+    headline: wins.length === 1 ? "One gameweek win on record." : `${wins.length} gameweek wins on record.`,
     detail:
       wins.length === 1
         ? `First place in gameweek ${wins[0]}.`
@@ -71,7 +74,8 @@ function tellClimb(weeks: MemberWeek[]): MemberLine | null {
   return before && now && before - now >= 3
     ? {
         figure: `+${before - now}`,
-        headline: "On the way up.",
+        unit: "places up",
+        headline: `Up ${before - now} places in the season.`,
         detail: `From ${ordinal(before)} to ${ordinal(now)} in the last 4 gameweeks.`,
       }
     : null;
@@ -86,6 +90,7 @@ function tellBestWeek(weeks: MemberWeek[]): MemberLine | null {
 
   return {
     figure: `${best}`,
+    unit: unitOf(best),
     headline: `The best week was gameweek ${week.gameweekId}.`,
     detail: week.captainName
       ? `${pts(best)}, with ${week.captainName} as captain.`
@@ -104,10 +109,11 @@ function tellHighestPlace(weeks: MemberWeek[]): MemberLine | null {
 
   return {
     figure: ordinal(highest),
-    headline: isNow ? "As high as it has been." : "The highest place so far.",
+    unit: "in the season",
+    headline: isNow ? `${ordinal(highest)} is the best place so far.` : `The best place so far was ${ordinal(highest)}.`,
     detail: isNow
-      ? `${ordinal(highest)} in the season is the best place since gameweek 3.`
-      : `${ordinal(highest)} in the season, last seen after gameweek ${last.gameweekId}.`,
+      ? "No place in the season was better since gameweek 3."
+      : `That was in the season, after gameweek ${last.gameweekId}.`,
   };
 }
 
@@ -121,8 +127,9 @@ function tellCaptain(weeks: MemberWeek[]): MemberLine | null {
 
   return first && first[1] >= 3 && first[1] > (second?.[1] ?? 0)
     ? {
-        figure: `${first[1]}\u00d7`,
-        headline: `${first[0]} gets the armband.`,
+        figure: `${first[1]}`,
+        unit: "times captain",
+        headline: `${first[0]} is the favourite captain.`,
         detail: `Captain in ${first[1]} of ${weeks.length} gameweeks, more than any other player.`,
       }
     : null;
@@ -137,8 +144,9 @@ function tellChips(weeks: MemberWeek[]): MemberLine | null {
   return total > 0
     ? {
         figure: `\u2212${total}`,
-        headline: "Chip points that stayed in FPL.",
-        detail: `${pts(total)} from Triple Captain and Bench Boost do not count here.`,
+        unit: `chip ${unitOf(total)}`,
+        headline: `We took off ${pts(total)} from chips.`,
+        detail: "Extra points from Triple Captain and Bench Boost do not count here.",
       }
     : null;
 }

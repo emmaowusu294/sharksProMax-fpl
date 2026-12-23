@@ -55,6 +55,15 @@
   white-space: nowrap;
 }
 
+/* What the number counts, next to it. */
+.figure small,
+.sides b small {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0;
+  white-space: normal;
+}
+
 /* ---- line: only words, with a rule on the left ---- */
 
 .feed > [data-look="line"] {
@@ -71,8 +80,17 @@
 }
 
 .feed > [data-look="number"] .figure {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
   margin: 6px 0 8px;
   font-size: 52px;
+}
+
+/* A long label takes two short lines next to the number. */
+.feed > [data-look="number"] .figure small {
+  min-width: 0;
+  line-height: 1.2;
 }
 
 /* ---- player: white, with the points on the right ---- */
@@ -94,7 +112,16 @@
   grid-column: 2;
   grid-row: 2;
   align-self: start;
+  max-width: 88px;
   font-size: 38px;
+  text-align: right;
+}
+
+.feed > [data-look="player"] .figure small {
+  display: block;
+  margin-top: 3px;
+  font-size: 14px;
+  line-height: 1.15;
 }
 
 .feed > [data-look="player"] .words {
@@ -130,6 +157,10 @@
   background: var(--lilac-deep);
   color: var(--purple);
   text-align: right;
+}
+
+.sides b small {
+  font-size: 14px;
 }
 
 .sides b {
