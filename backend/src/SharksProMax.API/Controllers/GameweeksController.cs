@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Mvc;
 using SharksProMax.Application.Fpl;
 using SharksProMax.Application.Fpl.DTOs;
+using SharksProMax.Infrastructure.Fpl;
+using SharksProMax.Infrastructure.Live;
 using SharksProMax.Infrastructure.Results;
 
 namespace SharksProMax.API.Controllers;
@@ -18,13 +20,16 @@ public class GameweeksController : ControllerBase
 
     private readonly IFplService _fplService;
     private readonly LeaderboardService _leaderboardService;
+    private readonly LiveService _liveService;
 
     public GameweeksController(
         IFplService fplService,
-        LeaderboardService leaderboardService)
+        LeaderboardService leaderboardService,
+        LiveService liveService)
     {
         _fplService = fplService;
         _leaderboardService = leaderboardService;
+        _liveService = liveService;
     }
 
     [HttpGet]
@@ -41,11 +46,21 @@ public class GameweeksController : ControllerBase
         return Ok(await _fplService.GetCurrentGameweekAsync(cancellationToken));
     }
 
+    // What is happening right now. "No content" means that live stories are
+    // switched off or cannot be made, and the website uses its other stories.
+    [HttpGet("live")]
+    public async Task<ActionResult<LiveDto>> GetLive(CancellationToken cancellationToken)
+    {
+        var live = await _liveService.GetAsync(cancellationToken);
+
+        return live is null ? NoContent() : Ok(live);
+    }
+
     [HttpGet("leaderboard")]
     public async Task<ActionResult<GameweekLeaderboardDto>> GetNewestLeaderboard(
         CancellationToken cancellationToken)
     {
-        var board = await _leaderboardService.GetGameweekAsync(null, cancellationToken);
+        var board = await GetBoardAsync(null, cancellationToken);
 
         return board is null ? NotFound(NothingYet) : Ok(board);
     }
@@ -55,9 +70,30 @@ public class GameweeksController : ControllerBase
         int gameweek,
         CancellationToken cancellationToken)
     {
-        var board = await _leaderboardService.GetGameweekAsync(gameweek, cancellationToken);
+        var board = await GetBoardAsync(gameweek, cancellationToken);
 
         return board is null ? NotFound(NothingYet) : Ok(board);
+    }
+
+    private async Task<GameweekLeaderboardDto?> GetBoardAsync(
+        int? gameweek,
+        CancellationToken cancellationToken)
+    {
+        GameweekLeaderboardDto? board = null;
+
+        try
+        {
+            board = await _leaderboardService.GetGameweekAsync(gameweek, cancellationToken);
+        }
+        catch (FplUnavailableException) when (
+            _liveService.GetKeptBoard(gameweek, null) is not null)
+        {
+            // Carry on below with the scores we kept.
+        }
+
+        return board is null or { IsSavedCopy: true }
+            ? _liveService.GetKeptBoard(gameweek, board) ?? board
+            : board;
     }
 
     [HttpGet("{gameweek:int}/fixtures")]

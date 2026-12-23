@@ -46,7 +46,7 @@ public class GameweekApiTests : IDisposable
             "/api/admin/results", "/api/admin/results/{gameweek}",
             "/api/fpl/managers",
             "/api/gameweeks", "/api/gameweeks/current",
-            "/api/gameweeks/leaderboard",
+            "/api/gameweeks/leaderboard", "/api/gameweeks/live",
             "/api/gameweeks/{gameweek}/fixtures", "/api/gameweeks/{gameweek}/leaderboard",
             "/api/leaderboards/months/{month}", "/api/leaderboards/season",
             "/api/members/join", "/api/members/{entryId}"

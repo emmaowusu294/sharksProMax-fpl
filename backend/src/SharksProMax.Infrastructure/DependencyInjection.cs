@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using SharksProMax.Application.Fpl;
 using SharksProMax.Infrastructure.Fpl;
+using SharksProMax.Infrastructure.Live;
 using SharksProMax.Infrastructure.Members;
 using SharksProMax.Infrastructure.Results;
 
@@ -16,6 +17,8 @@ public static class DependencyInjection
         // Singleton means one shared copy, so all visitors share one cache.
         services.AddSingleton<FplCache>();
         services.AddSingleton<FplHealth>();
+        services.AddSingleton<LiveSettings>();
+        services.AddSingleton<LastLiveAnswer>();
 
         services.AddHttpClient<FplApi>(client =>
         {
@@ -28,6 +31,7 @@ public static class DependencyInjection
         services.AddScoped<IFplService, FplService>();
         services.AddScoped<FplScoreReader>();
         services.AddScoped<LeaderboardService>();
+        services.AddScoped<LiveService>();
         services.AddScoped<ResultSaver>();
         services.AddScoped<MemberService>();
         services.AddScoped<EntryService>();

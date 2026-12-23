@@ -8,12 +8,10 @@ namespace SharksProMax.Infrastructure.Fpl;
 public class FplService : IFplService
 {
     private readonly FplApi _fplApi;
-    private readonly FplCache _cache;
 
-    public FplService(FplApi fplApi, FplCache cache)
+    public FplService(FplApi fplApi)
     {
         _fplApi = fplApi;
-        _cache = cache;
     }
 
     public async Task<GameweekStatusDto> GetCurrentGameweekAsync(
@@ -73,19 +71,10 @@ public class FplService : IFplService
         int gameweek,
         CancellationToken cancellationToken = default)
     {
-        return await _cache.GetAsync(
-            $"fixtures-{gameweek}",
-            () => LoadFixturesAsync(gameweek),
-            fixtures => FixtureCacheTime.Get(fixtures, DateTimeOffset.UtcNow),
-            cancellationToken);
-    }
-
-    private async Task<List<FixtureDto>> LoadFixturesAsync(int gameweek)
-    {
         // Fixtures only contain team and player IDs.
         // The names come from the bootstrap data.
-        var bootstrap = await _fplApi.GetBootstrapAsync();
-        var fixtures = await _fplApi.GetFixturesAsync(gameweek);
+        var bootstrap = await _fplApi.GetBootstrapAsync(cancellationToken);
+        var fixtures = await _fplApi.GetFixturesAsync(gameweek, cancellationToken);
 
         var teams = bootstrap.Teams.ToDictionary(team => team.Id);
         var players = bootstrap.Elements.ToDictionary(player => player.Id);

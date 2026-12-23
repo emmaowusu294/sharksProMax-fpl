@@ -79,10 +79,15 @@ public class FplApi
             cancellationToken);
     }
 
-    // Not cached here, because FplService caches the finished result.
-    public Task<List<FplFixture>> GetFixturesAsync(int gameweek)
+    public Task<List<FplFixture>> GetFixturesAsync(
+        int gameweek,
+        CancellationToken cancellationToken = default)
     {
-        return GetAsync<List<FplFixture>>($"api/fixtures/?event={gameweek}");
+        return _cache.GetAsync(
+            $"fixtures-{gameweek}",
+            () => GetAsync<List<FplFixture>>($"api/fixtures/?event={gameweek}"),
+            fixtures => FixtureCacheTime.Get(fixtures, _clock.GetUtcNow()),
+            cancellationToken);
     }
 
     // One manager's weekly points, transfer costs and chips for the season.
@@ -106,40 +111,61 @@ public class FplApi
             _ => TimeSpan.FromMinutes(5));
     }
 
+    // Nobody can change their team after the deadline, so we ask once. FPL
+    // changes the teams itself (automatic substitutions) after the last match,
+    // so we ask once more then, and a last time when the gameweek is final.
     public Task<FplPicksResponse> GetPicksAsync(
         int entryId,
         int gameweek,
-        bool isFinal)
+        SeasonInfo season)
     {
-        return _cache.GetAsync(
-            $"picks-{entryId}-{gameweek}-{isFinal}",
-            () => GetAsync<FplPicksResponse>(
-                $"api/entry/{entryId}/event/{gameweek}/picks/"),
-            _ => KeepScoresFor(isFinal));
-    }
+        var stage = season.FinalGameweeks.Contains(gameweek) ? "final"
+            : season.LatestIsFinished ? "finished"
+            : "open";
 
-    // Player ID -> points in that gameweek.
-    public Task<Dictionary<int, int>> GetPlayerPointsAsync(
-        int gameweek,
-        bool isFinal)
-    {
         return _cache.GetAsync(
-            $"player-points-{gameweek}-{isFinal}",
+            $"picks-{entryId}-{gameweek}-{stage}",
             async () =>
             {
-                var response = await GetAsync<FplLiveResponse>(
-                    $"api/event/{gameweek}/live/");
-
-                return response.Players.ToDictionary(
-                    player => player.Id,
-                    player => player.Stats.TotalPoints);
+                try
+                {
+                    return await GetAsync<FplPicksResponse>(
+                        $"api/entry/{entryId}/event/{gameweek}/picks/");
+                }
+                catch (FplUnavailableException exception) when (IsNotFound(exception.InnerException))
+                {
+                    // No team in this gameweek. We remember that for a while,
+                    // so 50 visitors do not ask for it 50 times.
+                    return new FplPicksResponse();
+                }
             },
-            _ => KeepScoresFor(isFinal));
+            team => team.Picks.Count > 0 ? TimeSpan.FromDays(7) : TimeSpan.FromMinutes(10));
     }
 
-    // Final scores do not change, so we can keep them longer.
-    private static TimeSpan KeepScoresFor(bool isFinal) =>
-        isFinal ? TimeSpan.FromHours(6) : TimeSpan.FromMinutes(2);
+    // What every player did in that gameweek. While a match is on we keep it
+    // for about a minute, and everybody who visits shares that one answer.
+    public async Task<FplLiveResponse> GetLiveAsync(int gameweek, bool isFinal)
+    {
+        // These say if a match is on. They are cached too.
+        var fixtures = isFinal ? [] : await GetFixturesAsync(gameweek);
+
+        return await _cache.GetAsync(
+            $"live-{gameweek}-{isFinal}",
+            async () =>
+            {
+                var live = await GetAsync<FplLiveResponse>($"api/event/{gameweek}/live/");
+
+                live.FetchedAt = _clock.GetUtcNow();
+
+                return live;
+            },
+            _ => isFinal
+                ? TimeSpan.FromHours(6)
+                : FixtureCacheTime.Get(fixtures, _clock.GetUtcNow()));
+    }
+
+    private static bool IsNotFound(Exception? exception) =>
+        exception is HttpRequestException { StatusCode: System.Net.HttpStatusCode.NotFound };
 
     // Turns every kind of FPL failure into one error type,
     // so the rest of the code only has to look for that one.
@@ -162,6 +188,14 @@ public class FplApi
             _health.Worked();
 
             return answer;
+        }
+        catch (HttpRequestException exception) when (IsNotFound(exception))
+        {
+            // FPL works, it just does not have this. For example the team of
+            // someone who joined FPL later. That does not mean FPL is down.
+            _health.Worked();
+
+            throw new FplUnavailableException(path, exception);
         }
         catch (Exception exception) when (
             exception is HttpRequestException   // FPL is down or said no

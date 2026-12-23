@@ -17,6 +17,11 @@ public class FakeFpl : HttpMessageHandler
     public bool IsFinal { get; set; } = true;
     public string? BrokenPath { get; set; }
 
+    // For the live tests: teams with their transfer cost, and two matches.
+    // Players 1 to 8 played on Tuesday, players 9 to 15 play on Wednesday.
+    public bool HasLiveTeams { get; set; }
+    public string? MissingPath { get; set; }
+
     // Gameweek 5 points for a manager, when a test needs a special number.
     public Dictionary<int, int> Points { get; } = [];
 
@@ -40,6 +45,11 @@ public class FakeFpl : HttpMessageHandler
         lock (this)
         {
             _running--;
+        }
+
+        if (MissingPath is not null && path.Contains(MissingPath))
+        {
+            return new HttpResponseMessage(HttpStatusCode.NotFound);
         }
 
         if (IsDown || (BrokenPath is not null && path.Contains(BrokenPath)))
@@ -85,6 +95,14 @@ public class FakeFpl : HttpMessageHandler
             return $$"""{"standings":{"has_next":false,"page":1,"results":[{{string.Join(",", people)}}] } }""";
         }
 
+        if (path.Contains("fixtures") && HasLiveTeams)
+        {
+            return """
+            [{"id":1,"event":5,"team_h":1,"team_a":2,"kickoff_time":"2026-09-01T12:00:00Z","started":true,"finished":false,"finished_provisional":true,"team_h_score":1,"team_a_score":0,"stats":[]},
+             {"id":2,"event":5,"team_h":2,"team_a":1,"kickoff_time":"2026-09-02T09:00:00Z","started":true,"finished":false,"finished_provisional":false,"team_h_score":0,"team_a_score":0,"stats":[]}]
+            """;
+        }
+
         if (path.Contains("fixtures"))
         {
             return """[{"id":1,"event":5,"team_h":1,"team_a":2,"kickoff_time":"2026-09-01T12:00:00Z","started":true,"finished":false,"stats":[{"identifier":"goals_scored","h":[{"element":10,"value":2}],"a":[]}]}]""";
@@ -94,7 +112,7 @@ public class FakeFpl : HttpMessageHandler
         if (path.Contains("/live/"))
         {
             var players = Enumerable.Range(1, 15).Select(id =>
-                $$"""{"id":{{id}},"stats":{"total_points":{{id}} } }""");
+                $$"""{"id":{{id}},"stats":{"total_points":{{id}} },"explain":[{"fixture":{{(id <= 8 ? 1 : 2)}},"stats":[{"identifier":"minutes","value":90,"points":2},{"identifier":"goals_scored","value":1,"points":{{id - 2}}}]}]}""");
 
             return $$"""{"elements":[{{string.Join(",", players)}}]}""";
         }
@@ -107,6 +125,17 @@ public class FakeFpl : HttpMessageHandler
 
             var picks = Enumerable.Range(1, 15).Select(id =>
                 $$"""{"element":{{id}},"position":{{id}},"multiplier":{{(id == tripled ? 3 : 1)}},"is_captain":{{(id == 8 ? "true" : "false")}},"is_vice_captain":{{(id == 9 ? "true" : "false")}}}""");
+
+            if (HasLiveTeams)
+            {
+                // A real team: the bench counts 0 times, unless it is boosted.
+                var isBoosted = path.Contains("/entry/2/");
+                picks = Enumerable.Range(1, 15).Select(id =>
+                    $$"""{"element":{{id}},"position":{{id}},"multiplier":{{(id == tripled ? 3 : id > 11 && !isBoosted ? 0 : id == 8 && tripled == 0 ? 2 : 1)}},"is_captain":{{(id == 8 ? "true" : "false")}},"is_vice_captain":{{(id == 9 ? "true" : "false")}}}""");
+                var active = tripled > 0 ? "\"3xc\"" : isBoosted ? "\"bboost\"" : "null";
+
+                return $$"""{"active_chip":{{active}},"entry_history":{"event_transfers_cost":{{(tripled > 0 ? 4 : 0)}}},"picks":[{{string.Join(",", picks)}}]}""";
+            }
 
             return $$"""{"picks":[{{string.Join(",", picks)}}]}""";
         }
