@@ -116,7 +116,14 @@ public class MemberService
             .ToListAsync(cancellationToken);
 
     // Gives false if the member does not exist.
-    public async Task<bool> ApproveAsync(Guid id, CancellationToken cancellationToken)
+    //
+    // startFresh only matters for someone who was a member before:
+    // false (Restore) keeps their first gameweek and all their old scores,
+    // true (Start fresh) counts them from the next deadline.
+    public async Task<bool> ApproveAsync(
+        Guid id,
+        bool startFresh,
+        CancellationToken cancellationToken)
     {
         var member = await _database.SharksParticipants.FindAsync([id], cancellationToken);
 
@@ -130,9 +137,8 @@ public class MemberService
             return true;
         }
 
-        // A new member starts at the next deadline. Someone who comes back
-        // keeps the gameweek they first joined in.
-        if (member.JoinedGameweek is null)
+        // A new member always starts at the next deadline.
+        if (startFresh || member.JoinedGameweek is null)
         {
             var season = await _reader.GetSeasonAsync(cancellationToken);
 
