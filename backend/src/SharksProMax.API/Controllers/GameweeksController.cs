@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using SharksProMax.Application.Fpl;
 using SharksProMax.Application.Fpl.DTOs;
+using SharksProMax.Infrastructure.Results;
 
 namespace SharksProMax.API.Controllers;
 
@@ -8,15 +9,19 @@ namespace SharksProMax.API.Controllers;
 [Route("api/gameweeks")]
 public class GameweeksController : ControllerBase
 {
-    private const int FirstGameweek = 1;
-    private const int LastGameweek = 38;
+    // Other controllers use these too.
+    public const int FirstGameweek = 1;
+    public const int LastGameweek = 38;
+
+    private static readonly object NothingYet =
+        new { message = "There are no scores for this yet." };
 
     private readonly IFplService _fplService;
-    private readonly ILeaderboardService _leaderboardService;
+    private readonly LeaderboardService _leaderboardService;
 
     public GameweeksController(
         IFplService fplService,
-        ILeaderboardService leaderboardService)
+        LeaderboardService leaderboardService)
     {
         _fplService = fplService;
         _leaderboardService = leaderboardService;
@@ -37,10 +42,22 @@ public class GameweeksController : ControllerBase
     }
 
     [HttpGet("leaderboard")]
-    public async Task<ActionResult<GameweekLeaderboardDto>> GetLeaderboard(
+    public async Task<ActionResult<GameweekLeaderboardDto>> GetNewestLeaderboard(
         CancellationToken cancellationToken)
     {
-        return Ok(await _leaderboardService.GetCurrentAsync(cancellationToken));
+        var board = await _leaderboardService.GetGameweekAsync(null, cancellationToken);
+
+        return board is null ? NotFound(NothingYet) : Ok(board);
+    }
+
+    [HttpGet("{gameweek:int}/leaderboard")]
+    public async Task<ActionResult<GameweekLeaderboardDto>> GetLeaderboard(
+        int gameweek,
+        CancellationToken cancellationToken)
+    {
+        var board = await _leaderboardService.GetGameweekAsync(gameweek, cancellationToken);
+
+        return board is null ? NotFound(NothingYet) : Ok(board);
     }
 
     [HttpGet("{gameweek:int}/fixtures")]

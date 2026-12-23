@@ -5,14 +5,18 @@ It shows the league table with our own scoring rules, the fixtures and live
 match details.
 
 **Live:** https://sharkspromax.vercel.app
+**Code:** https://github.com/emmaowusu294/sharksProMax-fpl
 
 ## What it does
 
-- Leaderboard for the latest gameweek, worked out with Sharks scoring
+- Leaderboards for each gameweek, month and season, with Sharks scoring
+- The weekly winner, chosen from the people who are in that week
+- A page for each member: weekly points, rank, captain and chips
 - Fixtures, scores, goals and assists for every gameweek
-- A login for the admin (member management is coming)
+- Saved results, so the tables still work when FPL is down
+- Admin pages for members, weekly entries and results
 
-There are no member accounts. Everything visitors see comes from FPL.
+Members do not log in. "This is me" only remembers your team on your phone.
 
 ## Sharks scoring
 
@@ -42,21 +46,36 @@ The browser never talks to Azure directly. See
 
 ## Run it on your computer
 
-You need Node 22 and the .NET 10 SDK.
+You need Node 22, the .NET 10 SDK and PostgreSQL.
+
+```bash
+git clone https://github.com/emmaowusu294/sharksProMax-fpl.git
+```
 
 **1. Set the API secrets** (once, from `backend/src/SharksProMax.API`):
 
 ```bash
 dotnet user-secrets set "Admin:AccessCode" "any-code-for-testing"
+dotnet user-secrets set "ConnectionStrings:DevelopmentConnection" "Host=localhost;Port=5432;Database=sharks_dev;Username=postgres;Password=YOUR_PASSWORD"
 ```
 
-**2. Start the API** (from the same folder):
+**2. Prepare the local database** (from `backend`). This creates `sharks_dev`
+and its tables:
+
+```bash
+dotnet ef database update --project src/SharksProMax.Infrastructure --startup-project src/SharksProMax.API
+```
+
+Then open `backend/database/part-c.sql` in pgAdmin, on `sharks_dev`, and run it.
+It adds the league managers as members.
+
+**3. Start the API** (from `backend/src/SharksProMax.API`):
 
 ```bash
 dotnet run --launch-profile http
 ```
 
-**3. Start the website** (from `frontend/sharks-pro-max`). Create `.env.local`:
+**4. Start the website** (from `frontend/sharks-pro-max`). Create `.env.local`:
 
 ```env
 NEXT_PUBLIC_API_URL=http://localhost:5157
@@ -77,12 +96,8 @@ On your computer the API uses `ConnectionStrings:DevelopmentConnection`. It
 never uses `DefaultConnection`, which is the live database, and it **refuses to
 start** if both point at the same host.
 
-The default is a PostgreSQL on your own computer. To use a separate Neon branch:
-
-```bash
-dotnet user-secrets set "ConnectionStrings:DevelopmentConnection" "Host=...;Database=...;Username=...;Password=..."
-dotnet user-secrets set "Database:ProductionHost" "the-live-host-name"
-```
+`dotnet ef` follows the same rule, so it cannot change the live database. For
+the live one we run a checked SQL script by hand in Neon.
 
 ## Settings
 
@@ -105,14 +120,15 @@ From `backend`:
 dotnet test SharksProMax.slnx
 ```
 
-The tests use a fake FPL and a made-up database address, so they are safe to
-run at any time.
+The tests use a fake FPL. Some also use your local `sharks_dev` database. Each
+one works in its own temporary corner and cleans up, so your own data is safe.
+They refuse to run on any other host or database.
 
 ## Deploying
 
 Pushing to `main` deploys the website on Vercel. If `backend/` changed, it also
-deploys the API to Azure. When both change, push the API first, wait until it is
-live, then push the website.
+deploys the API to Azure. When everything changes, go in this order: database
+script, API, website. Wait for each one to finish.
 
 ## License
 

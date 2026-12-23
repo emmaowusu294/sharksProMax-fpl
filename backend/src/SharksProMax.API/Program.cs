@@ -26,6 +26,12 @@ builder.Services.AddInfrastructure();
 builder.Services.AddLoginRateLimit();
 builder.Services.AddExceptionHandler<FriendlyErrorHandler>();
 
+// Our tests switch this off, so they control what gets saved.
+if (builder.Configuration.GetValue("Results:SaveAutomatically", true))
+{
+    builder.Services.AddHostedService<AutomaticResultSaver>();
+}
+
 // Makes answers smaller, so the site loads faster on mobile data.
 builder.Services.AddResponseCompression(options =>
 {
@@ -48,21 +54,6 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
     // request must pass through Azure's server, so the last address is real.
     options.KnownIPNetworks.Clear();
     options.KnownProxies.Clear();
-});
-
-// The website now calls the API through its own address, so browsers no longer
-// need CORS. We keep it for pages that were already open during the update.
-// It can be removed in Part C.
-builder.Services.AddCors(options =>
-{
-    options.AddPolicy("Frontend", policy => policy
-        .WithOrigins(
-            "http://localhost:3000",
-            "https://the-sharks-pro-max.vercel.app",
-            "https://sharkspromax.vercel.app")
-        .AllowAnyHeader()
-        .AllowAnyMethod()
-        .AllowCredentials());
 });
 
 builder.Services
@@ -121,8 +112,6 @@ if (!app.Environment.IsDevelopment())
 {
     app.UseHttpsRedirection();
 }
-
-app.UseCors("Frontend");
 
 app.UseAuthentication();
 app.UseAuthorization();

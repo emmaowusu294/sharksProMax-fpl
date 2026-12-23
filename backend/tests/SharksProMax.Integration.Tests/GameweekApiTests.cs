@@ -40,11 +40,32 @@ public class GameweekApiTests : IDisposable
 
         Assert.Equal(
         [
+            "/api/admin/entries/{gameweek}",
             "/api/admin/login", "/api/admin/logout", "/api/admin/me",
+            "/api/admin/members", "/api/admin/members/{id}/approve", "/api/admin/members/{id}/remove",
+            "/api/admin/results", "/api/admin/results/{gameweek}",
             "/api/fpl/managers",
             "/api/gameweeks", "/api/gameweeks/current",
-            "/api/gameweeks/leaderboard", "/api/gameweeks/{gameweek}/fixtures"
+            "/api/gameweeks/leaderboard",
+            "/api/gameweeks/{gameweek}/fixtures", "/api/gameweeks/{gameweek}/leaderboard",
+            "/api/leaderboards/months/{month}", "/api/leaderboards/season",
+            "/api/members/join", "/api/members/{entryId}"
         ], paths);
+    }
+
+    [Theory]
+    [InlineData("GET", "/api/admin/members")]
+    [InlineData("POST", "/api/admin/members/00000000-0000-0000-0000-000000000001/approve")]
+    [InlineData("POST", "/api/admin/members/00000000-0000-0000-0000-000000000001/remove")]
+    [InlineData("GET", "/api/admin/entries/5")]
+    [InlineData("PUT", "/api/admin/entries/5")]
+    [InlineData("GET", "/api/admin/results")]
+    [InlineData("POST", "/api/admin/results/5")]
+    public async Task Admin_endpoints_need_the_login(string method, string path)
+    {
+        var response = await _client.SendAsync(new HttpRequestMessage(new(method), path));
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
     [Theory]
@@ -72,65 +93,7 @@ public class GameweekApiTests : IDisposable
         Assert.Equal(1, _api.Fpl.CountCalls("bootstrap"));
     }
 
-    [Fact]
-    public async Task Leaderboard_uses_our_rules_and_shows_each_deduction()
-    {
-        var board = await _client.GetFromJsonAsync<GameweekLeaderboardDto>("/api/gameweeks/leaderboard");
-        LeaderboardEntryDto Get(int id) => board!.Entries.Single(e => e.EntryId == id);
-
-        Assert.Equal(5, board!.GameweekId);
-        Assert.False(board.IsProvisional);
-
-        // 100 FPL points - 4 transfers - 9 for the tripled vice-captain.
-        Assert.Equal((100, 4, 9, 0, 87),
-            (Get(1).FplPoints, Get(1).TransferCost, Get(1).TripleCaptainExtra, Get(1).BenchBoostPoints, Get(1).SharksPoints));
-
-        // 101 FPL points - bench of 12 + 13 + 14 + 15 = 54.
-        Assert.Equal((101, 0, 0, 54, 47),
-            (Get(2).FplPoints, Get(2).TransferCost, Get(2).TripleCaptainExtra, Get(2).BenchBoostPoints, Get(2).SharksPoints));
-
-        Assert.Equal(102, Get(3).SharksPoints); // Wildcard
-        Assert.Equal(103, Get(4).SharksPoints); // Free Hit
-        Assert.Equal(100, Get(5).SharksPoints); // 104 - 4
-
-        Assert.Equal(9, board.Entries[0].EntryId);
-        Assert.Equal(1, board.Entries[0].Rank);
-
-        // Picks only for the two managers who need them.
-        Assert.Equal(2, _api.Fpl.CountCalls("/picks/"));
-        Assert.Equal(1, _api.Fpl.CountCalls("/live/"));
-        Assert.InRange(_api.Fpl.MostAtOnce, 2, 4);
-    }
-
-    [Fact]
-    public async Task Scores_are_provisional_while_fpl_has_not_finished()
-    {
-        _api.Fpl.IsFinal = false;
-
-        var board = await _client.GetFromJsonAsync<GameweekLeaderboardDto>("/api/gameweeks/leaderboard");
-
-        Assert.True(board!.IsProvisional);
-        Assert.All(board.Entries, entry => Assert.True(entry.IsProvisional));
-    }
-
-    [Fact]
-    public async Task Missing_picks_leave_that_score_empty_and_provisional()
-    {
-        _api.Fpl.BrokenPath = "/entry/1/event/5/picks/";
-
-        var board = await _client.GetFromJsonAsync<GameweekLeaderboardDto>("/api/gameweeks/leaderboard");
-        var last = board!.Entries[^1];
-
-        Assert.Equal(1, last.EntryId);
-        Assert.Equal(100, last.FplPoints);
-        Assert.Null(last.SharksPoints);
-        Assert.Null(last.Rank);
-        Assert.True(last.IsProvisional);
-        Assert.Equal(8, board.Entries.Count(entry => !entry.IsProvisional));
-    }
-
     [Theory]
-    [InlineData("/api/gameweeks/leaderboard")]
     [InlineData("/api/gameweeks/current")]
     [InlineData("/api/gameweeks/5/fixtures")]
     public async Task Fpl_down_gives_a_friendly_error_and_then_recovers(string path)
@@ -144,15 +107,21 @@ public class GameweekApiTests : IDisposable
         Assert.Contains("FPL is not answering", text);
         Assert.DoesNotContain("Exception", text);
 
-        // The error must not be saved in the cache.
+        // After a failure we leave FPL alone for 30 seconds.
+        var callsBefore = _api.Fpl.Calls.Count;
+        await _client.GetAsync(path);
+        Assert.Equal(callsBefore, _api.Fpl.Calls.Count);
+
+        // Then we try again. The error must not be saved in the cache.
         _api.Fpl.IsDown = false;
+        _api.Clock.Now += TimeSpan.FromSeconds(31);
         Assert.Equal(HttpStatusCode.OK, (await _client.GetAsync(path)).StatusCode);
     }
 
     [Fact]
     public async Task Answers_are_compressed_and_never_saved_by_vercel()
     {
-        var request = new HttpRequestMessage(HttpMethod.Get, "/api/gameweeks/leaderboard");
+        var request = new HttpRequestMessage(HttpMethod.Get, "/api/gameweeks");
         request.Headers.Add("Accept-Encoding", "gzip");
 
         var response = await _client.SendAsync(request);

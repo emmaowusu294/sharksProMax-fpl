@@ -1,8 +1,8 @@
 using Microsoft.Extensions.DependencyInjection;
 using SharksProMax.Application.Fpl;
-using SharksProMax.Application.Participants.Interfaces;
 using SharksProMax.Infrastructure.Fpl;
-using SharksProMax.Infrastructure.Persistence.Repositories;
+using SharksProMax.Infrastructure.Members;
+using SharksProMax.Infrastructure.Results;
 
 namespace SharksProMax.Infrastructure;
 
@@ -15,6 +15,7 @@ public static class DependencyInjection
 
         // Singleton means one shared copy, so all visitors share one cache.
         services.AddSingleton<FplCache>();
+        services.AddSingleton<FplHealth>();
 
         services.AddHttpClient<FplApi>(client =>
         {
@@ -25,10 +26,11 @@ public static class DependencyInjection
         });
 
         services.AddScoped<IFplService, FplService>();
-        services.AddScoped<ILeaderboardService, LeaderboardService>();
-
-        // Not used yet. Part C builds member management on top of this.
-        services.AddScoped<ISharksParticipantRepository, SharksParticipantRepository>();
+        services.AddScoped<FplScoreReader>();
+        services.AddScoped<LeaderboardService>();
+        services.AddScoped<ResultSaver>();
+        services.AddScoped<MemberService>();
+        services.AddScoped<EntryService>();
 
         return services;
     }

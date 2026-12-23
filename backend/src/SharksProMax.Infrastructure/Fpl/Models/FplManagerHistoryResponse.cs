@@ -1,4 +1,4 @@
-﻿using System.Text.Json.Serialization;
+using System.Text.Json.Serialization;
 
 namespace SharksProMax.Infrastructure.Fpl.Models;
 
@@ -9,6 +9,11 @@ public class FplManagerHistoryResponse
 
     [JsonPropertyName("chips")]
     public List<FplChip> Chips { get; set; } = [];
+
+    // Not from FPL. We write down when we asked, so visitors can see
+    // how fresh the scores are.
+    [JsonIgnore]
+    public DateTimeOffset FetchedAt { get; set; }
 }
 
 public class FplManagerGameweekHistory

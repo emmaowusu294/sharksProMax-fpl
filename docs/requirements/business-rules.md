@@ -37,6 +37,33 @@ from FPL's own total, because FPL has already taken transfer costs off it.
 - Only Sharks points decide the rank.
 - Equal points share a rank, and the next rank is skipped: 1st, 1st, 3rd.
 
+## Weekly entries and the winner
+
+- An admin ticks who is in for each gameweek.
+- The winner is the entrant with the most Sharks points. Entrants who tie share
+  the win.
+- Someone who is not in can be top of "Everyone", but cannot win the week.
+- If nobody is ticked yet, the site says "Entries not confirmed yet" and names
+  no winner.
+- The winner is final only after FPL marks the gameweek final.
+- Changing the list after the deadline needs a confirmation, and the time is
+  recorded.
+
+## Members
+
+- A person finds their team in our FPL league and asks to join. An admin
+  approves them.
+- Month and season tables include every approved member.
+- A new member counts from the first deadline after they were approved. Earlier
+  gameweeks count as 0, with a note. The same is true for weeks before someone
+  had an FPL team.
+- Removing a member hides them, but keeps their old results and wins.
+- Someone who comes back keeps the gameweek they first joined in.
+
+## Saved results
+
+A gameweek is saved after FPL marks it final. A saved score never changes.
+
 ## Provisional scores
 
 A score is provisional until FPL marks the gameweek final. It is also

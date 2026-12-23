@@ -173,11 +173,4 @@ public class AdminLoginTests : IDisposable
 
         Assert.Equal(TimeSpan.FromSeconds(10), client.Timeout);
     }
-
-    private class TestClock : TimeProvider
-    {
-        public DateTimeOffset Now { get; set; } = DateTimeOffset.UnixEpoch;
-
-        public override DateTimeOffset GetUtcNow() => Now;
-    }
 }

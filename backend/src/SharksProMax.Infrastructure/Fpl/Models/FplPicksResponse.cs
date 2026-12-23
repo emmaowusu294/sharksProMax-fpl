@@ -19,4 +19,7 @@ public class FplPick
 
     [JsonPropertyName("multiplier")]
     public int Multiplier { get; set; }
+
+    [JsonPropertyName("is_captain")]
+    public bool IsCaptain { get; set; }
 }

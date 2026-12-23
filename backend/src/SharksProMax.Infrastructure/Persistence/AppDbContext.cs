@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using SharksProMax.Domain.Entities;
 
 namespace SharksProMax.Infrastructure.Persistence;
@@ -10,9 +10,13 @@ public class AppDbContext : DbContext
     {
     }
 
+    // An archive of an old feature. Nothing reads or adds to it.
     public DbSet<Payment> Payments => Set<Payment>();
+
     public DbSet<SharksParticipant> SharksParticipants =>
         Set<SharksParticipant>();
+    public DbSet<GameweekResult> GameweekResults => Set<GameweekResult>();
+    public DbSet<GameweekEntry> GameweekEntries => Set<GameweekEntry>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
