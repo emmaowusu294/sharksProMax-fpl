@@ -1,13 +1,11 @@
 import "server-only";
 
+import { API_ORIGIN } from "./api-origin";
 import type { Gameweek } from "./types";
 
-const API_URL =
-  process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ??
-  "http://localhost:5157";
 
 export async function getCurrentGameweekCached(): Promise<Gameweek> {
-  const response = await fetch(`${API_URL}/api/gameweeks/current`, {
+  const response = await fetch(`${API_ORIGIN}/api/gameweeks/current`, {
     next: { revalidate: 60 }, // Revalidate every 60 seconds
   });
 

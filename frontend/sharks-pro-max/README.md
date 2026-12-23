@@ -10,7 +10,7 @@ You need Node 22.
 Create a file called `.env.local` with the address of your API:
 
 ```bash
-NEXT_PUBLIC_API_URL=https://localhost:7037
+NEXT_PUBLIC_API_URL=http://localhost:5157
 ```
 
 Then run:
@@ -25,6 +25,8 @@ Open http://localhost:3000.
 ## Settings
 
 - `NEXT_PUBLIC_API_URL`: the API the site talks to.
+- `SHARKS_PROXY_SECRET`: shared key, the same as `Proxy__Secret` on Azure. Not
+  needed on your computer.
 - `NEXT_PUBLIC_GA_ID`: Google Analytics ID. Optional.
 
 Never commit `.env` files.
@@ -51,8 +53,10 @@ src/
     members/      "find your team" search, ready for the join page
     ui/           small shared pieces
   context/        shares the current gameweek with every page
+  middleware.ts   passes /api/... on to the real API
   lib/
     api.ts        calls to the API from the browser
+    api-origin.ts the real API address
     server-api.ts calls to the API from the server
     types.ts      shapes of the data the API returns
 ```

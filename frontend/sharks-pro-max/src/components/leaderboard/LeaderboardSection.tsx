@@ -4,8 +4,7 @@ import { useState } from "react";
 import type { GameweekLeaderboard } from "@/lib/types";
 import LeaderboardModal from "./LeaderboardModal";
 import { sendGAEvent } from "@next/third-parties/google";
-import ChipIndicator from "./ChipIndicator";
-import ExtraTransferIndicator from "./ExtraTransferIndicator";
+import ScoreBadges from "./ScoreBadges";
 
 interface LeaderboardSectionProps {
   leaderboard: GameweekLeaderboard;
@@ -18,7 +17,7 @@ export default function LeaderboardSection({
 
   const topFive = leaderboard.entries.slice(0, 5);
 
-  const getRankClassName = (rank: number) => {
+  const getRankClassName = (rank: number | null) => {
     switch (rank) {
       case 1:
         return "text-cyan";
@@ -38,6 +37,7 @@ export default function LeaderboardSection({
           <div>
             <p className="eyebrow text-cyan">
               Latest result · GW {leaderboard.gameweekId}
+              {leaderboard.isProvisional && " · Provisional"}
             </p>
 
             <h2 className="font-display mt-2 text-2xl font-bold text-ink sm:text-3xl">
@@ -52,7 +52,7 @@ export default function LeaderboardSection({
         <div className="mt-6 divide-y divide-line">
           {topFive.map((entry) => (
             <div
-              key={`${entry.rank}-${entry.teamName}`}
+              key={entry.entryId}
               className="flex items-center gap-4 py-4"
             >
               {/* Rank */}
@@ -61,7 +61,7 @@ export default function LeaderboardSection({
                   entry.rank,
                 )}`}
               >
-                {entry.rank}
+                {entry.rank ?? "–"}
               </div>
 
               {/* Manager and team */}
@@ -71,10 +71,9 @@ export default function LeaderboardSection({
                     {entry.teamName}
                   </p>
 
-                  <ChipIndicator chipUsed={entry.chipUsed} />
-
-                  <ExtraTransferIndicator
-                    hasExtraTransfers={entry.hasExtraTransfers}
+                  <ScoreBadges
+                    chipUsed={entry.chipUsed}
+                    transferCost={entry.transferCost}
                   />
                 </div>
 
@@ -86,7 +85,7 @@ export default function LeaderboardSection({
               {/* Points */}
               <div className="text-right">
                 <p className="scoreboard-digit text-xl font-bold text-ink">
-                  {entry.points}
+                  {entry.sharksPoints ?? "–"}
                 </p>
 
                 <p className="eyebrow text-[9px] text-ink-faint">PTS</p>

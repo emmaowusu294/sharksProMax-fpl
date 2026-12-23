@@ -2,8 +2,16 @@
 
 import { useEffect, useMemo, useState } from "react";
 import type { GameweekLeaderboard } from "@/lib/types";
-import ChipIndicator from "./ChipIndicator";
-import ExtraTransferIndicator from "./ExtraTransferIndicator";
+import ScoreBadges from "./ScoreBadges";
+
+// Explains the badges at the bottom of the list.
+const BADGE_KEY = [
+  { chipUsed: null, transferCost: 4, text: "Points lost on transfers" },
+  { chipUsed: "3xc", transferCost: 0, text: "Triple Captain" },
+  { chipUsed: "bboost", transferCost: 0, text: "Bench Boost" },
+  { chipUsed: "wildcard", transferCost: 0, text: "Wildcard" },
+  { chipUsed: "freehit", transferCost: 0, text: "Free Hit" },
+];
 
 interface LeaderboardModalProps {
   leaderboard: GameweekLeaderboard;
@@ -95,6 +103,7 @@ export default function LeaderboardModal({
           <div>
             <p className="eyebrow text-cyan">
               Latest result · GW {leaderboard.gameweekId}
+              {leaderboard.isProvisional && " · Provisional"}
             </p>
 
             <h2
@@ -131,11 +140,11 @@ export default function LeaderboardModal({
           {filteredEntries.length > 0 ? (
             filteredEntries.map((entry) => (
               <div
-                key={`${entry.rank}-${entry.teamName}`}
+                key={entry.entryId}
                 className="flex items-center gap-4 border-b border-line py-4 last:border-b-0"
               >
                 <div className="scoreboard-digit w-8 text-lg font-bold text-ink-muted">
-                  {entry.rank}
+                  {entry.rank ?? "–"}
                 </div>
 
                 <div className="min-w-0 flex-1">
@@ -144,10 +153,9 @@ export default function LeaderboardModal({
                       {entry.teamName}
                     </p>
 
-                    <ChipIndicator chipUsed={entry.chipUsed} />
-
-                    <ExtraTransferIndicator
-                      hasExtraTransfers={entry.hasExtraTransfers}
+                    <ScoreBadges
+                      chipUsed={entry.chipUsed}
+                      transferCost={entry.transferCost}
                     />
                   </div>
 
@@ -158,7 +166,7 @@ export default function LeaderboardModal({
 
                 <div className="text-right">
                   <p className="scoreboard-digit text-xl font-bold text-ink">
-                    {entry.points}
+                    {entry.sharksPoints ?? "–"}
                   </p>
 
                   <p className="eyebrow text-[9px] text-ink-faint">PTS</p>
@@ -185,22 +193,12 @@ export default function LeaderboardModal({
           </p>
 
           <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-ink-muted">
-            <span className="font-semibold text-ink-faint">INDICATORS :</span>
-
-            <span className="flex items-center gap-1.5">
-              <ChipIndicator chipUsed="3xc" />
-              Triple Captain used
-            </span>
-
-            <span className="flex items-center gap-1.5">
-              <ChipIndicator chipUsed="bboost" />
-              Bench Boost used
-            </span>
-
-            <span className="flex items-center gap-1.5">
-              <ExtraTransferIndicator hasExtraTransfers />
-              Extra transfer(s) made
-            </span>
+            {BADGE_KEY.map(({ text, ...badge }) => (
+              <span key={text} className="flex items-center gap-1.5">
+                <ScoreBadges {...badge} />
+                {text}
+              </span>
+            ))}
           </div>
         </div>
       </div>
