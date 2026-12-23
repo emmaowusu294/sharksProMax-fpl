@@ -6,8 +6,9 @@ import { ME } from "./you";
 export interface StoryWeek {
   gameweek: number;
   month: string;
-  // Days with matches, like "2026-12-26".
-  matchDays: string[];
+  // The first kick-off of each day, like "2026-12-26T12:30:00Z". Only filled
+  // in around Christmas and New Year.
+  kickOffs: string[];
   isFinal: boolean;
   hasEntries: boolean;
   entries: LeaderboardEntry[];
@@ -165,6 +166,9 @@ export function ordinal(place: number): string {
 
 // "1 point" but "2 points"
 export const pts = (count: number) => `${count} point${count === 1 ? "" : "s"}`;
+
+// Under a big number: "point" or "points".
+export const unitOf = (count: number) => (count === 1 ? "point" : "points");
 
 // "Ama", "Ama and Nii", "Ama, Nii and Yaw"
 export function listNames(names: string[]): string {

@@ -64,10 +64,20 @@
   font-weight: 500;
 }
 
-.story > .figure {
-  display: inline-block;
+.story > .count {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
   margin-top: 6px;
+}
+
+.story > .count .figure {
   font-size: 44px;
+}
+
+.story > .count small {
+  font-size: 16px;
 }
 
 .scores {
@@ -187,13 +197,34 @@
 
 .shorts > * {
   display: grid;
-  grid-template-columns: 76px 1fr;
+  grid-template-columns: 84px 1fr;
   align-items: start;
   gap: 12px;
   width: 100%;
   min-height: 44px;
   padding: 10px 20px;
   text-align: left;
+}
+
+/* The number, and under it what it counts. */
+.count {
+  display: grid;
+  justify-items: start;
+  gap: 3px;
+}
+
+.count small {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.scores small {
+  display: block;
+  margin-top: 2px;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0;
 }
 
 .figure {

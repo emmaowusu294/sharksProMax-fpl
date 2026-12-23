@@ -17,7 +17,7 @@ const { pickLive } = await import("./pick.ts");
 const { keepOrder } = await import("./order.ts");
 const { findKickOff, hasNoPoints, makeLineup } = await import("./lineup.ts");
 const { ME, speak } = await import("../stories/you.ts");
-const { checkYou } = await import("../stories/you.check.mjs");
+const { checkYou, checkPlain } = await import("../stories/you.check.mjs");
 const { pickStories } = await import("../stories/pick.ts");
 
 let seed = 5;
@@ -98,10 +98,10 @@ function makeDay(phase, size, hasEntries) {
 
 function makeWeeks(live) {
   const old = [1, 2, 3, 4, 5].map((gameweek) => ({
-    gameweek, month: "December", matchDays: [], isFinal: true, hasEntries: false, zeros: [],
+    gameweek, month: "December", kickOffs: [], isFinal: true, hasEntries: false, zeros: [],
     entries: live.board.entries.map((entry) => { const points = 30 + upTo(50); return { ...entry, isIn: false, isProvisional: false, fplPoints: points, transferCost: 0, sharksPoints: points }; }),
   }));
-  return [...old, { gameweek: 6, month: "December", matchDays: [], isFinal: !live.board.isProvisional, hasEntries: live.board.hasEntries, zeros: [], entries: live.board.entries }];
+  return [...old, { gameweek: 6, month: "December", kickOffs: [], isFinal: !live.board.isProvisional, hasEntries: live.board.hasEntries, zeros: [], entries: live.board.entries }];
 }
 
 // ---- The second calculation -------------------------------------------------
@@ -148,7 +148,7 @@ const RECOUNT = {
   assists: (r, d) => { const p = r.player(d.player); return { ok: r.stat(p, "assists") > 1, numbers: [r.stat(p, "assists"), p.points, r.plays(p.id).length, r.captains(p.id).length], figure: `${p.points}` }; },
   "clean-sheet": (r, d) => { const kept = r.live.players.filter((p) => p.club === d.key && p.role < 3 && r.stat(p, "clean_sheets") > 0); const owners = new Set(kept.flatMap((p) => r.plays(p.id))).size; return { ok: kept.length > 0 && kept.every(r.over), numbers: [owners] }; },
   "red-card": (r, d) => { const p = r.player(d.player); return { ok: r.stat(p, "red_cards") > 0, numbers: [p.points, r.plays(p.id).length, r.captains(p.id).length] }; },
-  penalty: (r, d) => { const p = r.player(d.player); const saved = r.stat(p, "penalties_saved") > 0; return { ok: (saved || r.stat(p, "penalties_missed") > 0) && d.say.every(([a, b]) => /sav|said no/i.test(a + b) === saved), numbers: [p.points, r.plays(p.id).length, r.captains(p.id).length] }; },
+  penalty: (r, d) => { const p = r.player(d.player); const saved = r.stat(p, "penalties_saved") > 0; return { ok: (saved || r.stat(p, "penalties_missed") > 0) && d.say.every(([a, b]) => /\bsave|stopped a penalty/i.test(a + b) === saved), numbers: [p.points, r.plays(p.id).length, r.captains(p.id).length] }; },
   saves: (r, d) => { const p = r.player(d.player); return { ok: true, numbers: [r.stat(p, "saves"), r.plays(p.id).length, r.captains(p.id).length], figure: `${r.stat(p, "saves")}` }; },
   "popular-blank": (r, d) => { const p = r.player(d.player); return { ok: r.over(p) && p.points < 3, numbers: [p.points, r.plays(p.id).length, r.captains(p.id).length] }; },
   "captain-choices": (r, d) => { const counts = r.live.players.map((p) => r.captains(p.id).length).filter(Boolean).sort((a, b) => b - a); return { ok: r.captains(d.player).length === counts[0], numbers: [counts[0], counts[1], r.ids.length, r.ids.length - counts[0], counts.length], figure: `${counts[0]}` }; },
@@ -157,12 +157,12 @@ const RECOUNT = {
   "quiet-captain": (r, d) => { const p = r.player(d.player); return { ok: r.over(p), numbers: [p.points, p.points * 2, r.captains(p.id).length] }; },
   chips: (r) => { const chips = r.live.teams.map((team) => team.chip).filter(Boolean); return { ok: chips.length > 0, numbers: [chips.length, ...["3xc", "bboost", "wildcard", "freehit"].map((chip) => chips.filter((item) => item === chip).length)], figure: `${chips.length}` }; },
   "only-one": (r, d) => ({ ok: r.has(d.player).length === 1 && r.has(d.player)[0] === d.star && r.plays(d.player).length === 1, numbers: [r.player(d.player).points, r.ids.length - 1] }),
-  "top-two-teams": (r, d) => { const [a, b] = d.key.split("-").map(Number); const mine = r.eleven(a).map((pick) => pick.playerId); const theirs = r.eleven(b).map((pick) => pick.playerId); const same = mine.filter((id) => theirs.includes(id)).length; const isTop = r.live.phase === "locked" ? r.season.get(a) === max([...r.season.values()]) : r.score(a) === max(r.race.map(r.score)); return { ok: isTop, numbers: [same, 11 - same], figure: `${same}/11` }; },
+  "top-two-teams": (r, d) => { const [a, b] = d.key.split("-").map(Number); const mine = r.eleven(a).map((pick) => pick.playerId); const theirs = r.eleven(b).map((pick) => pick.playerId); const same = mine.filter((id) => theirs.includes(id)).length; const isTop = r.live.phase === "locked" ? r.season.get(a) === max([...r.season.values()]) : r.score(a) === max(r.race.map(r.score)); return { ok: isTop, numbers: [same, 11 - same, 11], figure: `${same}` }; },
   bench: (r, d) => ({ ok: r.benchPoints(d.star) === max(r.live.teams.filter((team) => team.chip !== "bboost").map((team) => r.benchPoints(team.entryId))), numbers: [r.benchPoints(d.star), max(r.bench(d.star).map((pick) => r.player(pick.playerId).points))], figure: `${r.benchPoints(d.star)}` }),
   "benches-together": (r) => { const all = total(r.live.teams.filter((team) => team.chip !== "bboost").map((team) => r.benchPoints(team.entryId))); return { ok: true, numbers: [all], figure: `${all}` }; },
   "captains-together": (r) => { const all = total(r.ids.map((id) => r.player(r.captain(id)).points * 2)); return { ok: true, numbers: [all, r.ids.length], figure: `${all}` }; },
   "next-match": (r, d) => { const match = r.live.matches.find((item) => item.id === d.key); const own = r.live.players.filter((p) => p.club === match.home || p.club === match.away); return { ok: match.state === "waiting", numbers: [new Set(own.flatMap((p) => r.plays(p.id))).size, max(own.map((p) => r.plays(p.id).length))] }; },
-  "most-to-come": (r, d) => { const p = r.player(d.player); return { ok: r.matchesOf(p).some((match) => match.state === "waiting"), numbers: [r.plays(p.id).length, r.captains(p.id).length], figure: `${r.plays(p.id).length}` }; },
+  "most-to-come": (r, d) => { const p = r.player(d.player); return { ok: r.matchesOf(p).some((match) => match.state === "waiting"), numbers: [r.plays(p.id).length, r.captains(p.id).length, r.ids.length], figure: `${r.plays(p.id).length}` }; },
   waiting: (r) => ({ ok: r.live.matches.every((match) => match.state === "over") && r.live.board.isProvisional, numbers: [r.ids.filter((id) => r.eleven(id).some((pick) => r.stat(r.player(pick.playerId), "minutes") === 0)).length] }),
   deadline: (r) => { const hours = (Date.parse(r.live.nextDeadline) - r.now) / 3_600_000; return { ok: hours > 0, numbers: [hours >= 48 ? Math.round(hours / 24) : Math.round(hours), r.live.nextGameweekId] }; },
   doubt: (r, d) => { const p = r.player(d.player); return { ok: p.status !== "a" && d.say.every(([a, b]) => (a + b).includes({ i: "injured", s: "suspended", u: "not available", d: "% chance" }[p.status])), numbers: [p.chance, r.live.gameweekId, r.has(p.id).filter((id) => r.live.teams.find((team) => team.entryId === id).chip !== "freehit").length] }; },
@@ -180,6 +180,17 @@ const RECOUNT = {
   "my-season-chase": (r, d) => { const mine = r.season.get(r.meId); const other = r.season.get(d.key); const values = [...r.season.values()]; const above = values.filter((value) => value > mine); return { ok: other === (above.length ? Math.min(...above) : max(values.filter((value) => value < mine))), numbers: [Math.abs(other - mine), 1 + above.length, 1 + values.filter((value) => value > other).length] }; },
   "my-form": (r) => { const old = r.weeks.filter((week) => week.gameweek < r.live.gameweekId).map((week) => week.entries.find((item) => item.entryId === r.meId)).filter((item) => item && item.note === null).map((item) => item.sharksPoints); const average = Math.round(total(old) / old.length); return { ok: true, numbers: [r.score(r.meId), average, Math.abs(r.score(r.meId) - average)] }; },
 };
+
+// Every player we name: "De Cuyper (Brighton)" the first time.
+function checkClubs(text, live, where) {
+  const members = live.board.entries.flatMap((entry) => [entry.managerName, ...entry.managerName.split(" ")]);
+  for (const { name, club } of live.players) {
+    if (members.includes(name) || live.players.some((other) => other.name !== name && other.name.includes(name))) continue;
+    const at = text.search(new RegExp(`(?<![\\p{L}.])${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}])`, "u"));
+    if (at < 0 || live.players.filter((other) => other.name === name).length > 1) continue;
+    assert.ok(text.slice(at + name.length).startsWith(` (${club}`), `${where}: who is ${name}? "${text}"`);
+  }
+}
 
 function checkAll(live, weeks, meId, now, seen) {
   const facts = gatherLiveFacts(live, weeks, meId, now);
@@ -199,8 +210,16 @@ function checkAll(live, weeks, meId, now, seen) {
       if (real.figure) assert.equal(draft.figure, real.figure, where);
       assert.ok(draft.say.length >= 4 && new Set(draft.say.map((say) => say.join())).size >= 4, `${where}: 4 wordings`);
 
+      // A big number always says what it counts, and a player gets the club at
+      // the first mention.
+      assert.equal(Boolean(draft.figure), Boolean(draft.unit), `${where}: a number without a label`);
+      assert.doesNotMatch(`${draft.figure} ${draft.unit}`, /^\D?1 points|\//, where);
+      for (const side of draft.sides ?? []) assert.ok(side.unit, where);
+      for (const say of draft.say) checkPlain(say[0], [...names, ...facts.everyone.map((side) => side.name)], where);
+      for (const say of draft.say) checkClubs(say.join(" "), live, where);
+
       for (const say of draft.say) {
-        let text = say.join(" ");
+        let text = `${say.join(" ")} ${draft.unit ?? ""}`;
         assert.doesNotMatch(text, /undefined|\bNaN\b|\bnull\b|(?<!-)\b1 points\b|\b1 players\b|\b1 of us\b|unpaid|\bpaid\b|money|prize|\bwinner\b|\bwins\b|(?<!nobody )\bhas won\b/i, where);
         assert.doesNotMatch(text, /Someone/, where);
         for (const name of names) text = text.replaceAll(name, "~");
@@ -239,7 +258,7 @@ test("recorded match days are right too", { skip: !process.env.LIVE_FILES }, () 
   console.log(`${seen.size} types, ${[...seen.values()].reduce((a, b) => a + b, 0)} recorded stories checked`);
 });
 
-const HISTORY = { weeks: [], months: {}, matchDays: {} };
+const HISTORY = { weeks: [], months: {}, kickOffs: {} };
 const feedOf = (live, weeks, meId) =>
   pickLive(live, weeks, HISTORY, pickStories(weeks, 6, live.board.isProvisional ? "live" : "final", meId), meId, Date.parse("2026-12-21T16:00:00Z"));
 

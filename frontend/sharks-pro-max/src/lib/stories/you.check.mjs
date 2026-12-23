@@ -15,3 +15,16 @@ export function checkYou(text, myName, where) {
   // A sentence starts with a capital letter.
   assert.doesNotMatch(text, /(^|[.!?] )you/, `${where}: "${text}"`);
 }
+
+// Jokes that nobody understood without an explanation.
+const OLD_JOKES = /leftovers|two at a time|sharing a seat|armband is looking|table that|closes the door|not giving it back|mascot|splits the group|from the spot|saw red|early bath|the plates|book a shared/i;
+
+// The headline must say who or what it is about: a name, a number or all of us.
+export function checkPlain(headline, names, where) {
+  const isClear =
+    names.some((name) => name && headline.includes(name)) ||
+    /\d|\u0001|\b(we|us|our|you|your|season|week|gameweek|month|place|points|entries|members|match|matches|players|scores|transfers|lead|won|FPL)\b/i.test(headline);
+  assert.ok(isClear, `${where}: what is this about? "${headline}"`);
+  assert.doesNotMatch(headline, OLD_JOKES, where);
+  assert.ok(headline.length <= 130, `${where}: too long. "${headline}"`);
+}

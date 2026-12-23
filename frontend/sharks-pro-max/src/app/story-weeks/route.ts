@@ -33,7 +33,7 @@ async function inTurns<T, R>(items: T[], work: (item: T) => Promise<R>): Promise
   return results;
 }
 
-async function getMatchDays(): Promise<StoryHistory["matchDays"]> {
+async function getKickOffs(): Promise<StoryHistory["kickOffs"]> {
   // Only the gameweeks around Christmas and New Year have stories about dates.
   const gameweeks = await read<Gameweek[]>("/api/gameweeks", FIVE_MINUTES);
   const festive = gameweeks.filter(({ deadlineTime }) => {
@@ -43,8 +43,10 @@ async function getMatchDays(): Promise<StoryHistory["matchDays"]> {
 
   const days = await inTurns(festive, async ({ id }) => {
     const fixtures = await read<Fixture[]>(`/api/gameweeks/${id}/fixtures`, ONE_HOUR);
-    const dates = fixtures.flatMap((fixture) => fixture.kickoffTime?.slice(0, 10) ?? []);
-    return [id, Array.from(new Set(dates))] as const;
+    const times = fixtures.flatMap((fixture) => fixture.kickoffTime ?? []).sort();
+    // Only the first match of each day.
+    const first = times.filter((time, index) => time.slice(0, 10) !== times[index - 1]?.slice(0, 10));
+    return [id, first] as const;
   });
 
   return Object.fromEntries(days);
@@ -85,11 +87,11 @@ async function getHistory(): Promise<StoryHistory> {
   return {
     months,
     // Without the dates we only miss the Christmas stories.
-    matchDays: await getMatchDays().catch(() => ({})),
+    kickOffs: await getKickOffs().catch(() => ({})),
     weeks: boards.map((board) => ({
       gameweek: board.gameweekId,
       month: months[board.gameweekId] ?? "",
-      matchDays: [],
+      kickOffs: [],
       isFinal: true,
       hasEntries: board.hasEntries,
       entries: board.entries,
@@ -107,7 +109,7 @@ export async function GET(request: NextRequest) {
 
   try {
     const history = await getHistory();
-    history.weeks.forEach((week) => (week.matchDays = history.matchDays[week.gameweek] ?? []));
+    history.weeks.forEach((week) => (week.kickOffs = history.kickOffs[week.gameweek] ?? []));
 
     return NextResponse.json(history, { headers: { "Cache-Control": "no-store" } });
   } catch {

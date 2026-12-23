@@ -21,7 +21,7 @@ export default function ShortStories({ stories, week, onShow }: ShortStoriesProp
         );
         const body = (
           <>
-            {story.figure && <Figure text={story.figure} />}
+            {story.figure && <Figure text={story.figure} unit={story.unit} />}
             <span className={styles.words}>
               <b>{story.headline}</b>
               {story.detail}

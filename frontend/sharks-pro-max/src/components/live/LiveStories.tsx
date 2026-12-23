@@ -59,7 +59,9 @@ function Body({ story, isNew }: { story: LiveStory; isNew: boolean }) {
         <span className={styles.sides}>
           {story.sides.map((side) => (
             <span key={side.name} data-me={side.isMe || undefined}>
-              <b>{side.value}</b>
+              <b>
+                {side.value} <small>{side.unit}</small>
+              </b>
               <span>{side.name}</span>
             </span>
           ))}
@@ -67,7 +69,9 @@ function Body({ story, isNew }: { story: LiveStory; isNew: boolean }) {
       )}
 
       {story.figure && (
-        <span className={styles.figure}>{story.figure}</span>
+        <span className={styles.figure}>
+          {story.figure} <small>{story.unit}</small>
+        </span>
       )}
 
       <span className={styles.words}>

@@ -25,7 +25,7 @@ test("the member story says what the numbers say", () => {
   );
 
   assert.equal(story.opening, "Ama is 4th of 31 with 250 points.");
-  assert.deepEqual(story.lines.map((line) => line.figure), ["2\u00d7", "+16", "80", "4th"]);
+  assert.deepEqual(story.lines.map((line) => line.figure), ["2", "+16", "80", "4th"]);
   assert.equal(story.lines[0].detail, "The latest was gameweek 5.");
   assert.equal(story.lines[1].detail, "From 20th to 4th in the last 4 gameweeks.");
   assert.equal(story.lines[2].detail, "80 points, with Haaland as captain.");

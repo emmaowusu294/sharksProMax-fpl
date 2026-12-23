@@ -8,6 +8,8 @@ export interface Story {
   detail: string;
   // A short number to show beside it, like "+6" or "3rd".
   figure: string | null;
+  // What the number counts, like "points ahead".
+  unit: string | null;
   stars: number[];
   score: number;
   // The same fact, said to the winner.
@@ -38,7 +40,7 @@ function tell(kind: Kind, found: Found, gameweek: number): Story {
   // every second or fourth week from using the same words each time.
   const count = kind.say.length;
   const words = kind.say[(gameweek + Math.floor(gameweek / count)) % count];
-  const told = { a: found.a, b: found.b ?? "", n: found.n ?? 0, m: found.m ?? 0 };
+  const told = { a: found.a, b: found.b ?? "", n: found.n ?? 0, m: found.m ?? 0, gw: gameweek };
   const [headline, detail] = words(told).map(speak);
 
   return {
@@ -46,6 +48,7 @@ function tell(kind: Kind, found: Found, gameweek: number): Story {
     headline,
     detail,
     figure: found.figure ?? null,
+    unit: found.unit ?? null,
     stars: found.stars,
     score: found.score,
     mine: kind.mine?.(told) ?? null,

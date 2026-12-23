@@ -26,7 +26,7 @@ export default function MainStory({ main, week, moment, label, meId, onShow }: M
     >
       <StoryArt mood={main.mood} styles={styles} />
       <p className={styles.label}>{label ?? getLabel(main, week, moment)}</p>
-      {!main.isWin && main.figure && <Figure text={main.figure} />}
+      {!main.isWin && main.figure && <Figure text={main.figure} unit={main.unit} />}
       <h2>{main.headline}</h2>
       <p className={styles.detail}>{main.detail}</p>
       {main.isWin && <Scores main={main} week={week} meId={meId} onShow={onShow} />}
@@ -54,7 +54,10 @@ function Scores({ main, week, meId, onShow }: Omit<MainStoryProps, "moment" | "l
     <div className={styles.scores}>
       {shown.map((entry) => (
         <button key={entry.entryId} type="button" onClick={() => onShow(entry)}>
-          <b>{entry.sharksPoints}</b>
+          <b>
+            {entry.sharksPoints}
+            <small>{entry.sharksPoints === 1 ? "point" : "points"}</small>
+          </b>
           <span>
             <span>{entry.entryId === meId ? "You" : entry.managerName}</span>
             <u>See the sum</u>
@@ -65,15 +68,19 @@ function Scores({ main, week, meId, onShow }: Omit<MainStoryProps, "moment" | "l
   );
 }
 
-export function Figure({ text }: { text: string }) {
+// A big number, with what it counts in small letters.
+export function Figure({ text, unit }: { text: string; unit: string | null }) {
   return (
-    <span
-      className={styles.figure}
-      // Pink is only for points taken off.
-      data-off={text.startsWith("\u2212") || undefined}
-      data-long={text.length > 4 || undefined}
-    >
-      {text}
+    <span className={styles.count}>
+      <span
+        className={styles.figure}
+        // Pink is only for points taken off.
+        data-off={text.startsWith("\u2212") || undefined}
+        data-long={text.length > 4 || undefined}
+      >
+        {text}
+      </span>
+      {unit && <small>{unit}</small>}
     </span>
   );
 }
