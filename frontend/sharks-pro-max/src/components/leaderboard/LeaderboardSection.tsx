@@ -1,131 +1,31 @@
-"use client";
-
-import { useState } from "react";
+import Link from "next/link";
 import type { GameweekLeaderboard } from "@/lib/types";
-import LeaderboardModal from "./LeaderboardModal";
-import { sendGAEvent } from "@next/third-parties/google";
-import ScoreBadges from "./ScoreBadges";
+import GameweekBoard from "./GameweekBoard";
 
-interface LeaderboardSectionProps {
-  leaderboard: GameweekLeaderboard;
-}
-
+// The leaderboard card on the home page.
 export default function LeaderboardSection({
   leaderboard,
-}: LeaderboardSectionProps) {
-  const [isModalOpen, setIsModalOpen] = useState(false);
-
-  const topFive = leaderboard.entries.slice(0, 5);
-
-  const getRankClassName = (rank: number | null) => {
-    switch (rank) {
-      case 1:
-        return "text-cyan";
-      case 2:
-      case 3:
-        return "text-ink";
-      default:
-        return "text-ink-muted";
-    }
-  };
-
+}: {
+  leaderboard: GameweekLeaderboard;
+}) {
   return (
-    <>
-      <section className="rounded-[28px] border border-line bg-bg-surface p-6 sm:p-8">
-        {/* Header */}
-        <div className="flex items-end justify-between gap-4">
-          <div>
-            <p className="eyebrow text-cyan">
-              Latest result · GW {leaderboard.gameweekId}
-              {leaderboard.isProvisional && " · Provisional"}
-            </p>
+    <section className="rounded-[28px] border border-line bg-bg-surface p-5 sm:p-8">
+      <p className="eyebrow text-cyan">
+        Latest result · GW {leaderboard.gameweekId}
+      </p>
 
-            <h2 className="font-display mt-2 text-2xl font-bold text-ink sm:text-3xl">
-              Leaderboard 🏆
-            </h2>
-          </div>
+      <h2 className="font-display mb-5 mt-2 text-2xl font-bold text-ink sm:text-3xl">
+        Leaderboard 🏆
+      </h2>
 
-          <span className="text-xs text-ink-faint">Top 5</span>
-        </div>
+      <GameweekBoard board={leaderboard} limit={5} />
 
-        {/* Top 5 */}
-        <div className="mt-6 divide-y divide-line">
-          {topFive.map((entry) => (
-            <div
-              key={entry.entryId}
-              className="flex items-center gap-4 py-4"
-            >
-              {/* Rank */}
-              <div
-                className={`scoreboard-digit w-7 text-lg font-bold ${getRankClassName(
-                  entry.rank,
-                )}`}
-              >
-                {entry.rank ?? "–"}
-              </div>
-
-              {/* Manager and team */}
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2">
-                  <p className="truncate font-semibold text-ink">
-                    {entry.teamName}
-                  </p>
-
-                  <ScoreBadges
-                    chipUsed={entry.chipUsed}
-                    transferCost={entry.transferCost}
-                  />
-                </div>
-
-                <p className="truncate text-sm text-ink-muted">
-                  {entry.managerName}
-                </p>
-              </div>
-
-              {/* Points */}
-              <div className="text-right">
-                <p className="scoreboard-digit text-xl font-bold text-ink">
-                  {entry.sharksPoints ?? "–"}
-                </p>
-
-                <p className="eyebrow text-[9px] text-ink-faint">PTS</p>
-              </div>
-            </div>
-          ))}
-        </div>
-
-        {/* Footer */}
-        <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
-          <p className="text-xs text-ink-faint">
-            Updated{" "}
-            {new Date(leaderboard.lastUpdated).toLocaleTimeString([], {
-              hour: "2-digit",
-              minute: "2-digit",
-            })}
-          </p>
-
-          <button
-            type="button"
-            onClick={() => {
-              sendGAEvent("event", "view_full_leaderboard", {
-                gameweek: leaderboard.gameweekId,
-              });
-
-              setIsModalOpen(true);
-            }}
-            aria-expanded={isModalOpen}
-            className="text-sm font-semibold text-cyan transition hover:opacity-80"
-          >
-            View full leaderboard →
-          </button>
-        </div>
-      </section>
-
-      <LeaderboardModal
-        leaderboard={leaderboard}
-        isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
-      />
-    </>
+      <Link
+        href="/table"
+        className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-cyan"
+      >
+        View full table →
+      </Link>
+    </section>
   );
 }
