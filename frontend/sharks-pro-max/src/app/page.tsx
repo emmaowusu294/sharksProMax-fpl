@@ -1,124 +1,103 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo } from "react";
+import HomePitch from "@/components/home/HomePitch";
 import HomeStories from "@/components/home/HomeStories";
-import CommunityCTA from "@/components/home/CommunityCTA";
-import WhoIsIn from "@/components/home/WhoIsIn";
-import FixtureList from "@/components/fixtures/FixtureList";
-import GameweekBoard from "@/components/leaderboard/GameweekBoard";
-import { useScoreSheet } from "@/components/leaderboard/ScoreSheet";
-import PageContainer from "@/components/layout/PageContainer";
-import PagePanel from "@/components/layout/PagePanel";
-import ErrorState from "@/components/ui/ErrorState";
-import { ListSkeleton } from "@/components/ui/LoadingSkeleton";
+import Loading from "@/components/home/Loading";
+import MyWeek from "@/components/home/MyWeek";
 import NoTable from "@/components/home/NoTable";
-import { useGameweek } from "@/context/GameweekContext";
+import Race from "@/components/home/Race";
+import { useScoreSheet } from "@/components/leaderboard/ScoreSheet";
+import LiveGuard from "@/components/live/LiveGuard";
 import { getGameweeks } from "@/lib/api";
-import { useFeed } from "@/lib/live/useFeed";
-import { useHome } from "@/lib/live/useHome";
-import { pickStories } from "@/lib/stories/pick";
-import { getMoment } from "@/lib/stories/weeks";
+import { findShown } from "@/lib/home/pitch";
+import { pickForHome } from "@/lib/home/stories";
+import { useWeek } from "@/lib/live/useWeek";
+import { useSameScore } from "@/lib/pitch/useSameScore";
+import { useTeams } from "@/lib/pitch/useTeams";
 import { useLoad } from "@/lib/useLoad";
-import { useMyTeam } from "@/lib/useMyTeam";
 import styles from "@/components/home/home.module.css";
 
+// The week comes first: my week, my pitch, the race and one story.
 export default function HomePage() {
-  const { currentGameweek, reloadGameweek } = useGameweek();
-  const { myTeam, saveMyTeam } = useMyTeam();
+  const { home, moment, myTeam, saveMyTeam, me, meId, stories, feed } = useWeek(false);
   const { show, sheet } = useScoreSheet();
 
   // The deadline loads by itself. If FPL is down, the rest can still show
   // saved results.
-  const home = useHome();
   const gameweeks = useLoad(getGameweeks);
 
-  const needsGameweek = currentGameweek === null;
-  const [noMatches, setNoMatches] = useState(false);
-
-  const findGameweek = useCallback(() => {
-    setNoMatches(false);
-    reloadGameweek().catch(() => setNoMatches(true));
-  }, [reloadGameweek]);
-
-  useEffect(() => {
-    // The server could not get the gameweek, so ask again from the browser.
-    if (needsGameweek) {
-      findGameweek();
-    }
-  }, [needsGameweek, findGameweek]);
-
-  const tryAgain = useCallback(() => {
-    home.reload();
-    gameweeks.reload();
-  }, [home, gameweeks]);
-
-  const data = home.data;
-  const moment = data ? getMoment(data.board) : "final";
-  const board = data?.board;
-  const me = board?.entries.find((entry) => entry.entryId === myTeam && !entry.hasLeft) ?? null;
-  const meId = me?.entryId ?? null;
-
-  const stories = useMemo(
-    () => (data ? pickStories(data.weeks, data.board.gameweekId, getMoment(data.board), meId) : null),
-    [data, meId],
+  const { data } = home;
+  const other = useMemo(
+    () => (data && !me ? findShown(data.board, data.weeks, moment) : null),
+    [data, me, moment],
   );
-  const { feed, unseen } = useFeed(data, stories, meId);
 
-  if (!data || !board || !stories) {
+  // My own pitch does not wait for the table. Both are asked at the same time.
+  const shownId = data ? (meId ?? other?.entry.entryId ?? null) : myTeam;
+  const teams = useTeams(shownId ? [shownId] : [], null);
+
+  const shown = data?.board.entries.find((entry) => entry.entryId === shownId);
+  const pitch = teams.data?.teams.find((team) => team.entryId === shownId);
+  const { refresh: refreshHome, reload: reloadHome } = home;
+  const { refresh: refreshTeams } = teams;
+  useSameScore(
+    data && shown ? { gameweek: data.board.gameweekId, score: shown.sharksPoints } : null,
+    teams.data && pitch ? { gameweek: teams.data.gameweekId, score: pitch.sharksPoints } : null,
+    useCallback(() => {
+      refreshHome();
+      refreshTeams();
+    }, [refreshHome, refreshTeams]),
+  );
+
+  const phase = data?.live?.phase ?? null;
+  const picked = useMemo(
+    () => stories && pickForHome(stories, feed, { phase, shownId }),
+    [stories, feed, phase, shownId],
+  );
+  const calm = useMemo(
+    () => stories && pickForHome(stories, null, { phase: null, shownId }),
+    [stories, shownId],
+  );
+
+  if (!data || !picked || !calm) {
     return home.loading ? (
-      <main>
-        <PagePanel title="One moment..." />
-        <PageContainer>
-          <ListSkeleton />
-        </PageContainer>
-      </main>
+      <Loading />
     ) : (
-      <NoTable error={home.error} onRetry={tryAgain} />
+      <NoTable
+        error={home.error}
+        onRetry={() => {
+          reloadHome();
+          gameweeks.reload();
+        }}
+      />
     );
   }
 
-  // The table is the same with and without live stories.
-  const table = (
-    <div>
-      <div className={styles.whoIsIn}>
-        <WhoIsIn next={data.next} board={board} meId={meId} />
-      </div>
-      <section id="table" data-keep="table" className={styles.table}>
-        <GameweekBoard
-          board={board}
-          live={data.live}
-          title={`Gameweek ${board.gameweekId} table`}
-          limit={7}
-        />
-      </section>
-    </div>
-  );
+  const week = data.weeks[data.weeks.length - 1];
 
   return (
     <main className={styles.page}>
-      <HomeStories
-        data={data}
-        stories={stories}
-        feed={feed}
-        unseen={unseen}
-        moment={moment}
-        me={me}
-        gameweeks={gameweeks.data}
-        table={table}
-        onPickMe={saveMyTeam}
-        onShow={show}
-      />
+      <MyWeek data={data} moment={moment} me={me} gameweeks={gameweeks.data} onPickMe={saveMyTeam} onShow={show} />
 
-      <PageContainer className="flex flex-col gap-10">
-        {currentGameweek ? (
-          <div data-keep="matches">
-            <FixtureList gameweek={currentGameweek.id} limit={3} />
-          </div>
-        ) : (
-          noMatches && <ErrorState title="We couldn't load the matches." onRetry={findGameweek} />
+      <div className={styles.columns}>
+        {shownId && (
+          <HomePitch
+            entryId={shownId}
+            title={other ? other.entry.teamName : "My pitch"}
+            reason={other?.reason ?? null}
+            teams={teams}
+            isFplDown={data.board.isSavedCopy || data.live?.isOld === true}
+          />
         )}
-        <CommunityCTA />
-      </PageContainer>
+
+        <div className={styles.side}>
+          <Race board={data.board} moment={moment} meId={meId} onShow={show} />
+          <LiveGuard fallback={<HomeStories picked={calm} week={week} moment={moment} onShow={show} />}>
+            <HomeStories picked={picked} week={week} moment={moment} onShow={show} />
+          </LiveGuard>
+        </div>
+      </div>
 
       {sheet}
     </main>

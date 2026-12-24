@@ -12,7 +12,7 @@ export interface Story {
   unit: string | null;
   stars: number[];
   score: number;
-  // It has a fact that the top of Home does not have, such as a record.
+  // It says more than who won, such as a record.
   tellsMore: boolean;
 }
 
@@ -153,27 +153,4 @@ export function pickStories(
   const before = Array.from(pickAll(weeks.filter((week) => week.gameweek < gameweek)).values()).pop();
 
   return pickOne(weeks, gameweek, moment, before ? getTypes(before) : new Set(), meId);
-}
-
-// The sentence at the top of Home already says it when I won, when I lead, or
-// when I have the highest score. Then the next story takes the big panel.
-export function tellFor(stories: WeekStories, meId: number | null) {
-  const { main, shorts } = stories;
-  const isMine =
-    main !== null &&
-    meId !== null &&
-    main.stars.includes(meId) &&
-    !main.tellsMore &&
-    (main.isWin || main.type === "top-score");
-
-  if (!isMine) {
-    return { main, shorts };
-  }
-
-  const [next, ...rest] = shorts;
-
-  return {
-    main: next ? { ...next, mood: "steady" as const, isWin: false } : null,
-    shorts: rest,
-  };
 }

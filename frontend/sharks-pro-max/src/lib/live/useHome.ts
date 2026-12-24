@@ -152,5 +152,5 @@ export function useHome() {
     };
   }, [hasData, hold, refresh, setData]);
 
-  return home;
+  return { ...home, refresh };
 }

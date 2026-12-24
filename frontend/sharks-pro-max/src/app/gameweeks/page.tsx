@@ -1,7 +1,8 @@
 "use client";
 
-import { useMemo } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import FixtureList from "@/components/fixtures/FixtureList";
 import PageContainer from "@/components/layout/PageContainer";
 import PagePanel from "@/components/layout/PagePanel";
 import Countdown from "@/components/stories/Countdown";
@@ -27,8 +28,20 @@ async function loadGameweeks() {
 }
 
 export default function GameweeksPage() {
-  const { currentGameweek } = useGameweek();
+  const { currentGameweek, reloadGameweek } = useGameweek();
+  const [noMatches, setNoMatches] = useState(false);
   const { data, error, loading, reload } = useLoad(loadGameweeks);
+
+  // The server could not get the gameweek, so ask again from the browser.
+  const needsGameweek = currentGameweek === null;
+  const findGameweek = useCallback(() => {
+    setNoMatches(false);
+    reloadGameweek().catch(() => setNoMatches(true));
+  }, [reloadGameweek]);
+
+  useEffect(() => {
+    if (needsGameweek) findGameweek();
+  }, [needsGameweek, findGameweek]);
 
   const { myTeam } = useMyTeam();
   const stories = useMemo(() => pickAll(data?.history.weeks ?? [], myTeam), [data, myTeam]);
@@ -57,6 +70,11 @@ export default function GameweeksPage() {
         )}
 
         <GameweekGroup title="Now" gameweeks={current} />
+        {currentGameweek ? (
+          <FixtureList gameweek={currentGameweek.id} limit={3} />
+        ) : (
+          noMatches && <ErrorState title="We couldn't load the matches." onRetry={findGameweek} />
+        )}
         <GameweekGroup
           title="The story so far"
           gameweeks={done}

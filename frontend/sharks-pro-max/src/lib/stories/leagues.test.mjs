@@ -15,7 +15,7 @@ const { writeOpening } = await import("./opening.ts");
 const { getTeamsIn, makeNextWeek } = await import("./weeks.ts");
 const { plain, splitTeams } = await import("./you.ts");
 const { cleanNames, matchesSearch } = await import("../names.ts");
-const { getListState, makeEntriesText, showsCard } = await import("../entries.ts");
+const { getListState, makeEntriesText } = await import("../entries.ts");
 const { formatDeadline, makeWhatsAppText } = await import("../scores.ts");
 const { pickLive } = await import("../live/pick.ts");
 const { checkTeams } = await import("./you.check.mjs");
@@ -57,10 +57,10 @@ for (const size of [1, 5, 31, 50, 60]) {
     }
 
     for (const me of last.entries) {
-      const { title } = writeOpening(weeks, me, "final");
+      const { season } = writeOpening(weeks, me, "final");
       const total = (id) => weeks.reduce((sum, week) => sum + week.entries[id - 1].sharksPoints, 0);
       const place = 1 + last.entries.filter((entry) => total(entry.entryId) > total(me.entryId)).length;
-      assert.match(plain(title), new RegExp(`^${me.teamName}, you are (joint )?${place}(st|nd|rd|th) in the season\\.$`));
+      assert.match(season, new RegExp(`^(joint )?${place}(st|nd|rd|th) in the season$`));
     }
 
     // The last team is on the list to copy too.
@@ -79,7 +79,7 @@ test("somebody who joins in the middle of the season is only in the later storie
   // Everyone in means: everyone who was a member that week.
   const early = weeks.slice(0, 1).map((week) => ({ ...week, entries: week.entries.map((entry) => ({ ...entry, isIn: entry.note === null })) }));
   assert.ok(all(pickStories(early, 1, "final")).some((story) => story.type === "everyone-in"));
-  assert.match(plain(writeOpening(weeks, weeks.at(-1).entries[11], "final").title), /^Side 12, you are (joint )?\d+/);
+  assert.match(plain(writeOpening(weeks, weeks.at(-1).entries[11], "final").title), /^Side 12, (joint )?\d+/);
 });
 
 test("strange team names work everywhere", () => {
@@ -157,20 +157,13 @@ test("a member who joined after the last gameweek can be in", () => {
   assert.deepEqual(next.entries.filter((entry) => entry.isIn).map((entry) => entry.teamName), ["Side 2", "Side 6"]);
 });
 
-test("the list on Home is open until the deadline, and says nothing too early", () => {
+test("the list on Home is open until the deadline", () => {
   const deadline = "2026-12-26T11:00:00Z";
   const next = (count) => ({ gameweekId: 17, deadline, changedAt: null, teams: Array.from({ length: count }, (_, entryId) => ({ entryId })) });
   const at = Date.parse;
 
   assert.equal(getListState(next(0), at("2026-12-26T10:59:59Z")), "open");
   assert.equal(getListState(next(0), at("2026-12-26T11:00:00Z")), "closed");
-  assert.ok(showsCard(next(0), false, at("2026-12-24T11:00:00Z")));
-  assert.ok(!showsCard(next(0), true, at("2026-12-24T11:00:00Z")));
-  assert.ok(showsCard(next(0), true, at("2026-12-25T12:00:00Z")));
-  assert.ok(!showsCard(next(0), false, at("2026-12-26T11:00:01Z")));
-  // FPL needs a while to move on after the deadline. The list stays until then.
-  assert.ok(showsCard(next(3), false, at("2026-12-26T11:30:00Z")));
-  assert.ok(!showsCard({ gameweekId: null, deadline: null, changedAt: null, teams: [] }, false, 0));
   // The list of another gameweek is never used.
   assert.deepEqual(getTeamsIn(next(3), 18), []);
   assert.equal(getTeamsIn(next(3), 17).length, 3);

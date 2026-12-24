@@ -77,6 +77,11 @@ While the API is running, it checks every 15 minutes if FPL has marked a new
 gameweek final, and saves the scores and the pitches. The admin can also do it
 with a button. Saving again changes nothing.
 
+Only one copy of the API can save a gameweek at a time. When Azure stops the API
+in the middle of a save, the database throws the unfinished work away after 20
+seconds. One gameweek that fails never stops the others: the admin sees why in
+plain words, and the full error is in the API log.
+
 A pitch is saved only when its players add up to the saved score. Finished
 gameweeks open from this copy, and from FPL when a team is missing in it. Both go
 through the same code, `TeamService`, so they look the same.

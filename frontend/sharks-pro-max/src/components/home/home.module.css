@@ -9,7 +9,7 @@
 .opening {
   position: relative;
   overflow: hidden;
-  padding-bottom: 46px;
+  padding-bottom: 44px;
   background: var(--purple);
   color: #fff;
 }
@@ -23,8 +23,8 @@
 }
 
 .opening h1 {
-  margin-top: 10px;
-  font-size: 35px;
+  margin-top: 2px;
+  font-size: 31px;
 }
 
 /* The fins stay at the bottom, behind the solid strip. */
@@ -47,86 +47,90 @@
   color: #7f4bf0;
 }
 
-/* ---- The deadline box ---- */
+/* ---- The deadline row ---- */
 
 /* Solid, so the words never sit on the curves. */
 .deadline {
-  display: block;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
   width: 100%;
   max-width: 440px;
-  margin-top: 10px;
-  overflow: hidden;
+  min-height: 56px;
+  margin-top: 14px;
+  padding: 7px 12px 7px 14px;
   border-radius: 12px;
-  background: var(--purple-dark);
+  background: #fff;
+  color: var(--purple);
+  line-height: 1.25;
   text-align: left;
 }
 
-.when {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 9px 14px;
-  font-size: 14px;
-  line-height: 1.35;
-}
-
-.when small {
-  display: block;
-  color: #d5c8f5;
-  font-size: 13px;
-}
-
-.when b {
-  font-size: 18px;
-  font-weight: 800;
-  text-align: right;
-  white-space: nowrap;
-}
-
-.status {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  min-height: 44px;
-  padding: 6px 12px 6px 14px;
-  background: #fff;
-  color: var(--purple);
-  font-size: 16px;
-  line-height: 1.25;
-}
-
-.status b {
-  font-size: 15px;
-  font-weight: 800;
-}
-
 /* Cyan always means you. */
-.status[data-in] {
+.deadline[data-in] {
   background: var(--cyan);
 }
 
-.status > span {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 14px;
-  font-weight: 600;
+.deadline > span:first-child {
+  flex: 1;
+}
+
+.deadline > span + span {
+  text-align: right;
+}
+
+.deadline b {
+  display: block;
+  font-size: 15px;
+  font-weight: 800;
   white-space: nowrap;
+}
+
+.deadline small {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.deadline svg {
+  flex: none;
+}
+
+/* The smallest phones. */
+@media (max-width: 345px) {
+  .deadline {
+    gap: 6px;
+    padding-inline: 10px 8px;
+  }
+
+  .deadline b {
+    font-size: 14px;
+  }
+
+  .deadline > span:first-child b {
+    white-space: normal;
+  }
 }
 
 /* Cyan always means you. */
 .score {
-  min-height: 44px;
-  white-space: nowrap;
-  padding: 3px 12px 4px;
+  min-height: 46px;
+  padding: 4px 14px 5px;
   border-radius: 10px 10px 10px 2px;
   background: var(--cyan);
   color: var(--purple);
-  font: inherit;
-  font-size: 21px;
+  font-size: 32px;
   font-weight: 900;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+.score small {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0;
 }
 
 .edge {
@@ -137,84 +141,107 @@
   color: var(--lilac);
 }
 
-.green {
-  color: var(--green);
-}
+/* ---- Below the panel ---- */
 
-.calm {
-  color: var(--lilac-deep);
-}
-
-/* ---- Who is in ---- */
-
-.whoIsIn {
-  padding: 16px 20px 0;
-}
-
-.whoIsIn:empty {
-  display: none;
-}
-
-/* ---- The table ---- */
-
-.table {
-  padding: 16px 20px 0;
-  /* So the menu on big screens does not cover the title after a jump. */
-  scroll-margin-top: 62px;
-}
-
-/* ---- More stories ---- */
-
-.more {
+.columns {
   width: 100%;
   max-width: 1120px;
   margin-inline: auto;
-  padding-top: 32px;
+  padding: 2px 20px 28px;
 }
 
-.more h2 {
-  padding-inline: 20px;
-  font-size: 28px;
+.side {
+  display: grid;
+  gap: 36px;
+  margin-top: 32px;
+}
+
+.side > *,
+.pitch {
+  min-width: 0;
+}
+
+/* The heading of the pitch, with its link on the same line. */
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: 48px;
+  padding-bottom: 4px;
+}
+
+.head h2 {
+  min-width: 0;
+  font-size: 26px;
+}
+
+/* The name of another team is often longer than "My pitch". */
+.head[data-other] {
+  min-height: 44px;
+}
+
+.head[data-other] h2 {
+  font-size: 22px;
+}
+
+/* As high as four lines of players. See pitch.module.css. */
+.waiting {
+  height: 508px;
+  margin-inline: -20px;
+  background: #3a1690;
+  opacity: 0.9;
+}
+
+/* ---- While it loads ---- */
+
+.loadingPanel {
+  min-height: 294px;
+}
+
+/* The footer stays off the screen until the page is here. */
+.loadingPitch {
+  min-height: 100vh;
+  padding-top: 48px;
 }
 
 /* ---- Big screens ---- */
 
+@media (min-width: 640px) {
+  .waiting {
+    margin-inline: 0;
+    border-radius: 4px 28px 0 0;
+  }
+}
+
 @media (min-width: 900px) {
   .opening {
-    padding-bottom: 96px;
+    padding-bottom: 80px;
   }
 
   .opening h1 {
-    max-width: 18ch;
-    font-size: 60px;
+    max-width: 22ch;
+    font-size: 54px;
     line-height: 1.04;
   }
 
   .openingArt {
-    height: 330px;
+    height: 300px;
   }
 
   .edge {
-    height: 70px;
-    color: var(--lilac);
+    height: 60px;
   }
 
   .columns {
     display: grid;
     grid-template-columns: 1.15fr 1fr;
     align-items: start;
-    gap: 36px;
-    max-width: 1120px;
-    margin-inline: auto;
-    padding: 12px 20px 0;
+    gap: 40px;
+    padding-top: 12px;
   }
 
-  .whoIsIn,
-  .table {
-    padding: 0;
-  }
-
-  .score {
-    padding-inline: 18px;
+  .side {
+    margin-top: 0;
   }
 }

@@ -6,10 +6,12 @@ import styles from "./pitch.module.css";
 interface PitchProps {
   team: Team;
   onOpen: (player: TeamPlayer) => void;
+  // Home leaves the bench out.
+  hasBench?: boolean;
 }
 
 // 11 players in their formation, and the bench below.
-export default function Pitch({ team, onOpen }: PitchProps) {
+export default function Pitch({ team, onOpen, hasBench = true }: PitchProps) {
   const lines = getLines(team);
 
   return (
@@ -25,18 +27,24 @@ export default function Pitch({ team, onOpen }: PitchProps) {
         ))}
       </div>
 
-      <div className={styles.bench} role="group" aria-label="Bench">
-        <p className={styles.benchTitle}>
-          Bench
-          {team.chip === "bboost" && <b>does not count</b>}
-        </p>
-        <div className={styles.line}>
-          {team.players.filter(isOnBench).map((player) => (
-            <PitchPlayer key={player.id} player={player} team={team} onOpen={onOpen} />
-          ))}
-        </div>
-      </div>
+      {hasBench && <Bench team={team} onOpen={onOpen} />}
     </>
+  );
+}
+
+function Bench({ team, onOpen }: PitchProps) {
+  return (
+    <div className={styles.bench} role="group" aria-label="Bench">
+      <p className={styles.benchTitle}>
+        Bench
+        {team.chip === "bboost" && <b>does not count</b>}
+      </p>
+      <div className={styles.line}>
+        {team.players.filter(isOnBench).map((player) => (
+          <PitchPlayer key={player.id} player={player} team={team} onOpen={onOpen} />
+        ))}
+      </div>
+    </div>
   );
 }
 

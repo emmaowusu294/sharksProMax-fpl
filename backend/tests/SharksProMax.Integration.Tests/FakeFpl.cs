@@ -41,7 +41,10 @@ public class FakeFpl : HttpMessageHandler
         [.. Enumerable.Range(1, 9).Select(id => new FakeTeam(id, $"Manager {id}", $"Team {id}"))];
     public List<FakeTeam> Newcomers { get; set; } = [];
 
-    // The newest gameweek. There are 6 in this short season.
+    // A player whose club FPL does not tell us, as for some who moved.
+    public int? PlayerWithoutClub { get; set; }
+
+    // The newest gameweek. There is always one more to come, and at least 6.
     public int Current { get; set; } = 5;
 
     // Gameweek 5 points for a manager, when a test needs a special number.
@@ -106,20 +109,22 @@ public class FakeFpl : HttpMessageHandler
         if (path.Contains("bootstrap"))
         {
             // Gameweeks 1 to 4 are final, 5 is the current one, 6 is next.
-            var events = Enumerable.Range(1, 6).Select(id =>
+            var events = Enumerable.Range(1, Current <= 6 ? 6 : Current + 1).Select(id =>
             {
                 var isDone = id < Current || (id == Current && IsFinal) ? "true" : "false";
-                var deadline = $"2026-{(id < 5 ? "08" : "09")}-{(id < 5 ? id * 7 - 2 : (id - 5) * 7 + 1):00}T10:00:00Z";
+                // 5 August, then every week. Gameweek 5 and later start on 1 September.
+                var day = id < 5 ? new DateTime(2026, 8, id * 7 - 2) : new DateTime(2026, 9, 1).AddDays((id - 5) * 7);
+                var deadline = $"{day:yyyy-MM-dd}T10:00:00Z";
 
                 return $$"""{"id":{{id}},"is_current":{{(id == Current ? "true" : "false")}},"is_next":{{(id == Current + 1 ? "true" : "false")}},"deadline_time":"{{deadline}}","finished":{{isDone}},"data_checked":{{isDone}}}""";
             });
 
             var players = Enumerable.Range(1, 15).Select(id =>
-                $$"""{"id":{{id}},"web_name":"Player {{id}}","opta_code":"p{{id}}","team":1}""");
+                $$"""{"id":{{id}},"web_name":"Player {{id}}","opta_code":"p{{id}}","team":{{(id == PlayerWithoutClub ? 99 : 1)}}}""");
 
             return $$"""
             {"events":[{{string.Join(",", events)}}],
-             "phases":[{"name":"Overall","start_event":1,"stop_event":38},{"name":"August","start_event":1,"stop_event":3},{"name":"September","start_event":4,"stop_event":6},{"name":"Festive Fixtures","start_event":2,"stop_event":5}],
+             "phases":[{"name":"Overall","start_event":1,"stop_event":38},{"name":"August","start_event":1,"stop_event":3},{"name":"September","start_event":4,"stop_event":{{(Current <= 6 ? 6 : Current + 1)}}},{"name":"Festive Fixtures","start_event":2,"stop_event":5}],
              "teams":[{"id":1,"code":3,"name":"Arsenal","short_name":"ARS"},{"id":2,"code":6,"name":"Spurs","short_name":"TOT"}],
              "elements":[{{string.Join(",", players)}}]}
             """;
@@ -212,7 +217,9 @@ public class FakeFpl : HttpMessageHandler
         var weeks = Enumerable.Range(1, 4)
             .Where(week => entry != 8 || week >= 3)
             .Select(week => $$"""{"event":{{week}},"points":{{(AddsUp ? Enumerable.Range(1, 11).Append(8).Sum(PlayerPoints) : 50 + entry)}},"event_transfers_cost":0}""")
-            .Append($$"""{"event":5,"points":{{points}},"event_transfers":3,"event_transfers_cost":{{cost}}}""");
+            .Append($$"""{"event":5,"points":{{points}},"event_transfers":3,"event_transfers_cost":{{cost}}}""")
+            .Concat(Enumerable.Range(6, Math.Max(0, Current - 5))
+                .Select(week => $$"""{"event":{{week}},"points":{{Enumerable.Range(1, 11).Append(8).Sum(PlayerPoints)}},"event_transfers_cost":0}"""));
 
         return $$"""{"current":[{{string.Join(",", weeks)}}],"chips":[{{chips}}]}""";
     }

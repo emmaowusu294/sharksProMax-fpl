@@ -6,7 +6,7 @@ namespace SharksProMax.Integration.Tests;
 // Runs the real scripts for the live database, on the local one.
 public class DatabaseScriptTests
 {
-    private static string ReadScript(string name)
+    internal static string ReadScript(string name)
     {
         // Walk up from the test's folder until we find backend/database.
         var folder = new DirectoryInfo(AppContext.BaseDirectory);

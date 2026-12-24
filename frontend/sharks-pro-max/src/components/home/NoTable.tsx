@@ -1,6 +1,5 @@
 "use client";
 
-import CommunityCTA from "@/components/home/CommunityCTA";
 import SeasonBreak from "@/components/home/SeasonBreak";
 import PageContainer from "@/components/layout/PageContainer";
 import PagePanel from "@/components/layout/PagePanel";
@@ -26,10 +25,7 @@ export default function NoTable({ error, onRetry }: NoTableProps) {
         {loading ? (
           <ListSkeleton />
         ) : data ? (
-          <>
-            <SeasonBreak pause={data} />
-            <CommunityCTA />
-          </>
+          <SeasonBreak pause={data} />
         ) : (
           <ErrorState
             title="We couldn't load the leaderboard."

@@ -7,10 +7,16 @@ import { useLoad } from "@/lib/useLoad";
 
 const say = (problem: unknown) => (problem instanceof Error ? problem.message : "Something went wrong.");
 
+interface Problem {
+  gameweekId: number;
+  reason: string;
+}
+
 // Our own copy of the scores and pitches of every finished gameweek.
 export default function SaveResults() {
   const { data, error, loading, reload } = useLoad(getSavedGameweeks);
   const [progress, setProgress] = useState<string | null>(null);
+  const [problems, setProblems] = useState<Problem[]>([]);
   const [saving, setSaving] = useState(false);
 
   // A missing score also counts as a missing pitch.
@@ -20,25 +26,35 @@ export default function SaveResults() {
   // One gameweek at a time, so no request takes too long.
   async function saveAll() {
     setSaving(true);
-    let stillMissing = 0;
+    setProblems([]);
+    const found: Problem[] = [];
 
-    try {
-      for (const [index, { gameweekId }] of Array.from(unfinished.entries())) {
-        setProgress(`Saving gameweek ${gameweekId} (${index + 1} of ${unfinished.length})...`);
-        stillMissing += (await saveGameweek(gameweekId)).pitchesMissing;
+    for (const [index, { gameweekId }] of Array.from(unfinished.entries())) {
+      setProgress(`Saving gameweek ${gameweekId} (${index + 1} of ${unfinished.length})...`);
+
+      // One bad gameweek must not stop the others.
+      try {
+        const { pitchesMissing } = await saveGameweek(gameweekId);
+
+        if (pitchesMissing > 0) {
+          found.push({
+            gameweekId,
+            reason: `${pitchesMissing} ${pitchesMissing === 1 ? "team is" : "teams are"} missing. FPL did not answer for them, or changed a score later.`,
+          });
+        }
+      } catch (problem) {
+        found.push({ gameweekId, reason: say(problem) });
       }
-
-      setProgress(
-        stillMissing === 0
-          ? "Done. Everything is saved."
-          : `${stillMissing} ${stillMissing === 1 ? "pitch is" : "pitches are"} still missing. FPL did not answer, or changed a score. Look below, or try again.`,
-      );
-    } catch (problem) {
-      setProgress(say(problem));
-    } finally {
-      await reload();
-      setSaving(false);
     }
+
+    setProblems(found);
+    setProgress(
+      found.length === 0
+        ? "Done. Everything is saved."
+        : `${unfinished.length - found.length} of ${unfinished.length} gameweeks saved. These were not:`,
+    );
+    await reload();
+    setSaving(false);
   }
 
   return (
@@ -71,6 +87,16 @@ export default function SaveResults() {
         <p role="status" className="mt-3 text-[15px] font-semibold">
           {progress}
         </p>
+      )}
+
+      {problems.length > 0 && (
+        <ul role="alert" className="mt-2 text-[15px]">
+          {problems.map(({ gameweekId, reason }) => (
+            <li key={gameweekId} className="border-t border-line py-2">
+              <b>Gameweek {gameweekId}:</b> {reason}
+            </li>
+          ))}
+        </ul>
       )}
 
       <Corrections />

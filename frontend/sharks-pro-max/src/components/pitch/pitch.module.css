@@ -101,13 +101,14 @@
   background: var(--pink);
 }
 
-/* Narrow letters, and two lines when a name needs them. All names in one line
-   of the pitch are equally tall. */
+/* Narrow letters, and always room for two lines. So every pitch has the same
+   height, and nothing jumps when it comes in or another gameweek opens. */
 .name {
   display: grid;
   flex: 1;
   place-items: center;
   width: 100%;
+  min-height: 33px;
   padding: 3px 2px 2px;
   border-radius: 2px 9px 0 0;
   background: #fff;
@@ -228,5 +229,9 @@
   .kickOff {
     font-size: 14px;
     font-stretch: 88%;
+  }
+
+  .name {
+    min-height: 37px;
   }
 }

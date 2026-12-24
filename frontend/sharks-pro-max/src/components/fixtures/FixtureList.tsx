@@ -13,7 +13,7 @@ import FixtureRow from "./FixtureRow";
 
 interface FixtureListProps {
   gameweek: number;
-  // Home shows only the next few matches.
+  // The Gameweeks page shows only the next few matches.
   limit?: number;
 }
 
