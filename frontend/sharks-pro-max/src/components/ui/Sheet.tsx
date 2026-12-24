@@ -7,12 +7,14 @@ interface SheetProps {
   label: string;
   open: boolean;
   onClose: () => void;
+  // When the sheet has a more important button than Close.
+  quietClose?: boolean;
   children: React.ReactNode;
 }
 
 // A panel that slides up. The browser's own <dialog> keeps the keyboard inside
 // it and closes it with Escape.
-export default function Sheet({ label, open, onClose, children }: SheetProps) {
+export default function Sheet({ label, open, onClose, quietClose, children }: SheetProps) {
   const sheet = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -33,7 +35,7 @@ export default function Sheet({ label, open, onClose, children }: SheetProps) {
     >
       <div className={styles.paper}>
         {children}
-        <button type="button" className={styles.close} onClick={onClose}>
+        <button type="button" className={quietClose ? styles.quietClose : styles.close} onClick={onClose}>
           Close
         </button>
       </div>

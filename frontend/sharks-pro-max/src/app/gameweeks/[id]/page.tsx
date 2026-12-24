@@ -54,16 +54,20 @@ function GameweekView({ gameweek }: { gameweek: number }) {
     ]);
 
     if (board) {
-      return { board, weeks: joinWeeks(board, history), moment: getMoment(board) };
+      return { board, history, weeks: joinWeeks(board, history), moment: getMoment(board) };
     }
 
     // Not started. The next gameweek still gets stories that look ahead.
     const entries = await getNextEntries().catch(() => null);
     const next = makeNextWeek(gameweek, history, getTeamsIn(entries, gameweek));
-    return { board: null, weeks: next ? [...history.weeks, next] : [], moment: "before" as const };
+    return { board: null, history, weeks: next ? [...history.weeks, next] : [], moment: "before" as const };
   }, [gameweek]);
 
-  const { data, error, loading, reload } = useLoad(load);
+  const { data, setData, error, loading, reload } = useLoad(load);
+
+  // The stories and the table change together.
+  const showNewer = (board: GameweekLeaderboard) =>
+    setData((now) => now && { ...now, board, weeks: joinWeeks(board, now.history), moment: getMoment(board) });
 
   const stories = useMemo(
     () => (data && data.weeks.length > 0 ? pickStories(data.weeks, gameweek, data.moment, myTeam) : null),
@@ -120,7 +124,7 @@ function GameweekView({ gameweek }: { gameweek: number }) {
 
         {data?.board && (
           <section>
-            <GameweekBoard board={data.board} title="Table" />
+            <GameweekBoard board={data.board} title="Table" onNewer={showNewer} />
           </section>
         )}
 

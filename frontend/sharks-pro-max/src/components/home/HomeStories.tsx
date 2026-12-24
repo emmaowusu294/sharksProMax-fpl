@@ -53,6 +53,7 @@ function WithoutLive({ data, stories, moment, me, gameweeks, table, onPickMe, on
     <>
       <Opening
         board={board}
+        live={data.live}
         weeks={weeks}
         moment={moment}
         me={me}
@@ -111,6 +112,7 @@ function WithLive({ data, stories, feed, live, unseen, moment, me, gameweeks, ta
     <>
       <Opening
         board={board}
+        live={data.live}
         weeks={weeks}
         moment={moment}
         me={me}

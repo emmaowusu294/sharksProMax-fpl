@@ -2,6 +2,7 @@
 
 import { useCallback } from "react";
 import { useParams } from "next/navigation";
+import WeekFlyer from "@/components/flyers/WeekFlyer";
 import BoardNotice from "@/components/leaderboard/BoardNotice";
 import ScoreBadges from "@/components/leaderboard/ScoreBadges";
 import PageContainer from "@/components/layout/PageContainer";
@@ -13,6 +14,7 @@ import styles from "@/components/stories/stories.module.css";
 import ErrorState from "@/components/ui/ErrorState";
 import { ListSkeleton } from "@/components/ui/LoadingSkeleton";
 import { getMember, getStoryHistory } from "@/lib/api";
+import { loadWeek } from "@/lib/flyers/week";
 import { explainScore } from "@/lib/scores";
 import { writeMemberStory } from "@/lib/stories/member";
 import { gatherFacts } from "@/lib/stories/week";
@@ -34,7 +36,15 @@ export default function MemberPage() {
     return { member, weeks: history?.weeks ?? [] };
   }, [entryId]);
 
-  const { data, error, loading, reload } = useLoad(load);
+  const { data, setData, error, loading, reload } = useLoad(load);
+
+  // The page then shows the same scores as the card.
+  async function loadCard() {
+    const week = await loadWeek(entryId);
+    setData((now) => now && { ...now, member: week.member });
+
+    return week;
+  }
 
   if (!data) {
     return (
@@ -63,6 +73,16 @@ export default function MemberPage() {
         >
           {isMe ? "✓ This is me (tap to undo)" : "This is me"}
         </button>
+        {member.weeks.length > 0 && (
+          <div className="mt-3">
+            <WeekFlyer
+              entryId={member.entryId}
+              isMe={isMe}
+              className="min-h-12 rounded-xl border-2 border-white px-5 font-bold"
+              load={loadCard}
+            />
+          </div>
+        )}
       </PagePanel>
 
       <PageContainer className="flex max-w-3xl flex-col gap-9">

@@ -168,6 +168,7 @@ public class LeaderboardService
             .ToList();
 
         var totals = members.Select(member => member.Total).ToList();
+        var isProvisional = board.Weeks.Any(week => week.Score.IsProvisional);
 
         return new PeriodLeaderboardDto
         {
@@ -176,8 +177,12 @@ public class LeaderboardService
             LastGameweek = board.LastGameweek,
             LastUpdated = GetOldestUpdate(
                 board.Weeks.Where(week => week.Gameweek == board.LastGameweek)),
-            IsProvisional = board.Weeks.Any(week => week.Score.IsProvisional),
+            IsProvisional = isProvisional,
             IsSavedCopy = board.IsSavedCopy,
+            IsMonthFinal = found is not null
+                && !board.IsSavedCopy
+                && !isProvisional
+                && board.LastGameweek == found.LastGameweek,
             Months = board.Months,
             Entries = members
                 .Select(member => new PeriodEntryDto

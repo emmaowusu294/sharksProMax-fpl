@@ -17,8 +17,11 @@
 - See a page for each member.
 - Ask to join the site.
 - See saved results when FPL is down.
+- Share a flyer of a gameweek winner or the manager of the month, and a card of
+  any team's week.
 - Admin can approve and remove members, tick weekly entries, see how scores
-  were worked out, save results, and copy the results or the entries list for WhatsApp.
+  were worked out, save results, copy the results or the entries list for WhatsApp,
+  and share a flyer for the next deadline.
 
 ## Planned next
 

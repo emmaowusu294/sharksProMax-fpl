@@ -1,14 +1,19 @@
 "use client";
 
 import { useCallback, useState } from "react";
+import MonthFlyer from "@/components/flyers/MonthFlyer";
+import WinnerFlyer from "@/components/flyers/WinnerFlyer";
 import BoardNotice from "@/components/leaderboard/BoardNotice";
 import ErrorState from "@/components/ui/ErrorState";
 import {
   getGameweekLeaderboard,
+  getMonthLeaderboard,
+  getSeasonLeaderboard,
   getSavedGameweeks,
   getStoryHistory,
   saveGameweek,
 } from "@/lib/api";
+import { whyNoWinnerFlyer } from "@/lib/flyers/facts";
 import { explainScore, makeWhatsAppText } from "@/lib/scores";
 import { pickStories } from "@/lib/stories/pick";
 import { NO_HISTORY, getMoment, joinWeeks, type StoryHistory } from "@/lib/stories/weeks";
@@ -35,7 +40,7 @@ export default function AdminResultsPage() {
     return { board, history };
   }, [chosen]);
 
-  const { data, error, loading, reload } = useLoad(load);
+  const { data, setData, error, loading, reload } = useLoad(load);
 
   const board = data?.board;
 
@@ -44,6 +49,7 @@ export default function AdminResultsPage() {
       <h1 className="text-[28px]">Results</h1>
 
       <SaveResults />
+      <MonthWinner />
 
       <section className="mt-10">
         <h2 className="mb-3 text-xl">Score breakdowns</h2>
@@ -69,6 +75,22 @@ export default function AdminResultsPage() {
             {/* The key gives each gameweek a fresh copy button. */}
             <CopyForWhatsApp key={board.gameweekId} board={board} history={data.history} />
 
+            {/* Without entries, the line above already says why. */}
+            {board.hasEntries && (
+              <div className="mt-3">
+                {whyNoWinnerFlyer(board) === null ? (
+                  <WinnerFlyer
+                    gameweek={board.gameweekId}
+                    className="btn-secondary w-full"
+                    onNewer={(newest) => setData((now) => now && { ...now, board: newest })}
+                    question="Are all the entries in? A late entry can change the winner."
+                  />
+                ) : (
+                  <p className="text-[15px] text-purple-soft">{whyNoWinnerFlyer(board)}</p>
+                )}
+              </div>
+            )}
+
             <ul className="my-4 divide-y divide-line">
               {board.entries.map((entry) => (
                 <li key={entry.entryId} className="py-3">
@@ -91,6 +113,47 @@ export default function AdminResultsPage() {
         )}
       </section>
     </>
+  );
+}
+
+// Starts with the newest month that is final.
+async function findNewestMonth() {
+  const { months } = await getSeasonLeaderboard();
+  const [newest, before] = [...months].reverse();
+  if (!newest) return null;
+
+  const board = await getMonthLeaderboard(newest);
+  return board.isMonthFinal || !before ? board : getMonthLeaderboard(before);
+}
+
+function MonthWinner() {
+  const [month, setMonth] = useState<string | null>(null);
+  const load = useCallback(() => (month ? getMonthLeaderboard(month) : findNewestMonth()), [month]);
+  const { data, setData, error, loading } = useLoad(load);
+
+  return (
+    <section className="mt-4 rounded-xl bg-white p-5">
+      <h2 className="text-xl">Manager of the month</h2>
+
+      {loading && <p className="mt-2 text-[15px] text-purple-soft">Loading...</p>}
+      {!loading && !data && <p className="mt-2 text-[15px] text-purple-soft">{error ?? "No month has started yet."}</p>}
+
+      {!loading && data && (
+        <div className="mt-3 flex flex-col gap-3">
+          <select
+            aria-label="Month"
+            value={data.title}
+            onChange={(event) => setMonth(event.target.value)}
+            className="field font-semibold"
+          >
+            {[...data.months].reverse().map((name) => (
+              <option key={name}>{name}</option>
+            ))}
+          </select>
+          <MonthFlyer board={data} onNewer={setData} />
+        </div>
+      )}
+    </section>
   );
 }
 

@@ -1,10 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import FlyerButton from "@/components/flyers/FlyerButton";
 import ErrorState from "@/components/ui/ErrorState";
 import { useGameweek } from "@/context/GameweekContext";
 import { ApiError, getEntries, saveEntries } from "@/lib/api";
 import { makeEntriesText } from "@/lib/entries";
+import { makeDeadlineFlyer, whyNoDeadlineFlyer } from "@/lib/flyers/facts";
 import { matchesSearch } from "@/lib/names";
 import { formatTime } from "@/lib/scores";
 import type { EntryList } from "@/lib/types";
@@ -62,33 +64,11 @@ export default function AdminEntriesPage() {
     });
   }
 
-  async function copyLastWeek() {
-    if (!data) {
-      return;
-    }
-
-    setBusy(true);
-
-    try {
-      const lastWeek = await getEntries(gameweek - 1);
-
-      // Someone may have left since then, so keep only people on this list.
-      const available = new Set(data.people.map((person) => person.id));
-      const ids = lastWeek.people
-        .filter((person) => person.isIn && available.has(person.id))
-        .map((person) => person.id);
-
-      if (ids.length === 0) {
-        setMessage(`Nobody was in for gameweek ${gameweek - 1}.`);
-      } else {
-        setTicked(new Set(ids));
-        setMessage("Copied. Check the list, then press Save.");
-      }
-    } catch (problem) {
-      setMessage(getMessage(problem));
-    } finally {
-      setBusy(false);
-    }
+  // The flyer counts what is saved right now, and the page shows the same.
+  async function loadDeadlineFlyer() {
+    const list = await getEntries(gameweek);
+    setData(list);
+    return makeDeadlineFlyer(list);
   }
 
   async function save(confirmLateChange: boolean) {
@@ -165,17 +145,6 @@ export default function AdminEntriesPage() {
             </p>
           )}
 
-          {gameweek > 1 && (
-            <button
-              type="button"
-              className="btn-secondary mt-4 w-full"
-              disabled={busy}
-              onClick={copyLastWeek}
-            >
-              Copy last week&apos;s list
-            </button>
-          )}
-
           {/* Only what is saved, so the list in WhatsApp is always the real one. */}
           <CopyButton
             label="Copy entries list"
@@ -184,6 +153,19 @@ export default function AdminEntriesPage() {
             disabled={busy || (savedTicks.size === 0 && !hasChanges)}
             stop={hasChanges ? "You have changes that are not saved. Press Save first, then copy." : null}
           />
+
+          {whyNoDeadlineFlyer(data) === null && (
+            <div className="mt-3">
+              <FlyerButton
+                key={gameweek}
+                label="Deadline flyer"
+                className="btn-secondary w-full"
+                fileName={`gameweek-${gameweek}-deadline`}
+                load={loadDeadlineFlyer}
+                stop={hasChanges ? "You have changes that are not saved. Press Save first, then make the flyer." : null}
+              />
+            </div>
+          )}
 
           <input
             type="search"
