@@ -1,11 +1,7 @@
+import { FIN, WAVE } from "@/lib/shapes";
 import type { Mood } from "@/lib/stories/kinds";
 
-// Our own shapes: a shark fin and a wave, drawn by hand as curves. They stay
-// at the bottom of a panel, so they never sit behind small text.
-
-// The front edge swells out, the tip leans back, the back edge curves in.
-const FIN = "M0 400C40 250 130 70 340 0C292 118 300 268 392 400Z";
-
+// They stay at the bottom of a panel, so they never sit behind small text.
 type Styles = Record<string, string>;
 
 interface FinProps {
@@ -30,7 +26,7 @@ function Fin({ x, y, size, fill, flip = false }: FinProps) {
 export function Wave({ className }: { className?: string }) {
   return (
     <svg className={className} viewBox="0 0 520 60" preserveAspectRatio="none" aria-hidden="true">
-      <path d="M0 34C76 2 160 0 248 24S420 58 520 14V60H0Z" fill="currentColor" />
+      <path d={WAVE} fill="currentColor" />
     </svg>
   );
 }

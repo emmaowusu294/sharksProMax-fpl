@@ -16,6 +16,11 @@ public class PeriodLeaderboardDto
 
     public bool IsSavedCopy { get; set; }
 
+    // true when the last gameweek of this month is final, so its winner can no
+    // longer change. Always false for a season, and while FPL is down, because
+    // then we cannot be sure that we saved the whole month.
+    public bool IsMonthFinal { get; set; }
+
     // The months that have started, so the website can show buttons for them.
     public IReadOnlyList<string> Months { get; set; } = [];
 

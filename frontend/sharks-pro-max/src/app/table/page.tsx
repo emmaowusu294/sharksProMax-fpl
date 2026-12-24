@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
+import MonthFlyer from "@/components/flyers/MonthFlyer";
 import PageContainer from "@/components/layout/PageContainer";
 import PagePanel from "@/components/layout/PagePanel";
 import GameweekBoard from "@/components/leaderboard/GameweekBoard";
@@ -60,7 +61,7 @@ function GameweekView() {
     return board;
   }, [gameweek]);
 
-  const { data, error, loading, reload } = useLoad(load);
+  const { data, setData, error, loading, reload } = useLoad(load);
 
   return (
     <>
@@ -84,7 +85,7 @@ function GameweekView() {
       {loading ? (
         <ListSkeleton />
       ) : data ? (
-        <GameweekBoard board={data} showWinner />
+        <GameweekBoard board={data} showWinner onNewer={setData} />
       ) : (
         <ErrorState description={error ?? undefined} onRetry={reload} />
       )}
@@ -122,7 +123,7 @@ function MonthView() {
     return newest ? getMonthLeaderboard(newest) : season;
   }, [month]);
 
-  const { data, error, loading, reload } = useLoad(load);
+  const { data, setData, error, loading, reload } = useLoad(load);
 
   return (
     <>
@@ -142,7 +143,10 @@ function MonthView() {
       {loading ? (
         <ListSkeleton />
       ) : data ? (
-        <PeriodBoard board={data} />
+        <>
+          <MonthFlyer board={data} onNewer={setData} />
+          <PeriodBoard board={data} />
+        </>
       ) : (
         <ErrorState description={error ?? undefined} onRetry={reload} />
       )}

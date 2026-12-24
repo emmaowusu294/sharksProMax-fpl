@@ -387,6 +387,12 @@ public class MemberAndResultTests : IAsyncLifetime
         Assert.Equal((4, 5), (month!.FirstGameweek, month.LastGameweek));
         Assert.Equal(59 + 108, month.Entries[0].SharksPoints);
 
+        // The flyer for the month waits for its last gameweek.
+        Assert.False(month.IsMonthFinal);
+        Assert.False(season.IsMonthFinal);
+        var august = await _visitor.GetFromJsonAsync<PeriodLeaderboardDto>("/api/leaderboards/months/august");
+        Assert.True(august!.IsMonthFinal);
+
         Assert.Equal(HttpStatusCode.NotFound,
             (await _visitor.GetAsync("/api/leaderboards/months/nonsense")).StatusCode);
     }
@@ -443,6 +449,8 @@ public class MemberAndResultTests : IAsyncLifetime
 
         var month = await _visitor.GetFromJsonAsync<PeriodLeaderboardDto>("/api/leaderboards/months/August");
         Assert.Equal((1, 3), (month!.FirstGameweek, month.LastGameweek));
+        // We may have missed a gameweek of the month, so we do not promise it.
+        Assert.False(month.IsMonthFinal);
 
         var member = await _visitor.GetFromJsonAsync<MemberDto>("/api/members/2");
         Assert.True(member!.IsSavedCopy);

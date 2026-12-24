@@ -46,6 +46,16 @@
   font-weight: 700;
 }
 
+.quietClose {
+  display: block;
+  min-height: 44px;
+  margin: 8px auto 0;
+  padding-inline: 20px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
 @media (min-width: 900px) {
   .sheet {
     margin-bottom: auto;

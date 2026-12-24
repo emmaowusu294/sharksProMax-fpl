@@ -1,18 +1,23 @@
 import Link from "next/link";
 import { OpeningArt, Wave } from "@/components/art/Art";
+import WeekFlyer from "@/components/flyers/WeekFlyer";
 import { Brand } from "@/components/layout/PagePanel";
 import Countdown from "@/components/stories/Countdown";
 import StoryText from "@/components/stories/StoryText";
+import { loadWeek } from "@/lib/flyers/week";
+import { hasNoPoints } from "@/lib/live/lineup";
 import { formatTime } from "@/lib/scores";
 import { writeOpening } from "@/lib/stories/opening";
 import type { Moment, StoryWeek } from "@/lib/stories/week";
 import { isolate } from "@/lib/stories/you";
-import type { Gameweek, GameweekLeaderboard, LeaderboardEntry, NextEntries } from "@/lib/types";
+import type { Gameweek, GameweekLeaderboard, LeaderboardEntry, LiveSnapshot, NextEntries } from "@/lib/types";
 import { AmIIn } from "./WhoIsIn";
 import styles from "./home.module.css";
 
 interface OpeningProps {
   board: GameweekLeaderboard;
+  // null when live stories are off.
+  live: LiveSnapshot | null;
   weeks: StoryWeek[];
   moment: Moment;
   me: LeaderboardEntry | null;
@@ -28,6 +33,7 @@ interface OpeningProps {
 // The big purple panel: how is my week going?
 export default function Opening({
   board,
+  live,
   weeks,
   moment,
   me,
@@ -62,6 +68,18 @@ export default function Opening({
             <h1>Hello! Which team is yours?</h1>
             <TeamPicker people={board.entries} onPick={onPickMe} />
           </>
+        )}
+
+        {me && me.sharksPoints !== null && me.note === null && !hasNoPoints(board) && (
+          <div className="mt-3">
+            <WeekFlyer
+              entryId={me.entryId}
+              isMe
+              className="min-h-11 rounded-xl border-2 border-white px-4 font-bold"
+              // The same table as on this page.
+              load={() => loadWeek(me.entryId, { board, live })}
+            />
+          </div>
         )}
 
         <p className="mt-1 flex gap-6">

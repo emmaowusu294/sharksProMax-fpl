@@ -76,6 +76,8 @@ export interface PeriodLeaderboard {
   lastUpdated: string | null;
   isProvisional: boolean;
   isSavedCopy: boolean;
+  // true when the last gameweek of this month is final.
+  isMonthFinal: boolean;
   months: string[];
   entries: PeriodEntry[];
 }
