@@ -11,7 +11,13 @@
   opacity: 0.55;
 }
 
+/* The flyer icon stands in the purple bar at the bottom. */
 .scores {
+  --flyer-top: auto;
+  --flyer-right: 4px;
+  --flyer-bottom: 3px;
+
+  position: relative;
   display: grid;
   grid-template-columns: 1fr 1fr;
   overflow: hidden;
@@ -51,7 +57,7 @@
 
 .gap {
   grid-column: 1 / -1;
-  padding: 13px 16px;
+  padding: 13px 50px;
   background: var(--purple);
   color: #fff;
   font-weight: 800;

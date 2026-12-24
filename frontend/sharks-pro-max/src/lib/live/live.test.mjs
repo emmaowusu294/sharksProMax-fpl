@@ -17,7 +17,7 @@ const { pickLive } = await import("./pick.ts");
 const { keepOrder } = await import("./order.ts");
 const { findKickOff, hasNoPoints, makeLineup } = await import("./lineup.ts");
 const { ME, forOthers, plain: withoutMarks, speak } = await import("../stories/you.ts");
-const { checkTeams, checkYou, checkPlain, withoutTeams } = await import("../stories/you.check.mjs");
+const { checkTeams, checkYou, checkPlain, checkRepeat, withoutTeams } = await import("../stories/you.check.mjs");
 const { pickStories } = await import("../stories/pick.ts");
 
 let seed = 5;
@@ -231,12 +231,15 @@ function checkAll(live, weeks, meId, now, seen) {
         const told = kind.find(named).find((item) => item.key === draft.key);
         const myName = named.me.name;
         for (const say of told.say) {
-          const text = withoutMarks(speak(...forOthers(say, myName)).join(" "));
+          const words = speak(...forOthers(say, myName));
+          checkRepeat(words, where);
+          const text = withoutMarks(words.join(" "));
           assert.doesNotMatch(text.replaceAll("Say thank you", ""), /\byou/i, where);
         }
         assert.deepEqual([told.figure, told.unit?.replace("your", "their")], [draft.figure, draft.unit?.replace("your", "their")], where);
       }
       for (const say of spoken) checkTeams(say.join(" "), people, where);
+      for (const say of spoken) checkRepeat(say, where);
       for (const say of spoken) checkPlain(withoutMarks(say[0]), names, where);
       for (const say of spoken) checkClubs(withoutTeams(say.join(" ")), live, where);
 

@@ -117,6 +117,18 @@ public class GameweeksController : ControllerBase
             : Ok(answer.Teams);
     }
 
+    // How many of our teams had each player. "No content" means that we cannot
+    // tell right now, and the website then leaves out one kind of story.
+    [HttpGet("{gameweek:int}/owners")]
+    public async Task<ActionResult<OwnersDto>> GetOwners(
+        int gameweek,
+        CancellationToken cancellationToken)
+    {
+        return await _teamService.GetOwnersAsync(gameweek, cancellationToken) is { } owners
+            ? Ok(owners)
+            : NoContent();
+    }
+
     private async Task<GameweekLeaderboardDto?> GetBoardAsync(
         int? gameweek,
         CancellationToken cancellationToken)

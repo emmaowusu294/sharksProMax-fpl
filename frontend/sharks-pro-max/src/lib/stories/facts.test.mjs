@@ -15,7 +15,7 @@ const { KINDS } = await import("./kinds.ts");
 const { gatherFacts } = await import("./week.ts");
 const { plain, speak, wordsFor } = await import("./you.ts");
 const { pickAll } = await import("./pick.ts");
-const { checkTeams, checkYou, checkPlain } = await import("./you.check.mjs");
+const { checkTeams, checkYou, checkPlain, checkRepeat } = await import("./you.check.mjs");
 
 let seed = 11;
 const random = () => ((seed = (seed * 48271) % 2147483647) / 2147483647);
@@ -386,6 +386,7 @@ test("the second calculation agrees with every story and every wording", () => {
           for (const say of kind.say) {
             const marked = read(say, raw, gameweek);
             checkTeams(marked.join(" "), r.now.entries, where);
+            checkRepeat(marked, where);
             const text = plain(marked.join(" "));
             checkPlain(plain(marked[0]), [found.a, found.b], where);
             for (const number of text.match(/\d+/g) ?? []) {

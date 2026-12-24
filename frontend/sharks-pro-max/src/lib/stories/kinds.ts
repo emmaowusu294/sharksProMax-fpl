@@ -166,8 +166,8 @@ const WINS: Kind[] = [
     say: [
       (t) => [`${t.a} won by one point.`, `${t.n} to ${t.m}, ahead of ${t.b}. As close as it gets.`],
       (t) => [`${t.a} beat ${t.b} by one point.`, `${t.n} to ${t.m}. Somebody bring water, that was close.`],
-      (t) => [`Only one point between ${t.a} and ${t.b}.`, `${t.a} won gameweek ${t.gw} with ${t.n}. ${t.b} had ${t.m}.`],
-      (t) => [`${t.a} won with ${t.n} points, one more than ${t.b}.`, `One more point for ${t.b} would have shared the win.`],
+      (t) => [`One point decided gameweek ${t.gw}.`, `${t.a} won with ${t.n}. ${t.b} had ${t.m}.`],
+      (t) => [`${t.a} won with ${t.n} points, one more than ${t.b}.`, `One more point would have meant a shared win.`],
     ],
   },
   {
@@ -398,7 +398,7 @@ const LIVE: Kind[] = [
     say: [
       (t) => [`${t.a} lead by only ${pts(t.n)}.`, `${t.b} are second. It is not final yet.`],
       (t) => [`${t.a} are just ahead of ${t.b}.`, `The gap is ${pts(t.n)}. Scores can still change.`],
-      (t) => [`Only ${pts(t.n)} between ${t.a} and ${t.b}.`, `${t.a} are first for now. Do not put the phone down yet.`],
+      (t) => [`Only ${pts(t.n)} in it: ${t.a} are ahead of ${t.b}.`, `It is not final. Do not put the phone down yet.`],
       (t) => [`First and second are only ${pts(t.n)} apart.`, `${t.a} are ahead of ${t.b} for now. Nothing is final.`],
     ],
   },
@@ -553,7 +553,7 @@ const BEFORE: Kind[] = [
     },
     say: [
       (t) => [`${t.b} can take first place in the season.`, `The gap to ${t.a} is only ${pts(t.n)}.`],
-      (t) => [`${t.a} are first in the season, and ${t.b} are ${pts(t.n)} behind.`, `${t.b} need ${t.n + 1} more than ${t.a} this week to go past.`],
+      (t) => [`${t.a} are first in the season, and ${t.b} are ${pts(t.n)} behind.`, `A week with ${pts(t.n + 1)} more would turn it around.`],
       (t) => [`Only ${pts(t.n)} between first and second in the season.`, `${t.a} are first with ${t.m}. ${t.b} are second.`],
       (t) => [`First place in the season can change this week.`, `${t.b} are ${pts(t.n)} behind ${t.a}. One good captain can do it.`],
     ],
@@ -806,10 +806,10 @@ const CHIPS: Kind[] = [
         : null;
     },
     say: [
-      (t) => [`Our rules put ${t.b} ahead of ${t.a}.`, `In FPL ${t.a} are higher, thanks to a chip. We took off ${pts(t.n)}.`],
+      (t) => [`Our rules put ${t.b} ahead of ${t.a}.`, `In FPL it is the other way round, thanks to a chip. We took off ${pts(t.n)}.`],
       (t) => [`${t.a} are higher in FPL, but not here.`, `A chip gave ${pts(t.n)}, and we do not count chip points. That puts ${t.b} ahead.`],
       (t) => [`A chip helps ${t.a} in FPL, but not here.`, `We take off ${pts(t.n)}, so ${t.b} are ahead.`],
-      (t) => [`${t.b} are ahead of ${t.a} because we do not count chip points.`, `We took ${t.n} off ${t.a}, which leaves ${t.m}.`],
+      (t) => [`${t.b} are ahead of ${t.a} because we do not count chip points.`, `The chip gave ${pts(t.n)} in FPL. Without them, the score is ${t.m}.`],
     ],
   },
   {
@@ -1139,10 +1139,10 @@ const PEOPLE: Kind[] = [
       return null;
     },
     say: [
-      (t) => [`${t.a} finally beat ${t.b}.`, `${t.b} had the higher score ${t.n} weeks in a row. This time ${t.a} had ${t.m} more.`],
-      (t) => [`${t.a} beat ${t.b} by ${pts(t.m)}.`, `Before this, ${t.b} were ahead ${t.n} weeks in a row.`],
+      (t) => [`${t.a} finally beat ${t.b}.`, `Before this, it went the other way ${t.n} weeks in a row. This time the gap was ${pts(t.m)}.`],
+      (t) => [`${t.a} beat ${t.b} by ${pts(t.m)}.`, `Before this, it went the other way ${t.n} weeks in a row.`],
       (t) => [`This time ${t.a} scored more than ${t.b}.`, `${pts(t.m)} more, after ${t.n} weeks behind.`],
-      (t) => [`${t.a} scored ${pts(t.m)} more than ${t.b}.`, `${t.b} were ahead for ${t.n} weeks in a row. Sweet.`],
+      (t) => [`${t.a} scored ${pts(t.m)} more than ${t.b}.`, `Before this, ${t.they} were behind for ${t.n} weeks in a row. Sweet.`],
     ],
   },
 ];

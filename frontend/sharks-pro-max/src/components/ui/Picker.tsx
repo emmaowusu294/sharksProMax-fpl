@@ -4,6 +4,7 @@ import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "rea
 import { createPortal } from "react-dom";
 import { matchesSearch } from "@/lib/names";
 import { useRoomAboveKeyboard } from "@/lib/useRoomAboveKeyboard";
+import SearchBox from "./SearchBox";
 import styles from "./picker.module.css";
 import sheet from "./sheet.module.css";
 
@@ -207,10 +208,8 @@ function PopUp<T extends string | number>({ label, value, options, onPick, searc
 
         {search && (
           <div className={styles.search}>
-            <input
+            <SearchBox
               ref={box}
-              type="search"
-              className="field"
               value={text}
               placeholder={`Search ${search} or person`}
               aria-label={`Search ${search} or person`}
@@ -218,7 +217,7 @@ function PopUp<T extends string | number>({ label, value, options, onPick, searc
               autoCorrect="off"
               spellCheck={false}
               enterKeyHint="search"
-              onChange={(event) => setText(event.target.value)}
+              onChange={setText}
             />
             <p role="status" className="sr-only">
               {text && `${found.length} found`}

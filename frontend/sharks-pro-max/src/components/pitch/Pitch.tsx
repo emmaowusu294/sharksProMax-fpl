@@ -1,4 +1,5 @@
 import { getFormation, getLines, isOnBench } from "@/lib/pitch/team";
+import { WATER } from "@/lib/shapes";
 import type { Team, TeamPlayer } from "@/lib/types";
 import PitchPlayer from "./PitchPlayer";
 import styles from "./pitch.module.css";
@@ -8,10 +9,12 @@ interface PitchProps {
   onOpen: (player: TeamPlayer) => void;
   // Home leaves the bench out.
   hasBench?: boolean;
+  // Something small in the corner on the right.
+  corner?: React.ReactNode;
 }
 
 // 11 players in their formation, and the bench below.
-export default function Pitch({ team, onOpen, hasBench = true }: PitchProps) {
+export default function Pitch({ team, onOpen, hasBench = true, corner }: PitchProps) {
   const lines = getLines(team);
 
   return (
@@ -25,6 +28,7 @@ export default function Pitch({ team, onOpen, hasBench = true }: PitchProps) {
             ))}
           </div>
         ))}
+        {corner}
       </div>
 
       {hasBench && <Bench team={team} onOpen={onOpen} />}
@@ -52,16 +56,13 @@ function Bench({ team, onOpen }: PitchProps) {
 function Water() {
   return (
     <svg className={styles.water} viewBox="0 0 100 120" preserveAspectRatio="none" aria-hidden="true">
-      {[12, 42, 72, 102].map((y) => (
-        <path
-          key={y}
-          d={`M0 ${y}c14-5 32-5 50 0s36 5 50 0v15c-14 5-32 5-50 0s-36-5-50 0Z`}
-          fill="#4a1fa8"
-        />
+      {WATER.waves.map((path) => (
+        <path key={path} d={path} fill="#4a1fa8" />
       ))}
-      <g fill="none" stroke="#b9a2ee" strokeWidth="2" vectorEffect="non-scaling-stroke">
-        <path vectorEffect="non-scaling-stroke" d="M24 0v17h52V0M38 0v7h24V0M40 17c3 5 17 5 20 0" />
-        <path vectorEffect="non-scaling-stroke" d="M0 119.500h100M34 120c2-13 30-13 32 0" />
+      <g fill="none" stroke="#b9a2ee" strokeWidth="2">
+        {WATER.lines.map((path) => (
+          <path key={path} vectorEffect="non-scaling-stroke" d={path} />
+        ))}
       </g>
     </svg>
   );

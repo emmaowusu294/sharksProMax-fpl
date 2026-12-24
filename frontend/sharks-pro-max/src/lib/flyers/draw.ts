@@ -1,3 +1,5 @@
+import { drawCompare } from "./drawCompare";
+import { drawPitch } from "./drawPitch";
 import { drawStory } from "./drawStory";
 import type { DeadlineFlyer, Flyer, ResultFlyer, Team, WeekFlyer } from "./facts";
 import {
@@ -35,6 +37,8 @@ export async function drawFlyer(flyer: Flyer, shape: Shape): Promise<Blob> {
   if (flyer.kind === "result") drawResult(pen, flyer, shape);
   else if (flyer.kind === "deadline") drawDeadline(pen, flyer, shape);
   else if (flyer.kind === "week") drawWeek(pen, flyer, shape);
+  else if (flyer.kind === "pitch") drawPitch(pen, flyer, shape);
+  else if (flyer.kind === "compare") drawCompare(pen, flyer, shape);
   else drawStory(pen, flyer, shape);
 
   return toBlob(canvas);
@@ -45,7 +49,7 @@ export async function drawFlyer(flyer: Flyer, shape: Shape): Promise<Blob> {
 async function loadFonts(family: string, flyer: Flyer) {
   const text = `0123456789${JSON.stringify(flyer)}`;
   await Promise.all(
-    [500, 700, 800, 900].map((weight) => document.fonts.load(`${weight} 40px ${family}`, text).catch(() => [])),
+    ["500", "700", "800", "900", "condensed 800"].map((look) => document.fonts.load(`${look} 40px ${family}`, text).catch(() => [])),
   );
 }
 

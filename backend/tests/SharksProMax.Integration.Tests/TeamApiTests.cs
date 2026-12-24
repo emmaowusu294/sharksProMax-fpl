@@ -50,6 +50,42 @@ public class TeamApiTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task The_owners_are_counted_from_the_same_teams()
+    {
+        using var api = CreateApi();
+        var client = api.CreateSecureClient();
+        var owners = (await client.GetFromJsonAsync<OwnersDto>("/api/gameweeks/5/owners"))!;
+        var counts = new Dictionary<int, int>();
+        var withPlayers = 0;
+
+        foreach (var id in new[] { 1, 2, 3, 8 })
+        {
+            var team = (await client.GetFromJsonAsync<TeamsDto>($"/api/gameweeks/5/teams?entryIds={id}"))!.Teams[0];
+            withPlayers += team.Players.Count > 0 ? 1 : 0;
+
+            foreach (var player in team.Players)
+            {
+                counts[player.Id] = counts.GetValueOrDefault(player.Id) + 1;
+            }
+        }
+
+        Assert.Equal(withPlayers, owners.TeamCount);
+        Assert.Equal(counts.OrderBy(pair => pair.Key), owners.Owners.OrderBy(pair => pair.Key));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(6)]
+    [InlineData(99)]
+    public async Task Nobody_can_see_who_owns_whom_before_the_deadline(int gameweek)
+    {
+        using var api = CreateApi();
+        var response = await api.CreateSecureClient().GetAsync($"/api/gameweeks/{gameweek}/owners");
+
+        Assert.NotEqual(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [Fact]
     public async Task A_triple_captain_counts_twice_and_the_armband_can_move()
     {
         using var api = CreateApi();

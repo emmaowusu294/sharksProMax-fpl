@@ -5,7 +5,9 @@ import { pickStories, type MainStory, type Story } from "../stories/pick";
 import { unitOf, type StoryWeek } from "../stories/week";
 import { getMoment, type StoryHistory } from "../stories/weeks";
 import { plain } from "../stories/you";
-import type { GameweekLeaderboard, LiveSnapshot, NextEntries } from "../types";
+import type { GameweekLeaderboard, LiveSnapshot, NextEntries, Owners, TeamsAnswer } from "../types";
+import { findPitchStories } from "../pitch/stories";
+import { findStars, type PitchWish } from "./pitch";
 import { notFinal, type Design, type StoryFlyer, type Team } from "./facts";
 
 // The stories of the app as flyers. It uses the same picker as the pages, so a
@@ -31,7 +33,10 @@ export interface StoryChoice {
   detail: string;
   // The best one first.
   designs: Design[];
-  flyer: Omit<StoryFlyer, "design">;
+  // The team of the design "Pitch". null: this story has no pitch.
+  pitch: PitchWish | null;
+  // null: only a pitch, without a story.
+  flyer: Omit<StoryFlyer, "design"> | null;
 }
 
 // "About 5 hours to the deadline" is not true any more when somebody reads it
@@ -49,6 +54,7 @@ type AnyStory = Pick<Story, "id" | "type" | "headline" | "detail" | "figure" | "
   stars: number[];
   isMine: boolean;
   isWin: boolean;
+  players: number[];
   label: string | null;
   look: LiveStory["look"] | null;
 };
@@ -57,7 +63,7 @@ export const fromLive = (story: LiveStory): AnyStory => ({
   ...story, stars: story.star === null ? [] : [story.star], isMine: story.mine, isWin: false,
 });
 export const fromWeek = (story: Story | MainStory): AnyStory => ({
-  ...story, isMine: false, isWin: "isWin" in story && story.isWin, label: null, look: null,
+  ...story, isMine: false, isWin: "isWin" in story && story.isWin, players: [], label: null, look: null,
 });
 
 // Every story of one gameweek. teamId: whose stories come first.
@@ -107,12 +113,20 @@ export function makeChoice(story: AnyStory, { board, live, weeks }: StoryData, t
   const duel = story.duel?.length === 2 ? story.duel : null;
   const most = duel && Math.max(...duel.map((side) => side.value));
 
+  // One team, in this gameweek. A story about the next one has no pitch: a new
+  // team stays secret until the deadline.
+  const owner = isMine ? teamId : story.stars.length === 1 ? story.stars[0] : null;
+  const pitch = owner !== null && isThisWeek
+    ? { entryId: owner, gameweek, stars: findStars(story.type, story.players) }
+    : null;
+
   return {
     id: story.id,
+    pitch,
     group: isMine ? "mine" : !isThisWeek || LEAGUE.has(story.type) ? "league" : "week",
     title: plain(story.headline),
     detail: plain(story.detail),
-    designs: findDesigns(story, figure, duel !== null),
+    designs: [...findDesigns(story, figure, duel !== null), ...(pitch ? ["pitch" as const] : [])],
     flyer: {
       kind: "story",
       label: `Gameweek ${gameweek}`,
@@ -155,13 +169,15 @@ function findDesigns(story: AnyStory, figure: string | null, hasTwoTeams: boolea
 
 // The lines about the season on the page of a team. They do not say whose
 // season it is, so the flyer does.
-export function findSeasonChoices(story: MemberStory, owner: Team, gameweek: number): StoryChoice[] {
+export function findSeasonChoices(story: MemberStory, owner: Team & { entryId: number }, gameweek: number): StoryChoice[] {
   return story.lines.map((line) => ({
     id: `${gameweek}:season-${line.type}:member`,
     group: "mine",
     title: line.headline,
     detail: line.detail,
-    designs: ["number", "headline"],
+    designs: ["number", "headline", "pitch"],
+    // "The best week was gameweek 7" shows the pitch of gameweek 7.
+    pitch: { entryId: owner.entryId, gameweek: line.gameweek ?? gameweek, stars: findStars(line.type, [], line.captain) },
     flyer: {
       kind: "story",
       label: `Gameweek ${gameweek}`,
@@ -176,4 +192,31 @@ export function findSeasonChoices(story: MemberStory, owner: Team, gameweek: num
       tone: "mine",
     },
   }));
+}
+
+// What the players of one team did, as stories. Here the pitch comes first.
+export function findPitchChoices({ gameweekId, isFinal, updatedAt, teams }: TeamsAnswer, owners: Owners | null): StoryChoice[] {
+  return teams.slice(0, 1).flatMap((team) =>
+    findPitchStories(team, gameweekId, isFinal, owners).map((story) => ({
+      id: story.id,
+      group: "mine" as const,
+      title: plain(story.headline),
+      detail: plain(story.detail),
+      designs: ["pitch" as const, "number" as const, "headline" as const],
+      pitch: { entryId: team.entryId, gameweek: gameweekId, stars: () => story.players },
+      flyer: {
+        kind: "story" as const,
+        label: `Gameweek ${gameweekId}`,
+        warning: isFinal ? null : notFinal(updatedAt),
+        tag: team.managerName || null,
+        headline: story.headline,
+        detail: story.detail,
+        figure: story.figure,
+        unit: story.unit,
+        sides: null,
+        heroes: [team.teamName],
+        tone: "mine" as const,
+      },
+    })),
+  );
 }

@@ -10,7 +10,7 @@ import { fit, fitSentence, put, putFitted, putSentence, widthOf, type Pen, type 
 // words, or the two teams.
 
 // The sea, the fin in it, and the deep wave.
-const TONES: Record<StoryFlyer["tone"], [sea: string, light: string, deep: string]> = {
+export const TONES: Record<StoryFlyer["tone"], [sea: string, light: string, deep: string]> = {
   win: [GREEN, GREEN_LIGHT, GREEN_DEEP],
   mine: [CYAN, CYAN_LIGHT, CYAN_DEEP],
   off: [PINK, PINK_LIGHT, PINK_DEEP],
@@ -19,7 +19,7 @@ const TONES: Record<StoryFlyer["tone"], [sea: string, light: string, deep: strin
 
 // A team name on a light panel, and on the purple.
 const TEAM_PURPLE = "#5a1fc2";
-const TEAM_LILAC = "#b79bff";
+export const TEAM_LILAC = "#b79bff";
 
 export function drawStory(pen: Pen, flyer: StoryFlyer, size: Shape) {
   if (flyer.design === "versus" && flyer.sides) drawVersus(pen, flyer, flyer.sides, size);
@@ -27,7 +27,7 @@ export function drawStory(pen: Pen, flyer: StoryFlyer, size: Shape) {
   else drawHeadline(pen, flyer, size);
 }
 
-interface Words {
+export interface Words {
   headline: Sentence;
   detail: Sentence;
   height: number;
@@ -36,7 +36,7 @@ interface Words {
 const GAP = 22;
 
 // The headline and the detail. "scale" makes both smaller until they fit.
-function planWords(pen: Pen, flyer: StoryFlyer, scale: number, big: number, small: number, lines: number, width = WIDE): Words {
+export function planWords(pen: Pen, flyer: Pick<StoryFlyer, "headline" | "detail">, scale: number, big: number, small: number, lines: number, width = WIDE): Words {
   const headline = fitSentence(pen, flyer.headline, {
     size: big * scale, min: Math.min(big, 60) * scale, weight: 900, width, lines,
   });
@@ -47,13 +47,13 @@ function planWords(pen: Pen, flyer: StoryFlyer, scale: number, big: number, smal
   return { headline, detail, height: headline.fitted.height + (flyer.detail ? GAP + detail.fitted.height : 0) };
 }
 
-function putWords(pen: Pen, { headline, detail }: Words, y: number, colors: { words: string; team: (name: string) => string; detail: string }): number {
+export function putWords(pen: Pen, { headline, detail }: Words, y: number, colors: { words: string; team: (name: string) => string; detail: string }): number {
   const end = putSentence(pen, headline, EDGE, y, colors.words, colors.team);
   return detail.text ? putSentence(pen, detail, EDGE, end + GAP, colors.detail, () => colors.detail) : end;
 }
 
 // Tries the biggest size first, then smaller ones, until it fits.
-function shrink<T>(make: (scale: number) => T, isOk: (plan: T) => boolean): T {
+export function shrink<T>(make: (scale: number) => T, isOk: (plan: T) => boolean): T {
   let plan = make(1);
   for (let scale = 0.95; scale > 0.35 && !isOk(plan); scale -= 0.05) plan = make(scale);
   return plan;

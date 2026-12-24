@@ -355,6 +355,14 @@ export interface Team {
   subs: { inId: number; outId: number }[];
 }
 
+// How many of our teams had each player in one gameweek, also on the bench.
+export interface Owners {
+  gameweekId: number;
+  teamCount: number;
+  // By player ID.
+  owners: Record<number, number>;
+}
+
 export interface TeamPlayer {
   id: number;
   name: string;

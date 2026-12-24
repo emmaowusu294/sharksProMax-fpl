@@ -11,6 +11,7 @@ import type {
   LiveSnapshot,
   Member,
   NextEntries,
+  Owners,
   PeriodLeaderboard,
   SavedGameweek,
   SeasonBreak,
@@ -140,6 +141,11 @@ export async function getTeams(entryIds: number[], gameweek?: number | null): Pr
   const path = gameweek ? `/api/gameweeks/${gameweek}/teams` : "/api/gameweeks/teams";
 
   return (await request<TeamsAnswer | undefined>(`${path}?${ids}`)) ?? null;
+}
+
+// null when the API cannot tell right now.
+export async function getOwners(gameweek: number): Promise<Owners | null> {
+  return (await request<Owners | undefined>(`/api/gameweeks/${gameweek}/owners`)) ?? null;
 }
 
 // Without a season you get the newest one.

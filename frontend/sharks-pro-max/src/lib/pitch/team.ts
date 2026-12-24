@@ -41,6 +41,10 @@ export function getState(player: TeamPlayer): PlayerState {
   return "over";
 }
 
+// true when at least one of the players has started a match.
+export const hasStarted = (team: Team) =>
+  team.players.some((player) => ["playing", "over"].includes(getState(player)));
+
 export const getNextMatch = (player: TeamPlayer): TeamPlayerMatch | null =>
   player.matches.find((match) => match.state === "waiting") ?? null;
 
