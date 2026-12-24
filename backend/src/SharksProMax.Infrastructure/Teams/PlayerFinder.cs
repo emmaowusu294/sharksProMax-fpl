@@ -5,7 +5,7 @@ namespace SharksProMax.Infrastructure.Teams;
 
 // Finds the name, the club, the matches and the points of a player in one
 // gameweek, in answers from FPL that we already have.
-public class PlayerFinder
+public class PlayerFinder : IPlayerSource
 {
     private readonly Dictionary<int, FplPlayer> _players;
     private readonly Dictionary<int, FplTeam> _clubs;

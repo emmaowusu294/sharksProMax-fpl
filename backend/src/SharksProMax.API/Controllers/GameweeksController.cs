@@ -91,7 +91,8 @@ public class GameweeksController : ControllerBase
     }
 
     // The players of one team, or of two teams to compare. Without a gameweek
-    // you get the newest one. "No content" means that it is switched off.
+    // you get the newest one. "No content" means that live data
+    // is switched off and this gameweek is not saved.
     [HttpGet("teams")]
     [HttpGet("{gameweek:int}/teams")]
     public async Task<ActionResult<TeamsDto>> GetTeams(
@@ -104,37 +105,40 @@ public class GameweeksController : ControllerBase
             return BadRequest(new { message = "Ask for one or two teams." });
         }
 
-        if (!_teamService.IsOn)
+        var answer = await _teamService.GetAsync(entryIds, gameweek, cancellationToken);
+
+        if (answer.IsSwitchedOff)
         {
             return NoContent();
         }
 
-        var teams = await _teamService.GetAsync(entryIds, gameweek, cancellationToken);
-
-        return teams is null
+        return answer.Teams is null
             ? NotFound(new { message = "There is no team to show for this gameweek." })
-            : Ok(teams);
+            : Ok(answer.Teams);
     }
 
     private async Task<GameweekLeaderboardDto?> GetBoardAsync(
         int? gameweek,
         CancellationToken cancellationToken)
     {
-        GameweekLeaderboardDto? board = null;
-
         try
         {
-            board = await _leaderboardService.GetGameweekAsync(gameweek, cancellationToken);
-        }
-        catch (FplUnavailableException) when (
-            _liveService.GetKeptBoard(gameweek, null) is not null)
-        {
-            // Carry on below with the scores we kept.
-        }
+            var board = await _leaderboardService.GetGameweekAsync(gameweek, cancellationToken);
 
-        return board is null or { IsSavedCopy: true }
-            ? _liveService.GetKeptBoard(gameweek, board) ?? board
-            : board;
+            return board is null or { IsSavedCopy: true }
+                ? await _liveService.GetKeptBoardAsync(gameweek, board, cancellationToken) ?? board
+                : board;
+        }
+        catch (FplUnavailableException)
+        {
+            // Nothing is saved. Maybe we still have the scores in memory.
+            if (await _liveService.GetKeptBoardAsync(gameweek, null, cancellationToken) is { } kept)
+            {
+                return kept;
+            }
+
+            throw;
+        }
     }
 
     [HttpGet("{gameweek:int}/fixtures")]

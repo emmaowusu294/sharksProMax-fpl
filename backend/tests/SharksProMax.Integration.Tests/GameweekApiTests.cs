@@ -43,7 +43,8 @@ public class GameweekApiTests : IDisposable
             "/api/admin/entries/{gameweek}",
             "/api/admin/login", "/api/admin/logout", "/api/admin/me",
             "/api/admin/members", "/api/admin/members/{id}/approve", "/api/admin/members/{id}/remove",
-            "/api/admin/results", "/api/admin/results/{gameweek}",
+            "/api/admin/results", "/api/admin/results/corrections",
+            "/api/admin/results/{gameweek}", "/api/admin/results/{gameweek}/again",
             "/api/fpl/managers",
             "/api/gameweeks", "/api/gameweeks/current",
             "/api/gameweeks/leaderboard", "/api/gameweeks/live", "/api/gameweeks/next/entries",
@@ -51,7 +52,8 @@ public class GameweekApiTests : IDisposable
             "/api/gameweeks/{gameweek}/fixtures", "/api/gameweeks/{gameweek}/leaderboard",
             "/api/gameweeks/{gameweek}/teams",
             "/api/leaderboards/months/{month}", "/api/leaderboards/season",
-            "/api/members/join", "/api/members/{entryId}"
+            "/api/members/join", "/api/members/{entryId}",
+            "/api/seasons/break", "/api/seasons/winners"
         ], paths);
     }
 
@@ -63,6 +65,8 @@ public class GameweekApiTests : IDisposable
     [InlineData("PUT", "/api/admin/entries/5")]
     [InlineData("GET", "/api/admin/results")]
     [InlineData("POST", "/api/admin/results/5")]
+    [InlineData("POST", "/api/admin/results/5/again")]
+    [InlineData("GET", "/api/admin/results/corrections")]
     public async Task Admin_endpoints_need_the_login(string method, string path)
     {
         var response = await _client.SendAsync(new HttpRequestMessage(new(method), path));

@@ -8,23 +8,24 @@ namespace SharksProMax.Infrastructure.Fpl;
 // The FPL API is unofficial, so it can fail or change at any time.
 public class FplApi
 {
-    private const string LeagueId = "1289160";
-
     private readonly HttpClient _httpClient;
     private readonly FplCache _cache;
     private readonly FplHealth _health;
     private readonly TimeProvider _clock;
+    private readonly int _leagueId;
 
     public FplApi(
         HttpClient httpClient,
         FplCache cache,
         FplHealth health,
-        TimeProvider clock)
+        TimeProvider clock,
+        FplSettings settings)
     {
         _httpClient = httpClient;
         _cache = cache;
         _health = health;
         _clock = clock;
+        _leagueId = settings.LeagueId;
     }
 
     // Gameweeks, teams and players. This is a big answer (almost 2 MB).
@@ -55,7 +56,7 @@ public class FplApi
                 do
                 {
                     var response = await GetAsync<FplLeagueStandingsResponse>(
-                        $"api/leagues-classic/{LeagueId}/standings/" +
+                        $"api/leagues-classic/{_leagueId}/standings/" +
                         $"?page_standings={page}&page_new_entries={page}");
 
                     everyone.AddRange(response.Standings.Results);
@@ -166,7 +167,23 @@ public class FplApi
                 : FixtureCacheTime.Get(fixtures, _clock.GetUtcNow()));
     }
 
-    private static bool IsNotFound(Exception? exception) =>
+    // The points as FPL has them right now, past our own memory.
+    public Task<FplLiveResponse> GetFreshLiveAsync(int gameweek) =>
+        GetAsync<FplLiveResponse>($"api/event/{gameweek}/live/");
+
+    // Throws away what we remember about a final gameweek, so we ask again.
+    public void Forget(int gameweek, SeasonInfo season, IEnumerable<int> entryIds)
+    {
+        _cache.Forget($"live-{gameweek}-{true}");
+
+        foreach (var entryId in entryIds)
+        {
+            _cache.Forget($"picks-{entryId}-{gameweek}-final");
+            _cache.Forget($"history-{entryId}-{season.LastFinalGameweek}");
+        }
+    }
+
+    public static bool IsNotFound(Exception? exception) =>
         exception is HttpRequestException { StatusCode: System.Net.HttpStatusCode.NotFound };
 
     // Turns every kind of FPL failure into one error type,

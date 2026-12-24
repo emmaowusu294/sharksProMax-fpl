@@ -3,13 +3,23 @@ using Microsoft.EntityFrameworkCore;
 using SharksProMax.Domain.Entities;
 using SharksProMax.Infrastructure.Fpl;
 using SharksProMax.Infrastructure.Persistence;
+using SharksProMax.Infrastructure.Teams;
 
 namespace SharksProMax.Infrastructure.Results;
 
-// How many results a finished gameweek has, and how many are still missing.
-public record SavedGameweek(int GameweekId, int Saved, int Missing);
+// How many scores and pitches a finished gameweek has, and how many are missing.
+public record SavedGameweek(int GameweekId, int Saved, int Missing, int PitchesMissing);
 
-// Saves final scores in our database.
+public enum SaveAgainResult
+{
+    Saved,
+    NotFinal,
+
+    // FPL did not give us everything, so nothing was changed.
+    Incomplete
+}
+
+// Saves final scores and pitches in our database.
 public class ResultSaver
 {
     // The automatic save and the admin button could run at the same moment.
@@ -19,17 +29,23 @@ public class ResultSaver
     private readonly AppDbContext _database;
     private readonly FplScoreReader _reader;
     private readonly FplApi _fplApi;
+    private readonly PitchSaver _pitches;
+    private readonly CorrectionFinder _corrections;
     private readonly TimeProvider _clock;
 
     public ResultSaver(
         AppDbContext database,
         FplScoreReader reader,
         FplApi fplApi,
+        PitchSaver pitches,
+        CorrectionFinder corrections,
         TimeProvider clock)
     {
         _database = database;
         _reader = reader;
         _fplApi = fplApi;
+        _pitches = pitches;
+        _corrections = corrections;
         _clock = clock;
     }
 
@@ -42,17 +58,15 @@ public class ResultSaver
 
         foreach (var gameweek in season.FinalGameweeks.Order())
         {
-            var (saved, missing) = await FindMissingAsync(
-                season.Season, gameweek, cancellationToken);
-
-            status.Add(new SavedGameweek(gameweek, saved, missing.Count));
+            status.Add(await GetStatusAsync(season.Season, gameweek, cancellationToken));
         }
 
         return status;
     }
 
-    // Saves whoever is missing. Results that are already saved never change,
-    // so it is safe to run this again. Gives null if the gameweek is not final.
+    // Saves whatever is missing. Scores and pitches that are already saved
+    // never change, so it is safe to run this again. Gives null if the gameweek
+    // is not final.
     public async Task<SavedGameweek?> SaveAsync(
         int gameweek,
         CancellationToken cancellationToken)
@@ -68,53 +82,22 @@ public class ResultSaver
                 return null;
             }
 
-            var (saved, missing) = await FindMissingAsync(
-                season.Season, gameweek, cancellationToken);
+            var missing = await FindMissingAsync(season.Season, gameweek, cancellationToken);
 
-            if (missing.Count == 0)
+            if (missing.Count > 0)
             {
-                return new SavedGameweek(gameweek, saved, 0);
+                await UpdateNamesAsync(missing, cancellationToken);
+
+                _database.GameweekResults.AddRange(
+                    await ReadResultsAsync(missing, gameweek, season, cancellationToken));
+
+                await _database.SaveChangesAsync(cancellationToken);
             }
 
-            await UpdateNamesAsync(missing, cancellationToken);
+            // After the scores, because a pitch must match its saved score.
+            await _pitches.SaveMissingAsync(season, gameweek, cancellationToken);
 
-            var results = new ConcurrentBag<GameweekResult>();
-
-            await Parallel.ForEachAsync(missing, cancellationToken, async (member, _) =>
-            {
-                var week = await _reader.ReadAsync(
-                    member.FplEntryId, gameweek, season, needsCaptain: true);
-
-                // Something is missing or not final, so leave this person
-                // for the next try. We never save a guess.
-                if (week.Score.IsProvisional || (week.Played && week.CaptainName is null))
-                {
-                    return;
-                }
-
-                results.Add(new GameweekResult
-                {
-                    Season = season.Season,
-                    Gameweek = gameweek,
-                    Month = season.GetMonth(gameweek),
-                    ParticipantId = member.Id,
-                    Played = week.Played,
-                    FplPoints = week.Score.FplPoints!.Value,
-                    TransferCost = week.Score.TransferCost!.Value,
-                    TripleCaptainExtra = week.Score.TripleCaptainExtra!.Value,
-                    BenchBoostPoints = week.Score.BenchBoostPoints!.Value,
-                    SharksPoints = week.Score.SharksPoints!.Value,
-                    ChipUsed = week.Chip,
-                    CaptainName = week.CaptainName,
-                    SavedAt = _clock.GetUtcNow()
-                });
-            });
-
-            _database.GameweekResults.AddRange(results);
-            await _database.SaveChangesAsync(cancellationToken);
-
-            return new SavedGameweek(
-                gameweek, saved + results.Count, missing.Count - results.Count);
+            return await GetStatusAsync(season.Season, gameweek, cancellationToken);
         }
         finally
         {
@@ -122,8 +105,138 @@ public class ResultSaver
         }
     }
 
-    // Who should have a result for this gameweek but does not?
-    private async Task<(int Saved, List<SharksParticipant> Missing)> FindMissingAsync(
+    // Only for an admin, after FPL corrected a finished gameweek. It replaces
+    // the scores and the pitches of that gameweek, all of them or none.
+    public async Task<SaveAgainResult> SaveAgainAsync(
+        int gameweek,
+        CancellationToken cancellationToken)
+    {
+        await OneAtATime.WaitAsync(cancellationToken);
+
+        try
+        {
+            var season = await _reader.GetSeasonAsync(cancellationToken);
+
+            if (!season.FinalGameweeks.Contains(gameweek))
+            {
+                return SaveAgainResult.NotFinal;
+            }
+
+            // Also whoever has a saved score but left the league since then.
+            var people = (await FindPeopleAsync(season.Season, gameweek, cancellationToken))
+                .Union(await _database.GameweekResults
+                    .Where(result => result.Season == season.Season && result.Gameweek == gameweek)
+                    .Select(result => result.Participant)
+                    .ToListAsync(cancellationToken))
+                .ToList();
+
+            // What we remember from FPL is from before the correction.
+            _fplApi.Forget(gameweek, season, people.Select(member => member.FplEntryId));
+
+            var fresh = await ReadResultsAsync(people, gameweek, season, cancellationToken);
+            fresh.ForEach(result => result.Participant = people.Single(member => member.Id == result.ParticipantId));
+
+            var played = fresh.Where(result => result.Played).ToList();
+            var (teams, players) = await _pitches.BuildAsync(season, gameweek, played, cancellationToken);
+
+            if (fresh.Count != people.Count || teams.Count != played.Count)
+            {
+                return SaveAgainResult.Incomplete;
+            }
+
+            await using var transaction = await _database.Database.BeginTransactionAsync(cancellationToken);
+
+            await _database.GameweekResults
+                .Where(result => result.Season == season.Season && result.Gameweek == gameweek)
+                .ExecuteDeleteAsync(cancellationToken);
+            await _database.SavedTeams
+                .Where(team => team.Season == season.Season && team.Gameweek == gameweek)
+                .ExecuteDeleteAsync(cancellationToken);
+            await _database.SavedPlayers
+                .Where(player => player.Season == season.Season && player.Gameweek == gameweek)
+                .ExecuteDeleteAsync(cancellationToken);
+
+            _database.GameweekResults.AddRange(fresh);
+            _database.SavedTeams.AddRange(teams);
+            _database.SavedPlayers.AddRange(players);
+
+            await _database.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+
+            _corrections.Forget();
+
+            return SaveAgainResult.Saved;
+        }
+        finally
+        {
+            OneAtATime.Release();
+        }
+    }
+
+    private async Task<SavedGameweek> GetStatusAsync(
+        string season, int gameweek, CancellationToken cancellationToken)
+    {
+        var people = await FindPeopleAsync(season, gameweek, cancellationToken);
+        var missing = await FindMissingAsync(season, gameweek, cancellationToken);
+
+        // Everybody with a score needs a pitch, except who had no team.
+        var pitchesMissing = await _database.GameweekResults
+            .CountAsync(result => result.Season == season
+                && result.Gameweek == gameweek
+                && result.Played
+                && !_database.SavedTeams.Any(team => team.Season == season
+                    && team.Gameweek == gameweek
+                    && team.ParticipantId == result.ParticipantId),
+                cancellationToken);
+
+        return new SavedGameweek(
+            gameweek, people.Count - missing.Count, missing.Count, pitchesMissing + missing.Count);
+    }
+
+    // Leaves out whoever FPL did not answer for. We never save a guess.
+    private async Task<List<GameweekResult>> ReadResultsAsync(
+        List<SharksParticipant> members,
+        int gameweek,
+        SeasonInfo season,
+        CancellationToken cancellationToken)
+    {
+        var results = new ConcurrentBag<GameweekResult>();
+
+        await Parallel.ForEachAsync(members, cancellationToken, async (member, _) =>
+        {
+            var week = await _reader.ReadAsync(
+                member.FplEntryId, gameweek, season, needsCaptain: true);
+
+            // Something is missing or not final, so leave this person
+            // for the next try.
+            if (week.Score.IsProvisional || (week.Played && week.CaptainName is null))
+            {
+                return;
+            }
+
+            results.Add(new GameweekResult
+            {
+                Season = season.Season,
+                Gameweek = gameweek,
+                Month = season.GetMonth(gameweek),
+                ParticipantId = member.Id,
+                Played = week.Played,
+                FplPoints = week.Score.FplPoints!.Value,
+                TransferCost = week.Score.TransferCost!.Value,
+                TripleCaptainExtra = week.Score.TripleCaptainExtra!.Value,
+                BenchBoostPoints = week.Score.BenchBoostPoints!.Value,
+                SharksPoints = week.Score.SharksPoints!.Value,
+                ChipUsed = week.Chip,
+                CaptainName = week.CaptainName,
+                SavedAt = _clock.GetUtcNow()
+            });
+        });
+
+        return results.ToList();
+    }
+
+    // Who should have a result for this gameweek?
+    private async Task<List<SharksParticipant>> FindPeopleAsync(
         string season,
         int gameweek,
         CancellationToken cancellationToken)
@@ -141,19 +254,26 @@ public class ResultSaver
                 || entrantIds.Contains(member.Id))
             .ToListAsync(cancellationToken);
 
+        return people
+            .Where(member => member.HasJoinedBy(season, gameweek)
+                || entrantIds.Contains(member.Id))
+            .ToList();
+    }
+
+    // And who of them does not have one yet?
+    private async Task<List<SharksParticipant>> FindMissingAsync(
+        string season,
+        int gameweek,
+        CancellationToken cancellationToken)
+    {
         var savedIds = await _database.GameweekResults
             .Where(result => result.Season == season && result.Gameweek == gameweek)
             .Select(result => result.ParticipantId)
             .ToHashSetAsync(cancellationToken);
 
-        var needed = people
-            .Where(member => member.HasJoinedBy(season, gameweek)
-                || entrantIds.Contains(member.Id))
+        return (await FindPeopleAsync(season, gameweek, cancellationToken))
+            .Where(member => !savedIds.Contains(member.Id))
             .ToList();
-
-        var missing = needed.Where(member => !savedIds.Contains(member.Id)).ToList();
-
-        return (needed.Count - missing.Count, missing);
     }
 
     // People sometimes rename their team, so copy the newest names.

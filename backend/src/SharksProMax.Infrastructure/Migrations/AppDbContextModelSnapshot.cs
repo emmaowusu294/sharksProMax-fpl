@@ -194,6 +194,113 @@ namespace SharksProMax.Infrastructure.Migrations
                     b.ToTable("Payments", (string)null);
                 });
 
+            modelBuilder.Entity("SharksProMax.Domain.Entities.SavedPick", b =>
+                {
+                    b.Property<Guid>("TeamId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("CameInForId")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("IsCaptain")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsViceCaptain")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("Multiplier")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("PlayerId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("TeamId", "Position");
+
+                    b.ToTable("SavedPicks", (string)null);
+                });
+
+            modelBuilder.Entity("SharksProMax.Domain.Entities.SavedPlayer", b =>
+                {
+                    b.Property<string>("Season")
+                        .HasMaxLength(7)
+                        .HasColumnType("character varying(7)");
+
+                    b.Property<int>("Gameweek")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("PlayerId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Club")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<string>("ClubCode")
+                        .IsRequired()
+                        .HasMaxLength(5)
+                        .HasColumnType("character varying(5)");
+
+                    b.Property<string>("Matches")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<int>("Points")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Role")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Season", "Gameweek", "PlayerId");
+
+                    b.ToTable("SavedPlayers", (string)null);
+                });
+
+            modelBuilder.Entity("SharksProMax.Domain.Entities.SavedTeam", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Chip")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<int>("Gameweek")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("ParticipantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("SavedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Season")
+                        .IsRequired()
+                        .HasMaxLength(7)
+                        .HasColumnType("character varying(7)");
+
+                    b.Property<int>("TransferCost")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ParticipantId");
+
+                    b.HasIndex("Season", "Gameweek", "ParticipantId")
+                        .IsUnique();
+
+                    b.ToTable("SavedTeams", (string)null);
+                });
+
             modelBuilder.Entity("SharksProMax.Domain.Entities.SharksParticipant", b =>
                 {
                     b.Property<Guid>("Id")
@@ -271,6 +378,31 @@ namespace SharksProMax.Infrastructure.Migrations
                         .IsRequired();
 
                     b.Navigation("Participant");
+                });
+
+            modelBuilder.Entity("SharksProMax.Domain.Entities.SavedPick", b =>
+                {
+                    b.HasOne("SharksProMax.Domain.Entities.SavedTeam", null)
+                        .WithMany("Picks")
+                        .HasForeignKey("TeamId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SharksProMax.Domain.Entities.SavedTeam", b =>
+                {
+                    b.HasOne("SharksProMax.Domain.Entities.SharksParticipant", "Participant")
+                        .WithMany()
+                        .HasForeignKey("ParticipantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Participant");
+                });
+
+            modelBuilder.Entity("SharksProMax.Domain.Entities.SavedTeam", b =>
+                {
+                    b.Navigation("Picks");
                 });
 #pragma warning restore 612, 618
         }
