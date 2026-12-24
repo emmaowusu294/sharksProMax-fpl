@@ -48,6 +48,29 @@ public class AutomaticResultSaver : BackgroundService
         while (await timer.WaitForNextTickAsync(stoppingToken));
     }
 
+    // One bad gameweek must not stop the others.
+    private async Task<bool> TrySaveAsync(int gameweek, CancellationToken cancellationToken)
+    {
+        try
+        {
+            // Its own scope, so what failed for one gameweek is not tried again
+            // together with the next one.
+            using var scope = _scopes.CreateScope();
+
+            var result = await scope.ServiceProvider
+                .GetRequiredService<ResultSaver>()
+                .SaveAsync(gameweek, cancellationToken);
+
+            return result?.PitchesMissing == 0;
+        }
+        catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
+        {
+            _logger.LogError(exception, "Could not save gameweek {Gameweek}", gameweek);
+
+            return false;
+        }
+    }
+
     private async Task SaveNewGameweeksAsync(CancellationToken cancellationToken)
     {
         using var scope = _scopes.CreateScope();
@@ -71,8 +94,7 @@ public class AutomaticResultSaver : BackgroundService
         {
             if (status.PitchesMissing > 0)
             {
-                var result = await saver.SaveAsync(status.GameweekId, cancellationToken);
-                allSaved &= result?.PitchesMissing == 0;
+                allSaved &= await TrySaveAsync(status.GameweekId, cancellationToken);
             }
         }
 

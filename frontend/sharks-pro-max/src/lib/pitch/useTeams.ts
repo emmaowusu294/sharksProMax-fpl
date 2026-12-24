@@ -80,5 +80,9 @@ export function useTeams(entryIds: number[], gameweek: number | null) {
     };
   }, [data, load]);
 
-  return { data, problem, loading, reload: () => load(false) };
+  const reload = useCallback(() => load(false), [load]);
+  // Quiet: what is on the screen stays until the new answer is here.
+  const refresh = useCallback(() => load(true), [load]);
+
+  return { data, problem, loading, reload, refresh };
 }

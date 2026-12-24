@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { StoryArt } from "@/components/art/Art";
 import type { MainStory as Main } from "@/lib/stories/pick";
 import { bestFirst, type Moment, type StoryWeek } from "@/lib/stories/week";
@@ -14,11 +13,13 @@ interface MainStoryProps {
   label?: string;
   // Whoever picked "This is me".
   meId?: number | null;
+  // Without the scores. Home already shows them in the race.
+  isShort?: boolean;
   onShow: (entry: LeaderboardEntry) => void;
 }
 
 // The big story of a gameweek. Its mood changes the layout and the shapes.
-export default function MainStory({ main, week, moment, label, meId, onShow }: MainStoryProps) {
+export default function MainStory({ main, week, moment, label, meId, isShort = false, onShow }: MainStoryProps) {
   return (
     <article
       className={styles.story}
@@ -27,15 +28,7 @@ export default function MainStory({ main, week, moment, label, meId, onShow }: M
       data-calm={!main.isWin || undefined}
     >
       <StoryArt mood={main.mood} styles={styles} />
-      <div className={styles.top}>
-        <p className={styles.label}>{label ?? getLabel(main, week, moment)}</p>
-        {/* Only a gameweek with entries has a winner. */}
-        {moment === "final" && week.hasEntries && (
-          <Link href="/winners" className={styles.allWinners}>
-            All winners
-          </Link>
-        )}
-      </div>
+      <p className={styles.label}>{label ?? getLabel(main, week, moment)}</p>
       {!main.isWin && main.figure && <Figure text={main.figure} unit={main.unit} />}
       <h2>
         <StoryText text={main.headline} />
@@ -43,7 +36,7 @@ export default function MainStory({ main, week, moment, label, meId, onShow }: M
       <p className={styles.detail}>
         <StoryText text={main.detail} part="detail" />
       </p>
-      {main.isWin && <Scores main={main} week={week} meId={meId} onShow={onShow} />}
+      {main.isWin && !isShort && <Scores main={main} week={week} meId={meId} onShow={onShow} />}
     </article>
   );
 }
@@ -55,7 +48,7 @@ function getLabel(main: Main, week: StoryWeek, moment: Moment): string {
 }
 
 // The score behind the story. Tap it to see how it was worked out.
-function Scores({ main, week, meId, onShow }: Omit<MainStoryProps, "moment" | "label">) {
+function Scores({ main, week, meId, onShow }: Omit<MainStoryProps, "moment" | "label" | "isShort">) {
   const people = bestFirst(week.entries.filter((entry) => entry.isIn));
 
   // A close week shows both scores. A shared one shows everybody in front.

@@ -55,7 +55,7 @@ function Sum({ entry }: { entry: LeaderboardEntry }) {
       )}
       {!entry.hasLeft && (
         <Link href={`/members/${entry.entryId}`} className="text-link">
-          See the whole season
+          See this team
         </Link>
       )}
     </>

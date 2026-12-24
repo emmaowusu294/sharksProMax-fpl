@@ -4,14 +4,13 @@ import { cn } from "@/lib/utils";
 
 interface LineupListProps {
   rows: LineupRow[];
-  limit?: number;
   meId: number | null;
   // Mark who is in, when the list also has teams that are not.
   markIn: boolean;
 }
 
 // Who is in, their captain and their chip, until the first kick-off.
-export default function LineupList({ rows, limit, meId, markIn }: LineupListProps) {
+export default function LineupList({ rows, meId, markIn }: LineupListProps) {
   // Without live data nobody has a captain here, so we leave the column out.
   const hasCaptains = rows.some((row) => row.captain);
 
@@ -24,7 +23,7 @@ export default function LineupList({ rows, limit, meId, markIn }: LineupListProp
         {hasCaptains && <span>Captain</span>}
       </p>
       <ul>
-        {rows.slice(0, limit).map(({ entry, captain, chip }) => (
+        {rows.map(({ entry, captain, chip }) => (
           <li
             key={entry.entryId}
             className={cn("border-t border-line", entry.entryId === meId && "bg-cyan-pale")}

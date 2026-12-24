@@ -12,6 +12,9 @@
 - See the fixtures, scores, goals and assists of any gameweek.
 - See leaderboards by gameweek, month and season.
 - See the weekly winner among the teams that are in.
+- Home shows the week first: my place this week, my pitch, the top 3 and one
+  story. During matches it shows three live stories. Nothing is said twice.
+- Read every story of the week on the Stories page.
 - See who is in for the next gameweek, before the deadline.
 - Put the site on the Home Screen of a phone.
 - See a page for each member, with their team on a pitch for any gameweek.

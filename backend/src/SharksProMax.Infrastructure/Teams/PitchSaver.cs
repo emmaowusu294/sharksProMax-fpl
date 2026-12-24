@@ -5,6 +5,7 @@ using SharksProMax.Domain.Entities;
 using SharksProMax.Infrastructure.Fpl;
 using SharksProMax.Infrastructure.Fpl.Models;
 using SharksProMax.Infrastructure.Persistence;
+using SharksProMax.Infrastructure.Results;
 
 namespace SharksProMax.Infrastructure.Teams;
 
@@ -51,11 +52,25 @@ public class PitchSaver
             return;
         }
 
+        var (teams, players) = await BuildAsync(season, gameweek, missing, cancellationToken);
+
+        await using var transaction = await SaveLock.BeginAsync(_database, gameweek, cancellationToken);
+
+        // Another copy of the API can have saved it while we asked FPL.
+        var ids = teams.Select(team => team.ParticipantId).ToList();
+
+        if (await _database.SavedTeams.AnyAsync(
+                team => team.Season == season.Season
+                    && team.Gameweek == gameweek
+                    && ids.Contains(team.ParticipantId),
+                cancellationToken))
+        {
+            return;
+        }
+
         var known = await _database.SavedPlayers
             .Where(player => player.Season == season.Season && player.Gameweek == gameweek)
             .ToDictionaryAsync(player => player.PlayerId, cancellationToken);
-
-        var (teams, players) = await BuildAsync(season, gameweek, missing, cancellationToken);
 
         // FPL corrected a player after we saved him. Mixing old and new numbers
         // would be wrong, so an admin has to save the whole gameweek again.
@@ -71,6 +86,7 @@ public class PitchSaver
 
         // All together, or nothing.
         await _database.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
     }
 
     // The teams that belong to these results. A team that does not add up to

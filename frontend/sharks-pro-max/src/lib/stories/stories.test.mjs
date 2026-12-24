@@ -12,8 +12,11 @@ registerHooks({
 });
 
 const { KINDS } = await import("./kinds.ts");
-const { pickStories, pickAll, tellFor } = await import("./pick.ts");
+const { pickStories, pickAll } = await import("./pick.ts");
 const { writeOpening } = await import("./opening.ts");
+const { pickForHome } = await import("../home/stories.ts");
+const { getRace } = await import("../home/race.ts");
+const { findShown } = await import("../home/pitch.ts");
 const { listTeams, makeNames, gatherFacts } = await import("./week.ts");
 const { ME, markTeam, own, plain, speak, wordsFor } = await import("./you.ts");
 
@@ -177,21 +180,6 @@ test("ticking entries later gives an old gameweek its winner", () => {
   assert.deepEqual(main.stars, [2]);
 });
 
-test("the winner does not read the same fact twice", () => {
-  const weeks = [week(1, [...scores(100, 80, 70), person(3, 90, { benchBoostPoints: 14 })])];
-  const stories = pickStories(weeks, 1, "final");
-  assert.equal(tellFor(stories, 2).main.type, "runaway");
-
-  const mine = tellFor(stories, 1);
-  assert.ok(!mine.main?.isWin);
-  assert.ok(!mine.main?.stars.includes(1));
-
-  // A record is something that the top of the page does not say.
-  const record = pickStories([1, 2, 3, 4, 5].map((n) => week(n, scores(n === 5 ? 90 : 40, 60, 50))), 5, "final");
-  assert.ok(record.main.tellsMore, record.main.type);
-  assert.equal(tellFor(record, 1).main, record.main);
-});
-
 test("someone who started fresh has 0 in the season, but keeps the old win", () => {
   const weeks = [week(1, scores(90, 60), { zeros: [1] }), week(2, scores(10, 20))];
   const facts = gatherFacts(weeks, 2);
@@ -241,27 +229,90 @@ test("a story has the team name, and tells two equal names apart", () => {
 });
 
 test("the opening is right in every situation", () => {
-  const read = (list, me, moment, extra = {}, before = [1, 2].map((n) => week(n, list.map((entry, index) => ({ ...entry, sharksPoints: 90 - index * 20 }))))) => {
-    const { title, start, score, note } = writeOpening([...before, week(3, list, extra)], list[me], moment);
-    return [title, start, score, note].filter(Boolean).map(plain);
+  const read = (list, me, moment, extra = {}, before = [1, 2].map((n) => week(n, list.map((entry, index) => ({ ...entry, note: null, sharksPoints: 90 - index * 20 }))))) => {
+    const { title, points, note, season } = writeOpening([...before, week(3, list, extra)], list[me], moment);
+    return [plain(title), points, note, season];
   };
 
-  assert.deepEqual(read(scores(88, 76, 76), 1, "live"), ["Saints, you are 2nd in the season.", "You are joint 2nd of 3 with", "76 points"]);
-  assert.deepEqual(read(scores(88, 76, 70), 2, "final"), ["Blue FC, you are 3rd in the season.", "You finished 3rd of 3 in gameweek 3 with", "70 points"]);
-  assert.deepEqual(read(scores(88, 76), 0, "live"), ["A-Team, you are 1st in the season.", "You are in front by 12, with", "88 points"]);
-  assert.deepEqual(read(scores(88, 76), 0, "final").slice(1), ["You won gameweek 3 by 12, with", "88 points"]);
-  assert.deepEqual(read(scores(88, 88, 70), 0, "live").slice(1), ["You share the lead with Saints, on", "88 points"]);
-  assert.deepEqual(read(scores(88, 88, 70), 1, "final").slice(1), ["You share the gameweek 3 win with A-Team, on", "88 points"]);
-  assert.deepEqual(read([person(0, 60), person(1, 1, { isIn: false })], 1, "final").slice(1), ["You scored", "1 point", "You were not in. That is 2nd of 2 among everyone."]);
-  assert.deepEqual(read(scores(60, 50).map((e) => ({ ...e, isIn: false })), 0, "final", { hasEntries: false }).slice(1), ["You scored", "60 points", "That is 1st of 2 among everyone."]);
-  assert.deepEqual(read(scores(null, null), 0, "before"), ["A-Team, you are 1st in the season.", "Your gameweek 3 team is set."]);
-  assert.deepEqual(read([person(0, null), person(1, 40)], 0, "live").slice(1), ["FPL has not sent your score yet."]);
+  assert.deepEqual(read(scores(88, 76, 70), 2, "live"), ["Blue FC, 3rd of 3 this week", 70, null, "3rd in the season"]);
+  assert.deepEqual(read(scores(88, 76, 76), 1, "final").slice(0, 2), ["Saints, joint 2nd of 3 this week", 76]);
+  assert.equal(read(scores(88, 76), 0, "live")[0], "A-Team, 1st of 2 this week");
+  assert.equal(read(scores(88, 88, 70), 0, "live")[0], "A-Team, joint 1st of 3 this week");
+  assert.equal(read(scores(88, 76), 0, "final")[0], "A-Team, you won this week!");
+  assert.equal(read(scores(88, 88, 70), 1, "final")[0], "Saints, you share the win with A-Team");
+
+  // Not in: my place among everyone, and it says so.
+  assert.deepEqual(read([person(0, 60), person(1, 1, { isIn: false })], 1, "final").slice(0, 3), ["Saints, 2nd of 2 this week", 1, "You were not in. This is your place among everyone."]);
+  assert.equal(read([person(0, 60), person(1, 1, { isIn: false })], 1, "live")[2], "You are not in. This is your place among everyone.");
+  assert.deepEqual(read(scores(60, 50).map((e) => ({ ...e, isIn: false })), 0, "final", { hasEntries: false }).slice(0, 3), ["A-Team, 1st of 2 this week", 60, "This is your place among everyone."]);
+
+  // No points to show.
+  assert.deepEqual(read(scores(null, null), 0, "before").slice(0, 3), ["A-Team, your team is set", null, null]);
+  assert.deepEqual(read([person(0, null), person(1, 40)], 0, "live").slice(0, 3), ["A-Team, no points yet", null, null]);
+  assert.deepEqual(read([person(0, 0, { note: "Joined later." }), person(1, 40)], 0, "final").slice(0, 3), ["A-Team, no points this week", null, null]);
 
   // The same points as somebody else, also with this gameweek counted.
   const level = [1, 2].map((n) => week(n, scores(50, 40)));
-  assert.equal(read(scores(40, 60), 1, "final", {}, level)[0], "Saints, you are joint 1st in the season.");
+  assert.equal(read(scores(40, 60), 1, "final", {}, level)[3], "joint 1st in the season");
   // An old gameweek is missing: no place rather than a wrong one.
-  assert.equal(read(scores(40, 60), 1, "final", {}, [])[0], "Hello, Saints.");
+  assert.equal(read(scores(40, 60), 1, "final", {}, [])[3], null);
+});
+
+// ---- Home ----------------------------------------------------------------
+
+test("Home does not tell who won or leads a second time", () => {
+  const home = (weeks, moment = "final", shownId = 1, feed = null, phase = null) =>
+    pickForHome(pickStories(weeks, weeks.length, moment), feed, { phase, shownId });
+
+  const { main } = home([week(1, [...scores(100, 80, 70), person(3, 90, { benchBoostPoints: 14 })])]);
+  assert.ok(main && !main.isWin && main.type !== "runaway");
+
+  // A record is something that the race does not say.
+  const record = home([1, 2, 3, 4, 5].map((n) => week(n, scores(n === 5 ? 90 : 40, 60, 50))));
+  assert.ok(record.main.isWin && record.main.tellsMore, record.main.type);
+});
+
+test("Home has three live stories during matches, mine first, and one at other times", () => {
+  const story = (type, score, extra = {}) => ({ id: type, type, score, look: "line", label: null, headline: type, detail: "", figure: null, unit: null, sides: null, star: null, mine: false, ...extra });
+  const feed = {
+    mine: [story("my-captain", 90, { mine: true }), story("my-day", 60, { mine: true })],
+    league: [story("goals", 99), story("chaser-needs", 95), story("bench", 70), story("mover", 65)],
+  };
+  const stories = pickStories([week(1, scores(60, 50, 40))], 1, "live");
+  const pick = (phase) => pickForHome(stories, feed, { phase, shownId: 1 });
+
+  for (const phase of ["live", "between"]) {
+    assert.deepEqual(pick(phase).live.map((item) => item.type), ["my-day", "goals", "bench"]);
+    assert.equal(pick(phase).main, null);
+  }
+  for (const phase of ["after", "before", "locked", "done"]) {
+    assert.equal(pick(phase).main.type, "goals");
+    assert.equal(pick(phase).live.length, 0);
+  }
+});
+
+test("the race is the top 3 of the entries, and my own row below it", () => {
+  const list = scores(50, 60, 70, 40, 99).map((entry, index) => ({ ...entry, isIn: index < 4, entrantRank: [3, 2, 1, 4, null][index] }));
+  const race = (me) => { const { top, mine } = getRace({ entries: list }, me); return [top.map((entry) => entry.entryId), mine?.entryId ?? null]; };
+
+  assert.deepEqual(race(4), [[3, 2, 1], 4]);
+  assert.deepEqual(race(2), [[3, 2, 1], null]);
+  // Not in, so not in the race.
+  assert.deepEqual(race(5), [[3, 2, 1], null]);
+});
+
+test("without a team, Home shows the leader, or says that it is only the top scorer", () => {
+  const list = scores(50, 60, 70);
+  const show = (extra, moment = "live") => {
+    const found = findShown({ entries: list, winners: [], winnerIsFinal: false, ...extra }, [week(1, scores(9, 5, 1))], moment);
+    return [found?.entry.entryId, found?.reason];
+  };
+
+  assert.deepEqual(show({ winners: [2] }), [2, "In front this week"]);
+  assert.deepEqual(show({ winners: [2, 1] }), [2, "Shares the lead"]);
+  assert.deepEqual(show({ winners: [2], winnerIsFinal: true }, "final"), [2, "Winner of the week"]);
+  assert.deepEqual(show({}), [3, "Top scorer this week"]);
+  assert.deepEqual(show({ winners: [1, 2, 3] }, "before"), [1, "First in the season"]);
 });
 
 test("a season-high score beats a climb by the same person", () => {

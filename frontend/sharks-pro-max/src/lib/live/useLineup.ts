@@ -10,8 +10,8 @@ interface Found {
   kickOff: number | null;
 }
 
-async function find(gameweek: number, given: LiveSnapshot | null | undefined): Promise<Found> {
-  const answer = given === undefined ? await getLive().catch(() => null) : given;
+async function find(gameweek: number): Promise<Found> {
+  const answer = await getLive().catch(() => null);
   const live = answer?.gameweekId === gameweek ? answer : null;
   // Without live data we still get the first kick-off from the matches.
   const matches = live?.matches ?? (await getFixtures(gameweek).catch(() => []));
@@ -21,12 +21,9 @@ async function find(gameweek: number, given: LiveSnapshot | null | undefined): P
 
 // What to show for a gameweek: the normal table, or who is in until the first
 // kick-off. It changes to the table by itself at that moment.
-//
-// Home already has the live data and passes it on. Other pages leave it out.
 export function useLineup(
   board: GameweekLeaderboard,
   meId: number | null,
-  given?: LiveSnapshot | null,
 ): { show: "table" | "loading" | "lineup"; rows: LineupRow[] } {
   const mustLook = hasNoPoints(board);
   const [found, setFound] = useState<Found | null>(null);
@@ -36,7 +33,7 @@ export function useLineup(
     if (!mustLook) return;
     let cancelled = false;
 
-    find(board.gameweekId, given).then((answer) => {
+    find(board.gameweekId).then((answer) => {
       if (!cancelled) {
         setNow(Date.now());
         setFound(answer);
@@ -46,7 +43,7 @@ export function useLineup(
     return () => {
       cancelled = true;
     };
-  }, [mustLook, board.gameweekId, given]);
+  }, [mustLook, board.gameweekId]);
 
   const current = found?.gameweek === board.gameweekId ? found : null;
   const kickOff = current?.kickOff ?? null;

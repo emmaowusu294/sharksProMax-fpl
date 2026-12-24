@@ -5,7 +5,8 @@ import { pickLive, type LiveFeed } from "./pick";
 import type { HomeData } from "./useHome";
 
 // The live stories for this visitor. null means: use the other stories.
-export function useFeed(data: HomeData | null, stories: WeekStories | null, meId: number | null) {
+// marksNew: remember which ones this phone has shown, and mark the others.
+export function useFeed(data: HomeData | null, stories: WeekStories | null, meId: number | null, marksNew: boolean) {
   const order = useRef<{ who: number | null; ids: string[] }>({ who: null, ids: [] });
   const [unseen, setUnseen] = useState<string[]>([]);
 
@@ -35,9 +36,10 @@ export function useFeed(data: HomeData | null, stories: WeekStories | null, meId
     const ids = [...feed.mine, ...feed.league].map((story) => story.id);
     order.current = { who: meId, ids };
 
+    if (!marksNew) return;
     const fresh = findUnseen(ids);
     if (fresh.length > 0) setUnseen((before) => [...before, ...fresh]);
-  }, [feed, meId]);
+  }, [feed, meId, marksNew]);
 
   return { feed, unseen };
 }

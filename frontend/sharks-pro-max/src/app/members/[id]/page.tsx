@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useRef } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import WeekFlyer from "@/components/flyers/WeekFlyer";
@@ -58,12 +58,6 @@ export default function MemberPage() {
     [member, entryId, setData],
   );
 
-  // "My season" on Home jumps to a part that was not there yet.
-  const hasData = data !== null;
-  useEffect(() => {
-    if (hasData && window.location.hash === "#season") document.getElementById("season")?.scrollIntoView();
-  }, [hasData]);
-
   // The page then shows the same scores as the card.
   async function loadCard() {
     const week = await loadWeek(entryId);
@@ -120,7 +114,7 @@ export default function MemberPage() {
       <PageContainer className="flex max-w-3xl flex-col gap-9">
         {member.weeks.length > 0 && <TeamView key={entryId} entryId={entryId} onScore={followScore} />}
 
-        <section id="season" className="scroll-mt-16">
+        <section>
           <h2 className="text-[30px]">
             <StoryText text={story.opening} />
           </h2>

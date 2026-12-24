@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import WinnerFlyer from "@/components/flyers/WinnerFlyer";
 import EmptyState from "@/components/ui/EmptyState";
 import { ListSkeleton } from "@/components/ui/LoadingSkeleton";
@@ -9,7 +8,7 @@ import Tabs from "@/components/ui/Tabs";
 import { useLineup } from "@/lib/live/useLineup";
 import { whyNoWinnerFlyer } from "@/lib/flyers/facts";
 import { getEntrants, getWinners, getWinnerTitle } from "@/lib/scores";
-import type { GameweekLeaderboard, LiveSnapshot } from "@/lib/types";
+import type { GameweekLeaderboard } from "@/lib/types";
 import { useMyTeam } from "@/lib/useMyTeam";
 import BoardNotice from "./BoardNotice";
 import BoardRow from "./BoardRow";
@@ -23,23 +22,18 @@ interface GameweekBoardProps {
   board: GameweekLeaderboard;
   // Until the first kick-off this becomes "Who is in".
   title?: string;
-  // Home already has the live data. Leave it out, and it is asked for only
-  // when nobody has points yet.
-  live?: LiveSnapshot | null;
-  // Home shows only the first few rows, with a link to all of them.
-  limit?: number;
   // Pages with a big story about the winner do not need the box as well.
   showWinner?: boolean;
   // Pages that offer the winner flyer. It brings the newest table with it.
   onNewer?: (board: GameweekLeaderboard) => void;
 }
 
-export default function GameweekBoard({ board, title, live, limit, showWinner = false, onNewer }: GameweekBoardProps) {
+export default function GameweekBoard({ board, title, showWinner = false, onNewer }: GameweekBoardProps) {
   const [view, setView] = useState<View>(board.hasEntries ? "entries" : "everyone");
   const { myTeam } = useMyTeam();
   const { show, sheet } = useScoreSheet();
 
-  const lineup = useLineup(board, myTeam, live);
+  const lineup = useLineup(board, myTeam);
   const isLineup = lineup.show === "lineup";
 
   const showEntries = view === "entries";
@@ -97,7 +91,6 @@ export default function GameweekBoard({ board, title, live, limit, showWinner = 
         <>
           <LineupList
             rows={showEntries ? lineup.rows.filter((row) => row.entry.isIn) : lineup.rows}
-            limit={limit}
             meId={myTeam}
             markIn={!showEntries}
           />
@@ -111,7 +104,7 @@ export default function GameweekBoard({ board, title, live, limit, showWinner = 
             {rows.length} {rows.length === 1 ? "team" : "teams"}. Tap a score to see the sum.
           </p>
           <ol>
-            {rows.slice(0, limit).map((entry) => (
+            {rows.map((entry) => (
               <BoardRow
                 key={entry.entryId}
                 entryId={entry.entryId}
@@ -148,11 +141,6 @@ export default function GameweekBoard({ board, title, live, limit, showWinner = 
         />
       )}
 
-      {limit && (
-        <Link href="/table" className="btn-secondary w-full">
-          {isLineup ? "See everyone" : "View full table"}
-        </Link>
-      )}
       {sheet}
     </div>
   );

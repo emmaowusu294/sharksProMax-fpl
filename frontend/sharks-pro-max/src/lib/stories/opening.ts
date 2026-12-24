@@ -3,26 +3,25 @@ import { addUpSeason, bestFirst, listTeams, makeNames, ordinal, placeOf, type Mo
 import { markTeam, speak } from "./you";
 
 export interface Opening {
-  // "Red City, you are 15th in the season."
+  // "Red City, 7th of 10 this week"
   title: string;
-  // How this gameweek goes, then the score, which is a button.
-  start: string;
-  score: string | null;
+  points: number | null;
+  // Only when the place needs an explanation.
   note: string | null;
+  // "15th in the season"
+  season: string | null;
 }
 
 // The words at the top of Home, for one team. "weeks" ends with this gameweek.
 export function writeOpening(weeks: StoryWeek[], me: LeaderboardEntry, moment: Moment): Opening {
-  const week = weeks[weeks.length - 1];
-  const name = markTeam(me.teamName);
   const place = findSeasonPlace(weeks, me.entryId);
-  const { start, score, note } = writeWeek(week, me, moment);
+  const { text, note = null, points = me.sharksPoints } = writeWeek(weeks[weeks.length - 1], me, moment);
 
   return {
-    title: place ? `${name}, you are ${place} in the season.` : `Hello, ${name}.`,
-    start: speak(start)[0],
-    score: score ? `${me.sharksPoints} point${me.sharksPoints === 1 ? "" : "s"}` : null,
+    title: speak(`${markTeam(me.teamName)}, ${text}`)[0],
+    points,
     note,
+    season: place && `${place} in the season`,
   };
 }
 
@@ -38,50 +37,46 @@ function findSeasonPlace(weeks: StoryWeek[], entryId: number): string | null {
   return `${isShared ? "joint " : ""}${ordinal(mine.rank)}`;
 }
 
-function writeWeek(week: StoryWeek, me: LeaderboardEntry, moment: Moment) {
-  const name = makeNames(week.entries);
-  const say = (start: string, note: string | null = null) => ({ start, score: true, note });
-  const only = (start: string) => ({ start, score: false, note: null });
-
+function writeWeek(
+  week: StoryWeek,
+  me: LeaderboardEntry,
+  moment: Moment,
+): { text: string; note?: string; points?: null } {
+  // The pitch below says why, for example that somebody joined later.
+  if (me.note !== null) return { text: "no points this week", points: null };
   // True after the deadline, and also in the first minutes of the first match.
-  if (moment === "before") return only(`Your gameweek ${week.gameweek} team is set.`);
-  if (me.sharksPoints === null) return only("FPL has not sent your score yet.");
-
+  if (moment === "before") return { text: "your team is set", points: null };
   const isFinal = moment === "final";
-  const everyone = bestFirst(week.entries);
-  const place = `${ordinal(placeOf(everyone, me))} of ${everyone.length}`;
-
-  if (!week.hasEntries) {
-    return say(
-      isFinal ? "You scored" : "You have",
-      `That is ${place} among everyone.`,
-    );
-  }
+  if (me.sharksPoints === null) return { text: isFinal ? "no points this week" : "no points yet" };
 
   if (!me.isIn) {
-    return say(
-      isFinal ? "You scored" : "You have",
-      `${isFinal ? "You were" : "You are"} not in. That is ${place} among everyone.`,
-    );
+    const everyone = bestFirst(week.entries);
+    return {
+      text: `${sayPlace(everyone, me)} this week`,
+      note: !week.hasEntries
+        ? "This is your place among everyone."
+        : `You ${isFinal ? "were" : "are"} not in. This is your place among everyone.`,
+    };
   }
 
   const people = bestFirst(week.entries.filter((entry) => entry.isIn));
-  const rank = placeOf(people, me);
-  const level = people.filter((entry) => entry.sharksPoints === me.sharksPoints && entry.entryId !== me.entryId);
+  const isFirst = placeOf(people, me) === 1;
 
-  if (rank === 1 && level.length > 0) {
+  if (isFirst && isFinal) {
+    const level = levelWith(people, me);
+    const name = makeNames(week.entries);
     // Three or more teams would make the sentence too long.
     const others = level.length > 2 ? `${level.length} others` : listTeams(level.map((entry) => name(entry.entryId)));
-    return say(isFinal ? `You share the gameweek ${week.gameweek} win with ${others}, on` : `You share the lead with ${others}, on`);
+
+    return { text: level.length > 0 ? `you share the win with ${others}` : "you won this week!" };
   }
 
-  if (rank === 1) {
-    const next = people[1];
-    const by = next ? ` by ${me.sharksPoints - next.sharksPoints!}` : "";
-    return say(isFinal ? `You won gameweek ${week.gameweek}${by}, with` : `You are in front${by}, with`);
-  }
-
-  return say(
-    `You ${isFinal ? "finished" : "are"} ${level.length > 0 ? "joint " : ""}${ordinal(rank)} of ${people.length}${isFinal ? ` in gameweek ${week.gameweek}` : ""} with`,
-  );
+  return { text: `${sayPlace(people, me)} this week` };
 }
+
+const levelWith = (people: LeaderboardEntry[], me: LeaderboardEntry) =>
+  people.filter((entry) => entry.sharksPoints === me.sharksPoints && entry.entryId !== me.entryId);
+
+// "joint 7th of 10"
+const sayPlace = (people: LeaderboardEntry[], me: LeaderboardEntry) =>
+  `${levelWith(people, me).length > 0 ? "joint " : ""}${ordinal(placeOf(people, me))} of ${people.length}`;

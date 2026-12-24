@@ -26,6 +26,9 @@ public class ResultSaver
     // This lets only one of them work at a time.
     private static readonly SemaphoreSlim OneAtATime = new(1);
 
+    // The website gives up on a long wait, so we answer before that.
+    private static readonly TimeSpan LongestWait = TimeSpan.FromSeconds(15);
+
     private readonly AppDbContext _database;
     private readonly FplScoreReader _reader;
     private readonly FplApi _fplApi;
@@ -71,7 +74,7 @@ public class ResultSaver
         int gameweek,
         CancellationToken cancellationToken)
     {
-        await OneAtATime.WaitAsync(cancellationToken);
+        await WaitForTurnAsync(gameweek, cancellationToken);
 
         try
         {
@@ -88,10 +91,20 @@ public class ResultSaver
             {
                 await UpdateNamesAsync(missing, cancellationToken);
 
+                var results = await ReadResultsAsync(missing, gameweek, season, cancellationToken);
+
+                await using var transaction = await SaveLock.BeginAsync(_database, gameweek, cancellationToken);
+
+                // Another copy of the API can have saved some while we asked FPL.
+                var stillMissing = (await FindMissingAsync(season.Season, gameweek, cancellationToken))
+                    .Select(member => member.Id)
+                    .ToHashSet();
+
                 _database.GameweekResults.AddRange(
-                    await ReadResultsAsync(missing, gameweek, season, cancellationToken));
+                    results.Where(result => stillMissing.Contains(result.ParticipantId)));
 
                 await _database.SaveChangesAsync(cancellationToken);
+                await transaction.CommitAsync(cancellationToken);
             }
 
             // After the scores, because a pitch must match its saved score.
@@ -111,7 +124,7 @@ public class ResultSaver
         int gameweek,
         CancellationToken cancellationToken)
     {
-        await OneAtATime.WaitAsync(cancellationToken);
+        await WaitForTurnAsync(gameweek, cancellationToken);
 
         try
         {
@@ -144,7 +157,7 @@ public class ResultSaver
                 return SaveAgainResult.Incomplete;
             }
 
-            await using var transaction = await _database.Database.BeginTransactionAsync(cancellationToken);
+            await using var transaction = await SaveLock.BeginAsync(_database, gameweek, cancellationToken);
 
             await _database.GameweekResults
                 .Where(result => result.Season == season.Season && result.Gameweek == gameweek)
@@ -170,6 +183,14 @@ public class ResultSaver
         finally
         {
             OneAtATime.Release();
+        }
+    }
+
+    private static async Task WaitForTurnAsync(int gameweek, CancellationToken cancellationToken)
+    {
+        if (!await OneAtATime.WaitAsync(LongestWait, cancellationToken))
+        {
+            throw new SaveBusyException(gameweek);
         }
     }
 
