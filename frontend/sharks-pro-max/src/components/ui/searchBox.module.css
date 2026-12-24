@@ -1,0 +1,45 @@
+.box {
+  position: relative;
+}
+
+/* Room for the button, so long words do not run below it. */
+.box input {
+  padding-right: 50px;
+}
+
+.box input::-webkit-search-cancel-button {
+  display: none;
+}
+
+/* 44 by 44 to tap, inside the field. */
+.box button {
+  position: absolute;
+  top: 4px;
+  right: 3px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+}
+
+.box circle {
+  fill: var(--lilac-deep);
+}
+
+.box path {
+  fill: none;
+  stroke: var(--purple);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+
+.box button:active svg {
+  transform: scale(0.94);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .box button:hover circle {
+    fill: #b797f2;
+  }
+}

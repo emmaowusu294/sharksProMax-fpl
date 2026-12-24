@@ -1,3 +1,4 @@
+import FlyerIcon from "@/components/flyers/FlyerIcon";
 import Shirt from "@/components/pitch/Shirt";
 import { CHIP_NAMES } from "@/lib/live/lineup";
 import { compareTeams, type CompareRow } from "@/lib/pitch/compare";
@@ -21,7 +22,7 @@ export default function CompareResult({ data, meId, busy }: CompareResultProps) 
 
   return (
     <div className={styles.result} data-busy={busy} aria-busy={busy}>
-      <Scores a={a} b={b} gap={result.gap} meId={meId} isFinal={data.isFinal} />
+      <Scores a={a} b={b} gap={result.gap} meId={meId} isFinal={data.isFinal} gameweek={data.gameweekId} />
 
       <section>
         <h2 className="text-[26px]">The difference</h2>
@@ -86,9 +87,10 @@ interface ScoresProps {
   gap: number | null;
   meId: number | null;
   isFinal: boolean;
+  gameweek: number;
 }
 
-function Scores({ a, b, gap, meId, isFinal }: ScoresProps) {
+function Scores({ a, b, gap, meId, isFinal, gameweek }: ScoresProps) {
   const ahead = gap === null || gap === 0 ? null : gap > 0 ? a : b;
 
   return (
@@ -108,6 +110,13 @@ function Scores({ a, b, gap, meId, isFinal }: ScoresProps) {
         )}
         {!isFinal && <span className={styles.tag}>Not final</span>}
       </p>
+      {a.players.length > 0 && b.players.length > 0 && (
+        <FlyerIcon
+          isLight
+          wish={{ story: "compare", team: a.entryId, other: b.entryId, gameweek }}
+          label="Create a flyer of these two teams"
+        />
+      )}
     </header>
   );
 }

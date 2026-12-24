@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import FlyerIcon from "@/components/flyers/FlyerIcon";
+import { MY_PITCH } from "@/lib/flyers/address";
 import { CHIP_NAMES } from "@/lib/live/lineup";
 import { explainTeam, sumPitch } from "@/lib/pitch/team";
 import { useTeams } from "@/lib/pitch/useTeams";
@@ -49,7 +51,17 @@ export default function TeamView({ entryId, onScore }: TeamViewProps) {
         <Score team={team} data={data} />
         {team.players.length > 0 ? (
           <>
-            <Pitch team={team} onOpen={show} />
+            <Pitch
+              team={team}
+              onOpen={show}
+              corner={
+                <FlyerIcon
+                  isLight
+                  wish={{ story: MY_PITCH, team: entryId, gameweek: data.gameweekId }}
+                  label="Create a flyer of this pitch"
+                />
+              }
+            />
             <Notes team={team} isFinal={data.isFinal} />
           </>
         ) : (

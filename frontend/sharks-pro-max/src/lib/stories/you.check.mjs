@@ -22,6 +22,18 @@ export function checkTeams(text, entries, where) {
   assert.doesNotMatch(rest, /(?<!gap to )\b(you|they|teams|points) (is|was|has)\b|(?<!-)\b(1|one) (teams|points|players|gameweeks) |\ba [aeio]|\.\.|  /i, `${where}: "${text}"`);
 }
 
+// "They got 93. Their average before was 53." A team is never named again in the
+// sentence right after its name.
+export function checkRepeat(texts, where) {
+  const names = (sentence) => Array.from(sentence.matchAll(/\u0002([^\u0003]*)\u0003/g), ([, name]) => name);
+  const sentences = texts.join(" ").split(/(?<=[.!?]\u0003?) /);
+
+  for (let i = 1; i < sentences.length; i++) {
+    const again = names(sentences[i]).find((name) => names(sentences[i - 1]).includes(name));
+    assert.equal(again, undefined, `${where}: names a team twice in a row. "${texts.join(" ")}"`);
+  }
+}
+
 // Words after "you" that end in an s without being a wrong verb.
 const FINE = new Set(["pass", "this", "as", "across", "is"]);
 

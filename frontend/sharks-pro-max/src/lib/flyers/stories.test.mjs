@@ -52,7 +52,7 @@ test("a flyer has the same stories as the page of that gameweek", () => {
 test("a close win: the two teams with their scores, or the score of the winner", () => {
   const [win] = findStoryChoices(makeData([...OLD, makeWeek(4, [70, 69, 40, 30])]), null);
 
-  assert.deepEqual(win.designs, ["versus", "number", "headline"]);
+  assert.deepEqual(win.designs, ["versus", "number", "headline", "pitch"]);
   assert.deepEqual(win.flyer.sides.map((side) => [side.team, side.person, side.value, side.step]), [["Team A", "Person 1", "70", 1], ["Team B", "Person 2", "69", 2]]);
   assert.deepEqual([win.flyer.figure, win.flyer.unit, win.flyer.tone, win.flyer.label, win.flyer.warning], ["70", "points", "win", "Gameweek 4", null]);
 });
@@ -103,7 +103,7 @@ test("the season of a team says whose season it is", () => {
     gameweekId: index + 1, sharksPoints, note: null, seasonRank: 6 - index, rankChange: 1, captainName: "Haaland", tripleCaptainExtra: 0, benchBoostPoints: 0,
   }));
   const story = writeMemberStory({ entryId: 1, teamName: "Team A", managerName: "Person 1", seasonPoints: 345, seasonRank: 1, memberCount: 8, weeks }, true, []);
-  const choices = findSeasonChoices(story, { team: "Team A", person: "Person 1" }, 6);
+  const choices = findSeasonChoices(story, { entryId: 1, team: "Team A", person: "Person 1" }, 6);
 
   assert.equal(choices.length, story.lines.length);
   assert.equal(new Set(choices.map((choice) => choice.id)).size, choices.length);

@@ -3,6 +3,7 @@
   position: absolute;
   top: var(--flyer-top, 0);
   right: var(--flyer-right, 0);
+  bottom: var(--flyer-bottom, auto);
   z-index: 1;
   display: grid;
   place-items: center;
@@ -20,6 +21,10 @@
   stroke-linejoin: round;
 }
 
+.link[data-light] {
+  color: #fff;
+}
+
 .link:active {
   transform: scale(0.94);
 }
@@ -27,5 +32,9 @@
 @media (hover: hover) and (pointer: fine) {
   .link:hover {
     background: rgb(42 12 102 / 10%);
+  }
+
+  .link[data-light]:hover {
+    background: rgb(255 255 255 / 16%);
   }
 }

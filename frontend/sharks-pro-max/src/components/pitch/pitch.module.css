@@ -7,6 +7,10 @@
 }
 
 .pitch {
+  /* The share icon, next to the goalkeeper. */
+  --flyer-top: 6px;
+  --flyer-right: 8px;
+
   overflow: hidden;
   display: flex;
   flex-direction: column;

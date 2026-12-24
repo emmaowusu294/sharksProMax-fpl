@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import SearchBox from "@/components/ui/SearchBox";
 import { getFplLeagueManagers } from "@/lib/api";
 
 import { matchesSearch } from "@/lib/names";
@@ -104,17 +105,15 @@ export default function FplManagerSelect({
           <span className="ml-4 font-bold underline">Change</span>
         </button>
       ) : (
-        <input
+        <SearchBox
           id="fpl-manager-search"
-          type="search"
           value={searchQuery}
           onFocus={() => setIsOpen(true)}
-          onChange={(event) => {
-            setSearchQuery(event.target.value);
+          onChange={(text) => {
+            setSearchQuery(text);
             setIsOpen(true);
           }}
           placeholder="Search your name or FPL team..."
-          className="field"
         />
       )}
 

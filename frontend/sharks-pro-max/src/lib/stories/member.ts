@@ -9,6 +9,10 @@ export interface MemberLine {
   unit: string;
   headline: string;
   detail: string;
+  // When it is about one older gameweek.
+  gameweek?: number;
+  // The captain it names.
+  captain?: string;
 }
 
 export interface MemberStory {
@@ -73,6 +77,7 @@ function tellWins(wins: number[]): MemberLine | null {
       wins.length === 1
         ? `First place in gameweek ${wins[0]}.`
         : `The latest was gameweek ${wins[wins.length - 1]}.`,
+    gameweek: wins[wins.length - 1],
   };
 }
 
@@ -107,6 +112,8 @@ function tellBestWeek(weeks: MemberWeek[]): MemberLine | null {
     detail: week.captainName
       ? `${pts(best)}, with ${week.captainName} as captain.`
       : `${pts(best)}, the highest score of the season so far.`,
+    gameweek: week.gameweekId,
+    captain: week.captainName ?? undefined,
   };
 }
 
@@ -127,6 +134,7 @@ function tellHighestPlace(weeks: MemberWeek[]): MemberLine | null {
     detail: isNow
       ? "No place in the season was better since gameweek 3."
       : `That was in the season, after gameweek ${last.gameweekId}.`,
+    gameweek: last.gameweekId,
   };
 }
 
@@ -145,6 +153,7 @@ function tellCaptain(weeks: MemberWeek[]): MemberLine | null {
         unit: "times captain",
         headline: `${first[0]} is the favourite captain.`,
         detail: `Captain in ${first[1]} of ${weeks.length} gameweeks, more than any other player.`,
+        captain: first[0],
       }
     : null;
 }

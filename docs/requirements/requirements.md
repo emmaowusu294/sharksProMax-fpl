@@ -27,6 +27,8 @@
 - Turn any story, the gameweek winner, the manager of the month or a team's week
   into a flyer, on one page with three steps: the story, the design and the size.
   People choose, but they cannot change the words.
+- Make a flyer of any team on a pitch, for any gameweek that has started, and a
+  flyer of two teams from Compare.
 - Admin can approve and remove members, tick weekly entries, see how scores
   were worked out, save results, copy the results or the entries list for WhatsApp,
   and share a flyer for the next deadline.
@@ -41,6 +43,8 @@
 - Works well on a phone that is 360px wide.
 - A flyer only says what the app says, with the same numbers. While scores can
   change, it says "Not final" with the time.
+- A pitch flyer is only made when the points of the players, minus transfer
+  costs, match the Sharks points.
 - No public page or endpoint shows private details such as emails or phone
   numbers.
 - Admin login attempts are limited.

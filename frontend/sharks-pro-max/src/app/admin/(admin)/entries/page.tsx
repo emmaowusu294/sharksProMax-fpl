@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import ErrorState from "@/components/ui/ErrorState";
 import GameweekPicker from "@/components/ui/GameweekPicker";
+import SearchBox from "@/components/ui/SearchBox";
 import { useGameweek } from "@/context/GameweekContext";
 import { ApiError, getEntries, saveEntries } from "@/lib/api";
 import { makeEntriesText } from "@/lib/entries";
@@ -169,13 +170,12 @@ export default function AdminEntriesPage() {
             </div>
           )}
 
-          <input
-            type="search"
+          <SearchBox
             value={search}
-            onChange={(event) => setSearch(event.target.value)}
+            onChange={setSearch}
             placeholder="Search members..."
             aria-label="Search members"
-            className="field mt-4"
+            className="mt-4"
           />
 
           {/* The space below the list keeps the last member clear of the Save

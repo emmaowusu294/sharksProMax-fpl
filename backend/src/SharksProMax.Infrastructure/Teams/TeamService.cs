@@ -120,6 +120,32 @@ public class TeamService
         }
     }
 
+    // Null when there is nothing to show. It has the same rules as GetAsync, so a
+    // new team stays secret until the deadline.
+    public async Task<OwnersDto?> GetOwnersAsync(int gameweek, CancellationToken cancellationToken)
+    {
+        var board = await _leaderboards.GetGameweekAsync(gameweek, cancellationToken);
+
+        if (board is null)
+        {
+            return null;
+        }
+
+        var entryIds = board.Entries.Select(entry => entry.EntryId).ToList();
+        var answer = await GetAsync(entryIds, gameweek, cancellationToken);
+        var teams = answer.Teams?.Teams.Where(team => team.Players.Count > 0).ToList();
+
+        return teams is null ? null : new OwnersDto
+        {
+            GameweekId = gameweek,
+            TeamCount = teams.Count,
+            Owners = teams
+                .SelectMany(team => team.Players)
+                .GroupBy(player => player.Id)
+                .ToDictionary(group => group.Key, group => group.Count())
+        };
+    }
+
     // The rows of the table, in the order that was asked for. Null when one of
     // the teams is not ours, or when the gameweek has no table.
     private async Task<List<LeaderboardEntryDto>?> GetRowsAsync(

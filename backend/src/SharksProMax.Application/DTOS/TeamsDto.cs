@@ -24,6 +24,19 @@ public class TeamsDto
     public IReadOnlyList<TeamDto> Teams { get; set; } = [];
 }
 
+// How many of our teams had each player in one gameweek, also on the bench. A
+// flyer uses it for "the player nobody else had".
+public class OwnersDto
+{
+    public int GameweekId { get; set; }
+
+    // Only teams with players.
+    public int TeamCount { get; set; }
+
+    // The number of teams for each player ID.
+    public IReadOnlyDictionary<int, int> Owners { get; set; } = new Dictionary<int, int>();
+}
+
 public class TeamDto
 {
     public int EntryId { get; set; }

@@ -31,7 +31,7 @@ function makeData({ isFinal = true, hasTeam = true, newest = 4, ...extra } = {})
   };
   return {
     board, weeks, history: { weeks: weeks.slice(0, 3), months: {}, kickOffs: {} }, live: null, next: null, loadedAt: 0, newest,
-    member: hasTeam ? member : null, months: ["December"], month: null, isAdmin: false, entries: null, ...extra,
+    member: hasTeam ? member : null, months: ["December"], month: null, isAdmin: false, entries: null, team: null, owners: null, compared: null, ...extra,
   };
 }
 const ids = (choices) => choices.map((choice) => choice.id);
@@ -78,7 +78,7 @@ test("a link opens its own story, the same kind in another week, or the first on
 
 test("a design that does not fit becomes the best one", () => {
   const story = listChoices(makeData(), true, null).find((choice) => choice.designs.length > 1);
-  const last = story.designs.at(-1);
+  const last = story.designs.filter((design) => design !== "pitch").at(-1);
   assert.equal(makeFlyer(story, last).flyer.design, last);
   assert.equal(makeFlyer(story, null).flyer.design, story.designs[0]);
   assert.equal(makeFlyer({ ...story, designs: ["headline"] }, "versus").flyer.design, "headline");
@@ -86,7 +86,7 @@ test("a design that does not fit becomes the best one", () => {
 });
 
 test("the address and back", () => {
-  const wish = { gameweek: 4, story: "4:goals:124-1-0", team: 5914385, month: null, deadline: null };
+  const wish = { gameweek: 4, story: "4:goals:124-1-0", team: 5914385, other: 1778291, month: null, deadline: null };
   assert.deepEqual(readAddress(new URLSearchParams(flyerAddress(wish).split("?")[1])), wish);
   assert.equal(flyerAddress({}), "/flyer");
   assert.equal(readAddress(new URLSearchParams("gw=99&for=-1&team=x")).gameweek, null);

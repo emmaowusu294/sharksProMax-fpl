@@ -10,14 +10,16 @@ import Picker, { type Option } from "@/components/ui/Picker";
 import Tabs from "@/components/ui/Tabs";
 import TeamPicker from "@/components/ui/TeamPicker";
 import { flyerAddress, readAddress, type FlyerWish } from "@/lib/flyers/address";
-import { findChoice, isFixed, listChoices, makeFlyer, nameFile, type Choice } from "@/lib/flyers/choices";
-import type { Design } from "@/lib/flyers/facts";
+import { findChoice, findDesign, listChoices, makeFlyer, nameFile, type Choice } from "@/lib/flyers/choices";
+import type { Design, Flyer } from "@/lib/flyers/facts";
 import { loadFlyers } from "@/lib/flyers/load";
 import type { Shape } from "@/lib/flyers/pieces";
 import { canShare, download, share } from "@/lib/flyers/share";
+import { plain } from "@/lib/stories/you";
 import { useLoad } from "@/lib/useLoad";
 import { useMyTeam } from "@/lib/useMyTeam";
 import styles from "./flyers.module.css";
+import { usePitch } from "./usePitch";
 import { usePictures } from "./usePictures";
 
 const SIZES: { value: Shape; label: string }[] = [
@@ -26,9 +28,10 @@ const SIZES: { value: Shape; label: string }[] = [
 ];
 
 const DESIGNS: { value: Design; label: string }[] = [
-  { value: "number", label: "Big number" },
+  { value: "number", label: "Number" },
   { value: "headline", label: "Headline" },
   { value: "versus", label: "Versus" },
+  { value: "pitch", label: "Pitch" },
 ];
 
 // After this long away, the scores may have changed.
@@ -43,26 +46,32 @@ export default function FlyerMaker() {
 
   const [wish, setWish] = useState(() => readAddress(params));
   const [design, setDesign] = useState<Design | null>(null);
+  // null: the flyer decides, see makePitchFlyer.
+  const [bench, setBench] = useState<boolean | null>(null);
   const [shape, setShape] = useState<Shape>("normal");
   // The gameweek for which an admin said that all the entries are in.
   const [sureOf, setSureOf] = useState<number | null>(null);
   const [message, setMessage] = useState<string | null>(null);
 
-  const { gameweek, month, deadline } = wish;
+  const { gameweek, other, month, deadline } = wish;
   const teamId = wish.team ?? myTeam;
   const isMe = teamId === myTeam;
   const wantsDeadline = wish.story === "deadline";
 
   const load = useCallback(
-    async () => (hasLooked ? loadFlyers({ gameweek, teamId, month, deadline, wantsDeadline }) : null),
-    [hasLooked, gameweek, teamId, month, deadline, wantsDeadline],
+    async () => (hasLooked ? loadFlyers({ gameweek, teamId, other, month, deadline, wantsDeadline }) : null),
+    [hasLooked, gameweek, teamId, other, month, deadline, wantsDeadline],
   );
   const { data, setData, error, loading, reload } = useLoad(load);
   useFreshData(load, setData);
 
   const choices = useMemo(() => (data ? listChoices(data, isMe, wish.story) : []), [data, isMe, wish.story]);
   const { choice, isOther } = useMemo(() => findChoice(choices, wish.story), [choices, wish.story]);
-  const answer = useMemo(() => (choice ? makeFlyer(choice, design) : null), [choice, design]);
+  const chosen = choice && !("answer" in choice) ? findDesign(choice, design) : null;
+  const { pitch, why: whyNoPlayers } = usePitch(
+    choice && !("answer" in choice) && chosen === "pitch" ? choice.pitch : null, data, bench, reload,
+  );
+  const answer = useMemo(() => (choice ? makeFlyer(choice, design, pitch) : null), [choice, design, pitch]);
 
   const flyer = answer?.flyer ?? null;
   const fileName = choice && flyer ? nameFile(choice, flyer) : "";
@@ -92,8 +101,8 @@ export default function FlyerMaker() {
     setMessage("Downloaded. Look in your photos or downloads.");
   }
 
-  const why = answer?.why ?? (hasFailed ? "This phone could not draw the flyer. Please try another design." : null);
-  const isBusy = loading || (flyer !== null && !isReady && !hasFailed);
+  const why = answer?.why ?? whyNoPlayers ?? (hasFailed ? "This phone could not draw the flyer. Please try another design." : null);
+  const isBusy = loading || (choice !== null && answer === null && !why) || (flyer !== null && !isReady && !hasFailed);
 
   return (
     <main>
@@ -128,7 +137,7 @@ export default function FlyerMaker() {
               </div>
             ) : picture ? (
               // The words of the flyer, for people who cannot see it.
-              <img src={picture.url} alt={describe(choice, picture.flyer.label)} data-shape={shape} data-old={isBusy || undefined} />
+              <img src={picture.url} alt={describe(choice, picture.flyer)} data-shape={shape} data-old={isBusy || undefined} />
             ) : (
               <div className={`skeleton ${styles.waiting}`} data-shape={shape} role="status" aria-label="Making the flyer" />
             )}
@@ -166,6 +175,7 @@ export default function FlyerMaker() {
                   disabled={choices.length === 0}
                   onPick={(id) => {
                     setDesign(null);
+                    setBench(null);
                     change({ story: id });
                   }}
                 />
@@ -190,12 +200,25 @@ export default function FlyerMaker() {
             </section>
 
             <section aria-labelledby="step-design">
-              <h2 id="step-design">2. Design</h2>
-              {choice && !isFixed(choice.id) && choice.designs.length > 1 ? (
+              <div className={styles.design}>
+                <h2 id="step-design">2. Design</h2>
+                {chosen === "pitch" && !why && (
+                  <label className={styles.switch}>
+                    Show bench
+                    <input
+                      type="checkbox"
+                      role="switch"
+                      checked={bench ?? (flyer?.kind === "pitch" && flyer.bench !== null)}
+                      onChange={(event) => setBench(event.target.checked)}
+                    />
+                  </label>
+                )}
+              </div>
+              {choice && chosen && (choice.designs.length > 1 || chosen === "pitch") ? (
                 <Tabs
                   label="Design"
                   tabs={DESIGNS.filter(({ value }) => choice.designs.some((item) => item === value))}
-                  selected={flyer?.kind === "story" ? flyer.design : choice.designs[0]}
+                  selected={chosen}
                   onSelect={setDesign}
                 />
               ) : (
@@ -255,8 +278,14 @@ function makeOptions(choices: Choice[], isMe: boolean, teamName = ""): Option<st
   return choices.map((choice) => ({ value: choice.id, title: choice.title, sub: choice.detail, group: groups[choice.group] }));
 }
 
-const describe = (choice: Choice | null, label: string) =>
-  choice ? `Flyer for ${label}. ${choice.title.replace(/\.$/, "")}. ${choice.detail}` : `Flyer for ${label}`;
+function describe(choice: Choice | null, flyer: Flyer): string {
+  const { label } = flyer;
+  if (flyer.kind === "pitch") {
+    const players = flyer.lines.flat().map(({ name, value }) => `${name} ${value}`).join(", ");
+    return `Flyer for ${label}. ${plain(`${flyer.headline} ${flyer.detail}`).trim()} ${players}.`;
+  }
+  return choice ? `Flyer for ${label}. ${choice.title.replace(/\.$/, "")}. ${choice.detail}` : `Flyer for ${label}`;
+}
 
 // Back after a minute or more: ask for the newest scores, without a word.
 function useFreshData<T>(load: () => Promise<T>, onNew: (data: T) => void) {

@@ -41,16 +41,18 @@ export function wordsFor(name: string) {
 // becomes "Red City need 5 points". Run it before speak().
 export function forOthers(texts: string[], name: string): string[] {
   let isNamed = false;
+  // At the start of a sentence "they" could be the other team. So with a second
+  // team in the story we write the name there.
+  const hasOther = texts.some((text) => text.split(name).join("").includes(START));
 
   const change = (word: string, next: string) => {
     const isStart = word[0] === "Y";
     const isOwner = word.toLowerCase().startsWith("your");
-    // At the start of a sentence "they" could be the other team, so there we
-    // always write the name.
-    if (isStart || !isNamed) {
+    if (!isNamed || (isStart && hasOther)) {
       isNamed = true;
       return isOwner ? own(name) : name;
     }
+    if (isStart) return isOwner ? "Their" : "They";
     if (word === "yours") return "theirs";
     if (isOwner) return "their";
     // "so they can still get there", but "far ahead of them".

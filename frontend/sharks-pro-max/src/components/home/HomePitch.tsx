@@ -1,7 +1,9 @@
 import Link from "next/link";
+import FlyerIcon from "@/components/flyers/FlyerIcon";
 import Pitch from "@/components/pitch/Pitch";
 import { usePlayerSheet } from "@/components/pitch/PlayerSheet";
 import TeamsMessage from "@/components/pitch/TeamsMessage";
+import { MY_PITCH } from "@/lib/flyers/address";
 import type { useTeams } from "@/lib/pitch/useTeams";
 import styles from "./home.module.css";
 
@@ -34,7 +36,18 @@ export default function HomePitch({ entryId, title, reason, teams, isFplDown }: 
       </div>
 
       {team && team.players.length > 0 ? (
-        <Pitch team={team} onOpen={show} hasBench={false} />
+        <Pitch
+          team={team}
+          onOpen={show}
+          hasBench={false}
+          corner={
+            <FlyerIcon
+              isLight
+              wish={{ story: MY_PITCH, team: entryId, gameweek: teams.data?.gameweekId }}
+              label="Create a flyer of this pitch"
+            />
+          }
+        />
       ) : team ? (
         <p className="rounded-xl bg-white px-5 py-4">{team.note}</p>
       ) : teams.problem && !teams.loading ? (

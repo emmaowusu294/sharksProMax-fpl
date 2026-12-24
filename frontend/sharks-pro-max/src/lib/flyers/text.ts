@@ -17,7 +17,11 @@ export interface Style {
   weight: number;
   color: string;
   align?: "left" | "center" | "right";
+  stretch?: Stretch;
 }
+
+// Narrow letters, for long names in a small space. Our font has real ones.
+export type Stretch = "condensed" | "extra-condensed";
 
 export interface Fitted {
   lines: { text: string; up: number; down: number }[];
@@ -38,24 +42,24 @@ export function splitLetters(text: string): string[] {
   return Array.from(text);
 }
 
-export function setFont({ ctx, family }: Pen, text: string, size: number, weight: number) {
-  ctx.font = `${weight} ${size}px ${family}`;
+export function setFont({ ctx, family }: Pen, text: string, size: number, weight: number, stretch?: Stretch) {
+  ctx.font = `${stretch ? `${stretch} ` : ""}${weight} ${size}px ${family}`;
   // Big letters stand a little closer, like the headlines on the website.
   // Arabic letters are joined, so they keep their own distance.
   if ("letterSpacing" in ctx) {
-    ctx.letterSpacing = PLAIN.test(text) && weight >= 800 ? `${(-size * 0.02).toFixed(2)}px` : "0px";
+    ctx.letterSpacing = PLAIN.test(text) && weight >= 800 && !stretch ? `${(-size * 0.02).toFixed(2)}px` : "0px";
   }
   ctx.direction = RTL.test(text) ? "rtl" : "ltr";
 }
 
 // We measure each text once, at 100px, because measuring is the slow part. Half
 // the size is half the width.
-export function widthOf(pen: Pen, text: string, size: number, weight: number): number {
-  const key = `${weight} ${text}`;
+export function widthOf(pen: Pen, text: string, size: number, weight: number, stretch?: Stretch): number {
+  const key = `${stretch ?? ""} ${weight} ${text}`;
   let width = pen.widths.get(key);
 
   if (width === undefined) {
-    setFont(pen, text, 100, weight);
+    setFont(pen, text, 100, weight, stretch);
     const box = pen.ctx.measureText(text);
     // Some letters lean out of their own box.
     width = Math.max(box.width, box.actualBoundingBoxRight);
@@ -65,8 +69,8 @@ export function widthOf(pen: Pen, text: string, size: number, weight: number): n
   return (width * size) / 100;
 }
 
-export function put(pen: Pen, text: string, x: number, y: number, { size, weight, color, align = "left" }: Style) {
-  setFont(pen, text, size, weight);
+export function put(pen: Pen, text: string, x: number, y: number, { size, weight, color, align = "left", stretch }: Style) {
+  setFont(pen, text, size, weight, stretch);
   pen.ctx.fillStyle = color;
   pen.ctx.textAlign = align;
   pen.ctx.textBaseline = "alphabetic";

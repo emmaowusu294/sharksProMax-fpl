@@ -1,4 +1,5 @@
 import { gatherLiveFacts } from "../live/facts";
+import type { CompareFlyer, PitchFlyer } from "./pitch";
 import { hasNoPoints } from "../live/lineup";
 import { formatDeadline, getEntrants, getWinners, signed } from "../scores";
 import { ordinal, pts, unitOf } from "../stories/week";
@@ -68,7 +69,7 @@ export interface WeekFlyer extends Team {
   fact: string;
 }
 
-export type Design = "number" | "headline" | "versus";
+export type Design = "number" | "headline" | "versus" | "pitch";
 
 export interface StorySide extends Team {
   value: string;
@@ -100,7 +101,7 @@ export interface StoryFlyer {
   heroes: string[];
 }
 
-export type Flyer = ResultFlyer | DeadlineFlyer | WeekFlyer | StoryFlyer;
+export type Flyer = ResultFlyer | DeadlineFlyer | WeekFlyer | StoryFlyer | PitchFlyer | CompareFlyer;
 
 // Either a flyer, or the reason why we cannot make one.
 export type FlyerAnswer = { flyer: Flyer; why?: undefined } | { flyer?: undefined; why: string };
@@ -269,6 +270,23 @@ export interface WeekData {
   member: Member;
 }
 
+// The place in one gameweek: among the entries, or among everyone for a team
+// that is not in.
+export function findPlace(entries: LeaderboardEntry[], entry: LeaderboardEntry) {
+  const { isIn } = entry;
+  const group = entries.filter((row) => (isIn ? row.isIn : !row.hasLeft));
+  const placeOf = (row: LeaderboardEntry) => (isIn ? row.entrantRank : row.rank);
+  const place = placeOf(entry);
+  if (place === null) return null;
+
+  const isShared = group.filter((row) => placeOf(row) === place).length > 1;
+  return {
+    group, place, isShared,
+    text: `${isShared ? "Joint " : ""}${ordinal(place)}`,
+    of: isIn ? `of ${teams(group.length)} in` : `of all ${teams(group.length)}`,
+  };
+}
+
 export function makeWeekFlyer({ board, live, member }: WeekData, isMe: boolean): FlyerAnswer {
   const gameweek = board.gameweekId;
   const entry = board.entries.find((row) => row.entryId === member.entryId && !row.hasLeft);
@@ -279,12 +297,8 @@ export function makeWeekFlyer({ board, live, member }: WeekData, isMe: boolean):
     return { why: `Nobody has points in gameweek ${gameweek} yet. The card is ready when the matches have started.` };
   }
 
-  // In this week: my place among the entries. Otherwise among everyone.
   const { isIn } = entry;
-  const group = board.entries.filter((row) => (isIn ? row.isIn : !row.hasLeft));
-  const placeOf = (row: LeaderboardEntry) => (isIn ? row.entrantRank : row.rank);
-  const place = placeOf(entry)!;
-  const isShared = group.filter((row) => placeOf(row) === place).length > 1;
+  const { group, place, isShared, text, of } = findPlace(board.entries, entry)!;
   const isFinal = isIn ? board.winnerIsFinal : !board.isProvisional;
   const captain = findCaptain(entry, live, board, member);
 
@@ -296,8 +310,8 @@ export function makeWeekFlyer({ board, live, member }: WeekData, isMe: boolean):
       warning: isFinal ? null : notFinal(live?.updatedAt ?? board.lastUpdated),
       points: signed(entry.sharksPoints),
       unit: unitOf(entry.sharksPoints),
-      place: `${isShared ? "Joint " : ""}${ordinal(place)}`,
-      placeOf: isIn ? `of ${teams(group.length)} in` : `of all ${teams(group.length)}`,
+      place: text,
+      placeOf: of,
       captain: captain && { label: captain.label, name: captain.name, sum: captain.sum },
       fact: findGoodFact({
         entry, member, gameweek, isFinal, isMe, isIn, isShared, place, group,

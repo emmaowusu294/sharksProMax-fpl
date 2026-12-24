@@ -20,6 +20,8 @@ export interface LiveStory {
   unit: string | null;
   sides: { name: string; person: string | null; value: number; unit: string; isMe: boolean }[] | null;
   star: number | null;
+  // The players it is about. They stand out on a pitch.
+  players: number[];
   // The two teams, when it is about two.
   duel: Duel | null;
   mine: boolean;
@@ -44,7 +46,7 @@ const SAME_FOR_ME: Record<string, string> = {
 
 // The same story always uses the same words, also after a refresh, and
 // everybody reads the same ones.
-function chooseWords(id: string, count: number): number {
+export function chooseWords(id: string, count: number): number {
   let number = 7;
   for (const letter of id) number = (number * 31 + letter.codePointAt(0)!) % 100_003;
   return number % count;
@@ -76,6 +78,7 @@ export function tell(kind: LiveKind, draft: Draft, gameweek: number, myName: str
         isMe: isMe(name) || (kind.mine === true && name === "You"),
       })) ?? null,
     star: draft.star ?? null,
+    players: draft.players ?? (draft.player ? [draft.player] : []),
     duel: draft.duel ?? null,
     mine: kind.mine ?? false,
     score: draft.score,
@@ -95,6 +98,7 @@ function fromWeek(story: Story, label: string): LiveStory {
     unit: story.unit,
     sides: null,
     star: story.stars[0] ?? null,
+    players: [],
     duel: story.duel,
     mine: false,
     score: story.score,
