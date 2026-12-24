@@ -9,9 +9,7 @@ import {
   getGameweekLeaderboard,
   getMonthLeaderboard,
   getSeasonLeaderboard,
-  getSavedGameweeks,
   getStoryHistory,
-  saveGameweek,
 } from "@/lib/api";
 import { whyNoWinnerFlyer } from "@/lib/flyers/facts";
 import { explainScore, makeWhatsAppText } from "@/lib/scores";
@@ -21,6 +19,7 @@ import type { GameweekLeaderboard } from "@/lib/types";
 import { useLoad } from "@/lib/useLoad";
 import CopyButton from "../components/CopyButton";
 import GameweekSelect from "../components/GameweekSelect";
+import SaveResults from "./SaveResults";
 
 export default function AdminResultsPage() {
   const [chosen, setChosen] = useState<number | null>(null);
@@ -176,75 +175,4 @@ function CopyForWhatsApp({ board, history }: CopyForWhatsAppProps) {
   const text = makeWhatsAppText(board, main);
 
   return <CopyButton label="Copy results for WhatsApp" text={text} className="btn-primary" />;
-}
-
-function SaveResults() {
-  const { data, error, loading, reload } = useLoad(getSavedGameweeks);
-  const [progress, setProgress] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
-
-  const unfinished = (data ?? []).filter((gameweek) => gameweek.missing > 0);
-
-  // One gameweek at a time, so no request takes too long.
-  async function saveAll() {
-    setSaving(true);
-
-    let stillMissing = 0;
-
-    try {
-      for (let i = 0; i < unfinished.length; i++) {
-        setProgress(
-          `Saving gameweek ${unfinished[i].gameweekId} (${i + 1} of ${unfinished.length})...`,
-        );
-
-        const result = await saveGameweek(unfinished[i].gameweekId);
-        stillMissing += result.missing;
-      }
-
-      setProgress(
-        stillMissing === 0
-          ? "All saved."
-          : `FPL did not answer for ${stillMissing} scores. Please try again.`,
-      );
-    } catch (problem) {
-      setProgress(
-        problem instanceof Error ? problem.message : "Something went wrong.",
-      );
-    } finally {
-      await reload();
-      setSaving(false);
-    }
-  }
-
-  return (
-    <section className="rounded-xl bg-white mt-5 p-5">
-      <h2 className="text-xl">Saved results</h2>
-
-      <p className="mt-1 text-[15px] text-purple-soft">
-        {data
-          ? `${data.length - unfinished.length} of ${data.length} finished gameweeks are saved.`
-          : loading
-            ? "Checking..."
-            : (error ?? "We couldn't check.")}{" "}
-        New gameweeks are saved automatically.
-      </p>
-
-      {(saving || unfinished.length > 0) && (
-        <button
-          type="button"
-          className="btn-secondary mt-4 w-full"
-          disabled={saving}
-          onClick={saveAll}
-        >
-          Save all finished gameweeks
-        </button>
-      )}
-
-      {progress && (
-        <p role="status" className="mt-3 text-[15px] text-purple-soft">
-          {progress}
-        </p>
-      )}
-    </section>
-  );
 }

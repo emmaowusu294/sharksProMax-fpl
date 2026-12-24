@@ -54,14 +54,14 @@ function writeWeek(week: StoryWeek, me: LeaderboardEntry, moment: Moment) {
   if (!week.hasEntries) {
     return say(
       isFinal ? "You scored" : "You have",
-      `That is ${place} among everyone. This week's entries are not confirmed yet.`,
+      `That is ${place} among everyone.`,
     );
   }
 
   if (!me.isIn) {
     return say(
       isFinal ? "You scored" : "You have",
-      `${isFinal ? `You were not in for gameweek ${week.gameweek}` : "You are not in this week"}. Among everyone, that is ${place}.`,
+      `${isFinal ? "You were" : "You are"} not in. That is ${place} among everyone.`,
     );
   }
 
@@ -81,9 +81,7 @@ function writeWeek(week: StoryWeek, me: LeaderboardEntry, moment: Moment) {
     return say(isFinal ? `You won gameweek ${week.gameweek}${by}, with` : `You are in front${by}, with`);
   }
 
-  const isLast = rank + level.length === people.length;
   return say(
     `You ${isFinal ? "finished" : "are"} ${level.length > 0 ? "joint " : ""}${ordinal(rank)} of ${people.length}${isFinal ? ` in gameweek ${week.gameweek}` : ""} with`,
-    isLast && isFinal ? "Next week starts from zero." : null,
   );
 }

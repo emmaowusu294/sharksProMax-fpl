@@ -2,7 +2,6 @@ import Link from "next/link";
 import { OpeningArt, Wave } from "@/components/art/Art";
 import WeekFlyer from "@/components/flyers/WeekFlyer";
 import { Brand } from "@/components/layout/PagePanel";
-import Countdown from "@/components/stories/Countdown";
 import StoryText from "@/components/stories/StoryText";
 import { loadWeek } from "@/lib/flyers/week";
 import { hasNoPoints } from "@/lib/live/lineup";
@@ -11,7 +10,7 @@ import { writeOpening } from "@/lib/stories/opening";
 import type { Moment, StoryWeek } from "@/lib/stories/week";
 import { isolate } from "@/lib/stories/you";
 import type { Gameweek, GameweekLeaderboard, LeaderboardEntry, LiveSnapshot, NextEntries } from "@/lib/types";
-import { AmIIn } from "./WhoIsIn";
+import DeadlineBox from "./DeadlineBox";
 import styles from "./home.module.css";
 
 interface OpeningProps {
@@ -21,7 +20,6 @@ interface OpeningProps {
   weeks: StoryWeek[];
   moment: Moment;
   me: LeaderboardEntry | null;
-  note: string | null;
   gameweeks: Gameweek[] | null;
   // Who is in for the next gameweek.
   next: NextEntries | null;
@@ -37,7 +35,6 @@ export default function Opening({
   weeks,
   moment,
   me,
-  note,
   gameweeks,
   next,
   edge,
@@ -62,7 +59,7 @@ export default function Opening({
         )}
 
         {me ? (
-          <Mine weeks={weeks} moment={moment} me={me} note={note} onShow={onShow} />
+          <Mine weeks={weeks} moment={moment} me={me} onShow={onShow} />
         ) : (
           <>
             <h1>Hello! Which team is yours?</h1>
@@ -71,10 +68,10 @@ export default function Opening({
         )}
 
         {me && (
-          <div className="mt-3 flex flex-wrap gap-3">
+          <div className="mt-3 flex max-w-[440px] flex-wrap gap-2.5">
             <Link
               href={`/members/${me.entryId}`}
-              className="inline-flex min-h-11 items-center rounded-xl bg-white px-4 font-bold text-purple"
+              className="inline-flex min-h-12 flex-1 items-center justify-center whitespace-nowrap rounded-xl bg-white px-4 text-lg font-extrabold text-purple"
             >
               My team
             </Link>
@@ -82,7 +79,7 @@ export default function Opening({
               <WeekFlyer
                 entryId={me.entryId}
                 isMe
-                className="min-h-11 rounded-xl border-2 border-white px-4 font-bold"
+                className="min-h-12 whitespace-nowrap rounded-xl border-2 border-white px-4 font-bold"
                 // The same table as on this page.
                 load={() => loadWeek(me.entryId, { board, live })}
               />
@@ -90,21 +87,7 @@ export default function Opening({
           </div>
         )}
 
-        <p className="mt-1 flex gap-6">
-          <a href="#table" className="text-link">
-            See the table
-          </a>
-          {me && (
-            <Link href={`/members/${me.entryId}#season`} className="text-link">
-              My season
-            </Link>
-          )}
-        </p>
-
-        <div className="mt-2">
-          <AmIIn next={next} board={board} meId={me?.entryId ?? null} />
-          <Countdown gameweeks={gameweeks} />
-        </div>
+        <DeadlineBox next={next} gameweeks={gameweeks} meId={me?.entryId ?? null} />
       </div>
 
       <Wave className={`${styles.edge} ${styles[edge]}`} />
@@ -116,13 +99,11 @@ interface MineProps {
   weeks: StoryWeek[];
   moment: Moment;
   me: LeaderboardEntry;
-  note: string | null;
   onShow: (entry: LeaderboardEntry) => void;
 }
 
-function Mine({ weeks, moment, me, note, onShow }: MineProps) {
+function Mine({ weeks, moment, me, onShow }: MineProps) {
   const opening = writeOpening(weeks, me, moment);
-  const lines = [opening.note, note].filter(Boolean).join(" ");
 
   return (
     <>
@@ -137,7 +118,7 @@ function Mine({ weeks, moment, me, note, onShow }: MineProps) {
           </button>
         )}
       </p>
-      {lines && <p className="mt-1.5 max-w-[36ch]">{lines}</p>}
+      {opening.note && <p className="mt-1 max-w-[36ch]">{opening.note}</p>}
     </>
   );
 }

@@ -105,6 +105,7 @@ the live one we run a checked SQL script by hand in Neon.
 | ------ | -------------------------------------- | --------------------------------------------- |
 | Azure  | `ConnectionStrings__DefaultConnection` | The live database                             |
 | Azure  | `Admin__AccessCode`                    | The admin login code                          |
+| Azure  | `Fpl__LeagueId`                        | Our FPL league. Optional, `1289160` when empty |
 | Azure  | `Proxy__Secret`                        | Shared key. Must match Vercel                 |
 | Vercel | `SHARKS_PROXY_SECRET`                  | The same shared key                           |
 | Vercel | `NEXT_PUBLIC_API_URL`                  | The API address                               |

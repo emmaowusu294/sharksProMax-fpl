@@ -47,7 +47,7 @@ function WithoutLive({ data, stories, moment, me, gameweeks, table, onPickMe, on
   const week = weeks[weeks.length - 1];
 
   // When I lead or have won, the top of the page already says so.
-  const { main, shorts, note } = tellFor(stories, me?.entryId ?? null);
+  const { main, shorts } = tellFor(stories, me?.entryId ?? null);
 
   return (
     <>
@@ -57,7 +57,6 @@ function WithoutLive({ data, stories, moment, me, gameweeks, table, onPickMe, on
         weeks={weeks}
         moment={moment}
         me={me}
-        note={note}
         gameweeks={gameweeks}
         next={data.next}
         edge={getEdge(main)}
@@ -86,20 +85,20 @@ interface WithLiveProps extends HomeStoriesProps {
 function WithLive({ data, stories, feed, live, unseen, moment, me, gameweeks, table, onPickMe, onShow }: WithLiveProps) {
   const { board, weeks } = data;
   const week = weeks[weeks.length - 1];
-  const mine = tellFor(stories, me?.entryId ?? null);
+  const { main: mine } = tellFor(stories, me?.entryId ?? null);
 
   // Who leads or has won is the main story. Without that, or when it is me and
   // the top of the page already says so, the biggest live story takes over.
-  const keepsWin = live.phase !== "before" && mine.main !== null && mine.main.isWin;
-  const lead = keepsWin ? null : findLead(feed.league, live.phase === "after" ? mine.main?.type : undefined);
-  const main = keepsWin ? mine.main : lead ? makeMain(lead) : mine.main;
+  const keepsWin = live.phase !== "before" && mine !== null && mine.isWin;
+  const lead = keepsWin ? null : findLead(feed.league, live.phase === "after" ? mine?.type : undefined);
+  const main = lead ? makeMain(lead) : mine;
 
   const league = feed.league.filter(
     (story) =>
       story !== lead &&
       // Already told, in the main panel or at the top of the page.
       story.id !== `${board.gameweekId}:${main?.type}:week` &&
-      !(mine.note !== null && story.id === `${board.gameweekId}:${stories.main?.type}:week`),
+      !(mine !== stories.main && story.id === `${board.gameweekId}:${stories.main?.type}:week`),
   );
 
   // Stories about me come first. Everybody reads the same facts.
@@ -116,7 +115,6 @@ function WithLive({ data, stories, feed, live, unseen, moment, me, gameweeks, ta
         weeks={weeks}
         moment={moment}
         me={me}
-        note={mine.note}
         gameweeks={gameweeks}
         next={data.next}
         edge={getEdge(main)}
@@ -190,6 +188,6 @@ const makeMain = (story: LiveStory): Main => ({
     : story.figure,
   mood: "steady",
   isWin: false,
+  tellsMore: false,
   stars: story.star === null ? [] : [story.star],
-  mine: null,
 });

@@ -47,9 +47,26 @@
   color: var(--fin-deep);
 }
 
+.top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
 .label {
   font-size: 14px;
   font-weight: 700;
+}
+
+/* A tap area of 44px that does not push the headline down. */
+.allWinners {
+  margin-block: -12px;
+  padding: 12px 0 12px 12px;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .story h2 {

@@ -46,8 +46,8 @@ export interface Kind {
   // Does not need to know who was in. Without entries we never name a winner,
   // so only these can be told.
   everyone?: boolean;
-  // What the winner reads about it, under the big sentence at the top.
-  mine?: (told: Told) => string;
+  // Says more than "I won" at the top of Home, so the winner reads it too.
+  tellsMore?: boolean;
   find: (facts: Facts) => Found | null;
   // At least 4 ways to say it: a headline, then the detail.
   // The headline says what happened in plain words. A joke, if there is one,
@@ -198,7 +198,7 @@ const WINS: Kind[] = [
         ? { score: 88, stars: [winner.entryId], a: f.name(winner.entryId), n: pointsOf(winner), m: before.rank }
         : null;
     },
-    mine: (t) => `You were ${ordinal(t.m)} in the season before this week.`,
+    tellsMore: true,
     say: [
       (t) => [`${t.a} were ${ordinal(t.m)} in the season, then won the week.`, `${t.n} points. From the lower half to first.`],
       (t) => [`${t.a} came from the lower half to win.`, `${t.They} were ${ordinal(t.m)} in the season, then won the week with ${t.n}.`],
@@ -216,7 +216,7 @@ const WINS: Kind[] = [
         ? { score: Math.min(99, 82 + run * 4), stars: [winner.entryId], a: f.name(winner.entryId), n: run, m: pointsOf(winner) }
         : null;
     },
-    mine: (t) => `That is ${t.n} wins in a row.`,
+    tellsMore: true,
     say: [
       (t) => [`${t.a} won again: ${t.n} in a row.`, `${t.m} points this time. Please, let the rest of us eat too.`],
       (t) => [`${t.n} wins in a row for ${t.a}.`, `${t.m} points won gameweek ${t.gw}.`],
@@ -232,7 +232,7 @@ const WINS: Kind[] = [
         ? { score: 66, stars: [winner.entryId], a: f.name(winner.entryId), n: pointsOf(winner), m: f.gap }
         : null;
     },
-    mine: () => "Your first win on record.",
+    tellsMore: true,
     say: [
       (t) => [`A first win for ${t.a}.`, `${t.n} points. No earlier win on record.`],
       (t) => [`${t.a} won for the first time on record.`, `${t.n} points in gameweek ${t.gw}. Well done.`],
@@ -250,7 +250,7 @@ const WINS: Kind[] = [
         ? { score: 58 + wait, stars: [winner.entryId], a: f.name(winner.entryId), b: String(lastWin!.gameweek), n: wait, m: pointsOf(winner) }
         : null;
     },
-    mine: (t) => `Your first win since gameweek ${t.b}.`,
+    tellsMore: true,
     say: [
       (t) => [`${t.a} won again after ${t.n} gameweeks.`, `The last win was in gameweek ${t.b}. This time it took ${t.m} points.`],
       (t) => [`${t.a} won for the first time since gameweek ${t.b}.`, `${t.m} points. That is a wait of ${t.n} gameweeks.`],
@@ -269,7 +269,7 @@ const WINS: Kind[] = [
         ? { score: pointsOf(winner) >= 90 ? 96 : 84, stars: [winner.entryId], a: f.name(winner.entryId), n: pointsOf(winner), m: high.old }
         : null;
     },
-    mine: () => "That is the best score by anyone this season.",
+    tellsMore: true,
     say: [
       (t) => [`${t.a} won with ${t.n} points, the best score of the season.`, `Nobody has scored more in one gameweek. The old best was ${t.m}.`],
       (t) => [`${t.a} won and set the best score of the season: ${t.n}.`, `The old best was ${t.m}. Respect.`],
@@ -285,7 +285,7 @@ const WINS: Kind[] = [
         ? { score: 80 + Math.min(10, f.gap / 5), stars: [winner.entryId], a: f.name(winner.entryId), n: f.gap, m: pointsOf(winner) }
         : null;
     },
-    mine: () => "That is our biggest winning gap on record.",
+    tellsMore: true,
     say: [
       (t) => [`${t.a} won by ${t.n} points, our biggest gap so far.`, `${t.m} points in gameweek ${t.gw}. No winner on record has finished so far ahead.`],
       (t) => [`Our biggest win on record: ${t.a}, by ${t.n} points.`, `${t.m} points in all.`],
@@ -301,7 +301,7 @@ const WINS: Kind[] = [
         ? { score: 80, stars: [winner.entryId], a: f.name(winner.entryId), n: pointsOf(winner), m: Math.max(...f.books.map((week) => week.score)) }
         : null;
     },
-    mine: () => "That is our highest winning score on record.",
+    tellsMore: true,
     say: [
       (t) => [`${t.a} won with ${t.n} points, our highest winning score.`, `No winner on record had more than ${t.m} before.`],
       (t) => [`Our highest winning score: ${t.n} points by ${t.a}.`, `The old record was ${t.m}.`],
@@ -317,7 +317,7 @@ const WINS: Kind[] = [
         ? { score: 72, stars: [winner.entryId], a: f.name(winner.entryId), n: pointsOf(winner), m: f.gap }
         : null;
     },
-    mine: () => "The lowest winning score on record. A win is a win.",
+    tellsMore: true,
     say: [
       (t) => [`${t.a} won with only ${t.n} points.`, `That is our lowest winning score on record. A win is a win.`],
       (t) => [`${t.n} points were enough to win gameweek ${t.gw}.`, `${t.a} did it, with our lowest winning score on record.`],
@@ -946,7 +946,7 @@ const GROUP: Kind[] = [
         ? { score: 92, stars: [high.entry.entryId], figure: `${pointsOf(high.entry)}`, unit: "points", a: f.name(high.entry.entryId), n: pointsOf(high.entry), m: high.old }
         : null;
     },
-    mine: () => "That is the best score by anyone this season.",
+    tellsMore: true,
     say: [
       (t) => [`${t.a} have the best score of the season: ${t.n} points.`, `The old best was ${t.m}.`],
       (t) => [`${t.n} points for ${t.a}, the most in one gameweek this season.`, `The best before was ${t.m}. Respect.`],

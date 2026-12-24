@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
+import Link from "next/link";
 import MonthFlyer from "@/components/flyers/MonthFlyer";
 import PageContainer from "@/components/layout/PageContainer";
 import PagePanel from "@/components/layout/PagePanel";
@@ -23,7 +24,11 @@ export default function TablePage() {
 
   return (
     <main>
-      <PagePanel title="Table" />
+      <PagePanel title="Table">
+        <Link href="/winners" className="text-link">
+          All winners this season
+        </Link>
+      </PagePanel>
       <PageContainer className="flex max-w-3xl flex-col gap-5">
         <Tabs
           label="Which table"

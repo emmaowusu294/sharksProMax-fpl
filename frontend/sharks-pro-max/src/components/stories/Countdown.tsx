@@ -27,13 +27,14 @@ export default function Countdown({ gameweeks, only }: CountdownProps) {
         <span className="block text-[#d5c8f5]">{formatTime(next.deadlineTime)}</span>
       </p>
       <p role="timer" className="whitespace-nowrap text-right text-lg font-extrabold">
-        {describeTimeLeft(new Date(next.deadlineTime).getTime() - now)}
+        {describeTimeLeft(Date.parse(next.deadlineTime) - now)}
       </p>
     </div>
   );
 }
 
-function describeTimeLeft(milliseconds: number): string {
+// "2 days, 4 hours"
+export function describeTimeLeft(milliseconds: number): string {
   const minutes = Math.floor(milliseconds / 60_000);
   const days = Math.floor(minutes / 1440);
   const hours = Math.floor(minutes / 60) % 24;

@@ -15,8 +15,9 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3px;
+  gap: 2px;
   min-height: 62px;
+  padding-bottom: 7px;
   color: var(--purple-soft);
   font-size: 13px;
   font-weight: 600;
@@ -27,15 +28,16 @@
   font-weight: 800;
 }
 
-/* The current page has a small fin above it. */
+/* The current page has a small fin. It rises from the bottom, inside the menu, so it
+   can never cover the words of the page. */
 .item[aria-current]::before {
   content: "";
   position: absolute;
-  top: -13px;
-  width: 24px;
-  height: 14px;
+  bottom: 0;
+  width: 23px;
+  height: 8px;
   background: var(--purple);
-  clip-path: path("M0 14C3 8 8 2 20 0C17 4 17 9 23 14Z");
+  clip-path: path("M0 8C3 4 8 1 20 0C17 2 17 5 23 8Z");
 }
 
 @media (min-width: 900px) {
@@ -53,10 +55,5 @@
     gap: 8px;
     padding: 0 20px;
     font-size: 16px;
-  }
-
-  .item[aria-current]::before {
-    top: auto;
-    bottom: 0;
   }
 }
