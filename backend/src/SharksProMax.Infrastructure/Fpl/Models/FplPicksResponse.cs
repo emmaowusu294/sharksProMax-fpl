@@ -13,6 +13,19 @@ public class FplPicksResponse
 
     [JsonPropertyName("entry_history")]
     public FplPicksHistory? History { get; set; }
+
+    // Filled after the last match, when FPL swaps players who did not play.
+    [JsonPropertyName("automatic_subs")]
+    public List<FplAutomaticSub> AutomaticSubs { get; set; } = [];
+}
+
+public class FplAutomaticSub
+{
+    [JsonPropertyName("element_in")]
+    public int InId { get; set; }
+
+    [JsonPropertyName("element_out")]
+    public int OutId { get; set; }
 }
 
 public class FplPicksHistory

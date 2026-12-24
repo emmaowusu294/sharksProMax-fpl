@@ -269,3 +269,64 @@ export interface LiveMatch {
   kickoffTime: string | null;
   state: "waiting" | "playing" | "over";
 }
+
+// The pitch and the compare page. See TeamsDto in the API.
+
+export interface TeamsAnswer {
+  gameweekId: number;
+  // The newest gameweek with teams. Later ones are secret until the deadline.
+  latestGameweekId: number;
+  isFinal: boolean;
+  updatedAt: string;
+  // null when nothing changes any more.
+  refreshSeconds: number | null;
+  nextGameweekId: number | null;
+  nextDeadline: string | null;
+  teams: Team[];
+}
+
+export interface Team {
+  entryId: number;
+  teamName: string;
+  managerName: string;
+  // Why there is no team. Otherwise null.
+  note: string | null;
+  // The same score as in the table.
+  sharksPoints: number | null;
+  transferCost: number;
+  chip: string | null;
+  // true when the players minus the transfer cost are exactly sharksPoints.
+  addsUp: boolean;
+  players: TeamPlayer[];
+  subs: { inId: number; outId: number }[];
+}
+
+export interface TeamPlayer {
+  id: number;
+  name: string;
+  club: string;
+  clubCode: string;
+  // 1 goalkeeper, 2 defender, 3 midfielder, 4 forward.
+  role: number;
+  // 12 to 15 is the bench.
+  position: number;
+  isCaptain: boolean;
+  isViceCaptain: boolean;
+  // How often this player counts with our rules: 0, 1 or 2.
+  times: number;
+  // Points for one time.
+  points: number;
+  matches: TeamPlayerMatch[];
+}
+
+export interface TeamPlayerMatch {
+  matchId: number;
+  home: string;
+  away: string;
+  homeScore: number | null;
+  awayScore: number | null;
+  kickoffTime: string | null;
+  state: "waiting" | "playing" | "over";
+  minutes: number;
+  reasons: { name: string; count: number; points: number }[];
+}

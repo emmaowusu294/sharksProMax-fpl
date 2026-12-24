@@ -39,6 +39,7 @@ no database or web calls, so it is easy to test.
 | `GET /api/gameweeks/leaderboard` | Anyone | Newest scores with every deduction   |
 | `GET /api/gameweeks/next/entries` | Anyone | Who is in for the next gameweek     |
 | `GET /api/gameweeks/{n}/leaderboard` | Anyone | The same for one gameweek        |
+| `GET /api/gameweeks/{n}/teams?entryIds=1` | Anyone | The players of one or two teams. Without `{n}`: the newest gameweek |
 | `GET /api/leaderboards/season`   | Anyone | Season table                         |
 | `GET /api/leaderboards/months/{name}` | Anyone | Month table                     |
 | `GET /api/members/{entryId}`     | Anyone | One member's page                    |
@@ -57,7 +58,9 @@ no database or web calls, so it is easy to test.
 | Data                    | Kept for                                                         |
 | ----------------------- | ---------------------------------------------------------------- |
 | Gameweeks, teams        | 5 minutes                                                        |
-| Fixtures                | 60 seconds during matches, up to 15 minutes before, 1 hour after |
+| Fixtures                | 60 seconds during matches, up to 15 minutes before, 1 hour after, 1 day for old ones |
+| Teams of a gameweek     | 7 days after the deadline, asked again when FPL makes substitutions |
+| Points of every player  | Like fixtures during a gameweek, 7 days when it is final          |
 | Scores                  | 5 minutes, until we save them in the database                     |
 
 If many visitors ask at once, only one call goes to FPL. A call that takes

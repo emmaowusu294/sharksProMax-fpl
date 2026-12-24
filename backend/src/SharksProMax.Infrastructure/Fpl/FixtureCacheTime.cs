@@ -9,6 +9,7 @@ public static class FixtureCacheTime
     private static readonly TimeSpan Live = TimeSpan.FromSeconds(60);
     private static readonly TimeSpan Quiet = TimeSpan.FromMinutes(15);
     private static readonly TimeSpan AllFinished = TimeSpan.FromHours(1);
+    private static readonly TimeSpan LongAgo = TimeSpan.FromDays(1);
 
     public static TimeSpan Get(
         IReadOnlyList<FplFixture> fixtures,
@@ -16,7 +17,10 @@ public static class FixtureCacheTime
     {
         if (fixtures.Count > 0 && fixtures.All(fixture => fixture.Finished))
         {
-            return AllFinished;
+            // A few days later nothing changes any more.
+            return fixtures.Max(fixture => fixture.KickoffTime) < now.AddDays(-3)
+                ? LongAgo
+                : AllFinished;
         }
 
         var notOver = fixtures

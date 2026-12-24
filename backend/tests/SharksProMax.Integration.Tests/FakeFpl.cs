@@ -25,6 +25,9 @@ public class FakeFpl : HttpMessageHandler
     public bool HasLiveTeams { get; set; }
     public string? MissingPath { get; set; }
 
+    // The home club of the one match, when there are no live teams.
+    public int HomeClub { get; set; } = 1;
+
     // Everybody in the league table, and the teams that joined since the last
     // gameweek. Like the real FPL, it sends 50 of each at a time.
     public List<FakeTeam> League { get; set; } =
@@ -138,14 +141,14 @@ public class FakeFpl : HttpMessageHandler
 
         if (path.Contains("fixtures"))
         {
-            return """[{"id":1,"event":5,"team_h":1,"team_a":2,"kickoff_time":"2026-09-01T12:00:00Z","started":true,"finished":false,"stats":[{"identifier":"goals_scored","h":[{"element":10,"value":2}],"a":[]}]}]""";
+            return $$"""[{"id":1,"event":5,"team_h":{{HomeClub}},"team_a":{{3 - HomeClub}},"kickoff_time":"2026-09-01T12:00:00Z","started":true,"finished":false,"stats":[{"identifier":"goals_scored","h":[{"element":10,"value":2}],"a":[]}]}]""";
         }
 
         // Every player 1 to 15 scored as many points as their ID.
         if (path.Contains("/live/"))
         {
             var players = Enumerable.Range(1, 15).Select(id =>
-                $$"""{"id":{{id}},"stats":{"total_points":{{id}} },"explain":[{"fixture":{{(id <= 8 ? 1 : 2)}},"stats":[{"identifier":"minutes","value":90,"points":2},{"identifier":"goals_scored","value":1,"points":{{id - 2}}}]}]}""");
+                $$"""{"id":{{id}},"stats":{"total_points":{{id}} },"explain":[{"fixture":{{(id <= 8 || !HasLiveTeams ? 1 : 2)}},"stats":[{"identifier":"minutes","value":90,"points":2},{"identifier":"goals_scored","value":1,"points":{{id - 2}}}]}]}""");
 
             return $$"""{"elements":[{{string.Join(",", players)}}]}""";
         }

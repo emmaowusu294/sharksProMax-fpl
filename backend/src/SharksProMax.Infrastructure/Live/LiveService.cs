@@ -230,7 +230,7 @@ public class LiveService
                 : LivePhase.After;
         }
 
-        var states = fixtures.Select(GetState).ToList();
+        var states = fixtures.Select(fixture => fixture.State).ToList();
 
         if (states.Contains("playing"))
         {
@@ -245,18 +245,13 @@ public class LiveService
         return states.Contains("waiting") ? LivePhase.Between : LivePhase.Done;
     }
 
-    private static string GetState(FplFixture fixture) =>
-        fixture.Finished || fixture.FinishedProvisional ? "over"
-            : fixture.Started ? "playing"
-            : "waiting";
-
     // FPL splits the points by match, so we can work out what everyone had
     // before today. Nothing has to be remembered, and a restart loses nothing.
     private static Dictionary<int, int>? GetPointsBeforeToday(
         FplLiveResponse points, List<FplFixture> fixtures)
     {
         var today = fixtures
-            .Where(fixture => GetState(fixture) != "waiting" && fixture.KickoffTime is not null)
+            .Where(fixture => fixture.State != "waiting" && fixture.KickoffTime is not null)
             .Select(fixture => fixture.KickoffTime!.Value.UtcDateTime.Date)
             .DefaultIfEmpty()
             .Max();
@@ -307,7 +302,7 @@ public class LiveService
             HomeScore = fixture.TeamHomeScore,
             AwayScore = fixture.TeamAwayScore,
             KickoffTime = fixture.KickoffTime,
-            State = GetState(fixture)
+            State = fixture.State
         };
 
     // A copy, so the one we keep does not change.

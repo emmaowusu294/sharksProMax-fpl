@@ -5,6 +5,7 @@ using SharksProMax.Infrastructure.Fpl;
 using SharksProMax.Infrastructure.Live;
 using SharksProMax.Infrastructure.Members;
 using SharksProMax.Infrastructure.Results;
+using SharksProMax.Infrastructure.Teams;
 
 namespace SharksProMax.API.Controllers;
 
@@ -23,17 +24,20 @@ public class GameweeksController : ControllerBase
     private readonly LeaderboardService _leaderboardService;
     private readonly LiveService _liveService;
     private readonly EntryService _entryService;
+    private readonly TeamService _teamService;
 
     public GameweeksController(
         IFplService fplService,
         LeaderboardService leaderboardService,
         LiveService liveService,
-        EntryService entryService)
+        EntryService entryService,
+        TeamService teamService)
     {
         _fplService = fplService;
         _leaderboardService = leaderboardService;
         _liveService = liveService;
         _entryService = entryService;
+        _teamService = teamService;
     }
 
     [HttpGet]
@@ -84,6 +88,32 @@ public class GameweeksController : ControllerBase
         var board = await GetBoardAsync(gameweek, cancellationToken);
 
         return board is null ? NotFound(NothingYet) : Ok(board);
+    }
+
+    // The players of one team, or of two teams to compare. Without a gameweek
+    // you get the newest one. "No content" means that it is switched off.
+    [HttpGet("teams")]
+    [HttpGet("{gameweek:int}/teams")]
+    public async Task<ActionResult<TeamsDto>> GetTeams(
+        int? gameweek,
+        [FromQuery] int[] entryIds,
+        CancellationToken cancellationToken)
+    {
+        if (entryIds.Length is < 1 or > 2)
+        {
+            return BadRequest(new { message = "Ask for one or two teams." });
+        }
+
+        if (!_teamService.IsOn)
+        {
+            return NoContent();
+        }
+
+        var teams = await _teamService.GetAsync(entryIds, gameweek, cancellationToken);
+
+        return teams is null
+            ? NotFound(new { message = "There is no team to show for this gameweek." })
+            : Ok(teams);
     }
 
     private async Task<GameweekLeaderboardDto?> GetBoardAsync(
