@@ -14,7 +14,7 @@ export default function PeriodBoard({ board }: { board: PeriodLeaderboard }) {
           {board.firstGameweek === board.lastGameweek
             ? `Gameweek ${board.firstGameweek}`
             : `Gameweeks ${board.firstGameweek} to ${board.lastGameweek}`}
-          , all members
+          , all teams
         </p>
         <ol>
           {board.entries.map((entry) => (

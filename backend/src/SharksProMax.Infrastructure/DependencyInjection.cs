@@ -33,6 +33,7 @@ public static class DependencyInjection
         services.AddScoped<LeaderboardService>();
         services.AddScoped<LiveService>();
         services.AddScoped<ResultSaver>();
+        services.AddScoped<MemberNames>();
         services.AddScoped<MemberService>();
         services.AddScoped<EntryService>();
 

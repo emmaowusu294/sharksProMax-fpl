@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { formatTime } from "@/lib/scores";
 import { findNextDeadline } from "@/lib/stories/weeks";
 import type { Gameweek } from "@/lib/types";
+import { useNow } from "@/lib/useNow";
 
 interface CountdownProps {
   gameweeks: Gameweek[] | null;
@@ -14,13 +14,7 @@ interface CountdownProps {
 // Counts down to the next deadline. Shows nothing when there is none, or when
 // FPL did not tell us.
 export default function Countdown({ gameweeks, only }: CountdownProps) {
-  const [now, setNow] = useState(() => Date.now());
-
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 10_000);
-    return () => clearInterval(timer);
-  }, []);
-
+  const now = useNow();
   const next = findNextDeadline(gameweeks, now);
 
   if (!next || (only !== undefined && next.id !== only)) return null;

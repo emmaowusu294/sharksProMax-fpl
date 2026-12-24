@@ -1,5 +1,5 @@
 import type { LeaderboardEntry } from "../types";
-import { ME } from "./you";
+import { isMe, markTeam, ME } from "./you";
 
 // Everything the story picker knows about one gameweek. It is only data:
 // nothing in this folder calls the web or a database.
@@ -12,7 +12,7 @@ export interface StoryWeek {
   isFinal: boolean;
   hasEntries: boolean;
   entries: LeaderboardEntry[];
-  // People who started fresh after this gameweek. Their old score stays in the
+  // Teams that started fresh after this gameweek. Their old score stays in the
   // gameweek table, but it is 0 in the month and season tables.
   zeros: number[];
 }
@@ -31,11 +31,11 @@ export interface Facts {
   // Finished gameweeks before this one, oldest first.
   earlier: StoryWeek[];
   last: StoryWeek | undefined;
-  // Everyone with a score, and only the people who are in. Best first.
+  // Everyone with a score, and only the teams that are in. Best first.
   all: LeaderboardEntry[];
   people: LeaderboardEntry[];
   winners: LeaderboardEntry[];
-  // The best people behind the winners, and how far behind they are.
+  // The best team behind the winners, and how far behind they are.
   second: LeaderboardEntry | undefined;
   gap: number;
   // Season tables with and without this gameweek.
@@ -96,32 +96,26 @@ function readResult(week: StoryWeek) {
   return { people, winners, second, gap: second ? points(people[0]) - points(second) : 0 };
 }
 
-// "Nii Armah" becomes "Nii". The full name stays when the first word is not a
-// clear first name ("P Acheampong", "FPL ETHAN", "You go cry Best"), or when
-// two people share it. My own name is only a mark: see you.ts.
+// The FPL name of every team, marked for the page. My own team is only a mark
+// that turns into "you", and two teams with the same name can be told apart.
+// See you.ts.
 export function makeNames(
-  entries: LeaderboardEntry[],
+  entries: Pick<LeaderboardEntry, "entryId" | "teamName">[],
   meId: number | null = null,
 ): (entryId: number) => string {
-  const shorten = (full: string) => {
-    const words = full.trim().split(/\s+/);
-    const clear =
-      /^\p{Lu}\p{Ll}{2,}$/u.test(words[0]) && words.every((word) => /^\p{Lu}/u.test(word));
-    return clear ? words[0] : full.trim();
-  };
+  const names = new Map<number, string>();
+  const used = new Map<string, number>();
 
-  const short = new Map(entries.map((entry) => [entry.entryId, shorten(entry.managerName)]));
-  const all = Array.from(short.values());
+  // The order of the IDs never changes, so every week tells them apart in the
+  // same way.
+  for (const { entryId, teamName } of [...entries].sort((a, b) => a.entryId - b.entryId)) {
+    if (names.has(entryId)) continue;
+    const twin = used.get(teamName) ?? 0;
+    used.set(teamName, twin + 1);
+    names.set(entryId, markTeam(teamName, twin));
+  }
 
-  return (entryId) => {
-    if (entryId === meId) return ME;
-
-    const name = short.get(entryId) ?? "Someone";
-    const shared = all.filter((other) => other === name).length > 1;
-    return shared
-      ? entries.find((entry) => entry.entryId === entryId)!.managerName.trim()
-      : name;
-  };
+  return (entryId) => (entryId === meId ? ME : (names.get(entryId) ?? markTeam(`Team ${entryId}`)));
 }
 
 export function gatherFacts(weeks: StoryWeek[], gameweek: number, meId: number | null = null): Facts {
@@ -152,9 +146,7 @@ export function gatherFacts(weeks: StoryWeek[], gameweek: number, meId: number |
         };
       })
       .filter((item) => item.winners.length > 0),
-    name: makeNames([...week.entries, ...earlier.flatMap((item) => item.entries)]
-      .filter((entry, index, list) =>
-        list.findIndex((other) => other.entryId === entry.entryId) === index), meId),
+    name: makeNames([...week.entries, ...earlier.flatMap((item) => item.entries)], meId),
   };
 }
 
@@ -170,9 +162,13 @@ export const pts = (count: number) => `${count} point${count === 1 ? "" : "s"}`;
 // Under a big number: "point" or "points".
 export const unitOf = (count: number) => (count === 1 ? "point" : "points");
 
-// "Ama", "Ama and Nii", "Ama, Nii and Yaw"
+// "Salah", "Salah and Saka", "Salah, Saka and Palmer"
 export function listNames(names: string[]): string {
   return names.length < 2
     ? (names[0] ?? "")
     : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
 }
+
+// The same for teams, with my own team first: "You and Rovers".
+export const listTeams = (names: string[]) =>
+  listNames([...names].sort((a, b) => Number(isMe(b)) - Number(isMe(a))));

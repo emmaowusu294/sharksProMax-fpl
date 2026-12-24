@@ -27,7 +27,7 @@ export function findKickOff(matches: { kickoffTime: string | null }[]): number |
   return times.length > 0 ? Math.min(...times) : null;
 }
 
-// Me first, then by name.
+// Me first, then by team name.
 export function makeLineup(
   board: GameweekLeaderboard,
   live: LiveSnapshot | null,
@@ -37,7 +37,7 @@ export function makeLineup(
 
   return board.entries
     .filter((entry) => !entry.hasLeft && entry.note === null)
-    .sort((a, b) => isFirst(b) - isFirst(a) || a.managerName.localeCompare(b.managerName))
+    .sort((a, b) => isFirst(b) - isFirst(a) || a.teamName.localeCompare(b.teamName))
     .map((entry) => {
       const team = live?.teams.find((item) => item.entryId === entry.entryId);
       const captain = team?.picks.find((pick) => pick.isCaptain);

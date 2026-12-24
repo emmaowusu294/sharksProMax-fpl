@@ -1,4 +1,5 @@
-import { listNames, ordinal, pts, unitOf } from "../stories/week";
+import { listNames, listTeams, ordinal, pts, unitOf } from "../stories/week";
+import { own, wordsFor } from "../stories/you";
 import type { LivePhase, LivePlayer } from "../types";
 import { dayOf, placeIn, placesBeforeToday, type LiveFacts, type Owned, type Side } from "./facts";
 
@@ -15,17 +16,17 @@ export interface Draft {
   // The small line above, such as a match or a day.
   label?: string;
   figure?: string;
-  // What that number counts, like "of 31 teams". Never a number alone.
+  // What that number counts, like "of 20 teams". Never a number alone.
   unit?: string;
-  // Two people with a number each, for a "versus" story.
-  sides?: { name: string; value: number; unit: string }[];
+  // Two teams with a number each, for a "versus" story.
+  sides?: { name: string; person?: string; value: number; unit: string }[];
   // Whose score opens when you tap it.
   star?: number;
   // The player it is about. One player gets one story in the league part.
   player?: number;
   // Headline and detail, in several wordings. The headline says what happened in
   // plain words, and a joke goes in the detail. A player gets the club at the
-  // first mention: full(player).
+  // first mention: full(player). Teams are plural: "Red City are", "Red City have".
   say: [string, string][];
 }
 
@@ -51,7 +52,7 @@ function ofUs(count: number, facts: LiveFacts, one = "has", many = "have"): stri
   return `${count === facts.everyone.length ? "All" : count} of us ${many}`;
 }
 
-const people = (count: number) => (count === 1 ? "1 person" : `${count} people`);
+const teams = (count: number) => (count === 1 ? "1 team" : `${count} teams`);
 const players = (count: number) => (count === 1 ? "1 player" : `${count} players`);
 // "3 players left", "no players left"
 const playersLeft = (count: number) => (count === 0 ? "no players left" : `${players(count)} left`);
@@ -126,19 +127,19 @@ const RACE: LiveKind[] = [
       return [{
         key: "top", score: a === b ? 50 : 62 + Math.min(10, Math.abs(a - b) * 2), look: "versus",
         label: "Players still to come",
-        sides: [{ name: first.name, value: a, unit: leftUnit(a) }, { name: second.name, value: b, unit: leftUnit(b) }],
+        sides: [{ name: first.name, person: first.entry.managerName, value: a, unit: leftUnit(a) }, { name: second.name, person: second.entry.managerName, value: b, unit: leftUnit(b) }],
         say: a === b
           ? [
-              [`${first.name} and ${second.name} both have ${playersLeft(a)}.`, "They are first and second, so nothing is decided."],
-              [`The top two each have ${playersLeft(a)}.`, `${first.name} is first, and ${second.name} is second.`],
-              [`${playersLeft(a)} each for ${first.name} and ${second.name}.`, "The race for first place is still open."],
-              [`First and second have the same number of players left: ${a}.`, `${first.name} is ahead of ${second.name} for now.`],
+              [`${listTeams([first.name, second.name])} both have ${playersLeft(a)}.`, "First place is not decided yet."],
+              [`The top two each have ${playersLeft(a)}.`, `${first.name} are first, and ${second.name} are second.`],
+              [`${playersLeft(a)} each for ${listTeams([first.name, second.name])}.`, "The race for first place is still open."],
+              [`First and second have the same number of players left: ${a}.`, `${first.name} are ahead of ${second.name} for now.`],
             ]
           : [
-              [`${a > b ? first.name : second.name} has more players left than ${a > b ? second.name : first.name}.`, `${Math.max(a, b)} against ${Math.min(a, b)}, in the race for first place.`],
-              [`${first.name} is first, with ${playersLeft(a)}.`, `${second.name} is second, with ${playersLeft(b)}.`],
-              ["First place is not decided yet.", `${first.name} is first and has ${playersLeft(a)}. ${second.name} has ${playersLeft(b)}.`],
-              [`${first.name} has ${playersLeft(a)}, and ${second.name} has ${playersLeft(b)}.`, "That is first place against second. Count the players, not only the points."],
+              [`${a > b ? first.name : second.name} have more players left than ${a > b ? second.name : first.name}.`, `${Math.max(a, b)} against ${Math.min(a, b)}, in the race for first place.`],
+              [`${first.name} are first, with ${playersLeft(a)}.`, `${second.name} are second, with ${playersLeft(b)}.`],
+              ["First place is not decided yet.", `${first.name} are first and have ${playersLeft(a)}. ${second.name} have ${playersLeft(b)}.`],
+              [`${first.name} have ${playersLeft(a)}, and ${second.name} have ${playersLeft(b)}.`, "That is first place against second. Count the players, not only the points."],
             ],
       }];
     },
@@ -149,16 +150,17 @@ const RACE: LiveKind[] = [
       const top = topTwo(f);
       if (!top || top.second.left.length === 0 || top.gap > 30) return [];
       const { first, second, gap } = top;
+      const w = wordsFor(second.name);
       const next = second.left.slice().sort((a, b) => b.times - a.times)[0];
-      const captain = next.times > 1 ? ` The captain, ${full(next.player)}, is still to come.` : "";
+      const captain = next.times > 1 ? ` ${w.Their} captain, ${full(next.player)}, is still to come.` : "";
       const left = second.left.length;
       return [{
         key: "top", score: f.live.phase === "between" ? 70 : 56, look: "number", label: "The race for first place", figure: `${gap + 1}`, unit: "more points needed", star: second.entry.entryId,
         say: [
-          [`${second.name} can still pass ${first.name}.`, `${second.name} needs ${gap + 1} more than ${first.name} gets from here, and has ${playersLeft(left)}.${captain}`],
-          [`${second.name} is ${pts(gap)} behind ${first.name}, with ${playersLeft(left)}.`, `To take first place, ${second.name} needs ${gap + 1} more than ${first.name} gets from here.`],
-          [`${second.name} needs ${gap + 1} more than ${first.name} to take first place.`, `${second.name} still has ${players(left)} to play.${captain}`],
-          ["First place is not decided yet.", `${first.name} is ${pts(gap)} ahead of ${second.name}. ${second.name} still has ${players(left)} to play.${captain}`],
+          [`${second.name} can still pass ${first.name}.`, `${w.They} need ${gap + 1} more than ${first.name} get from here, and have ${playersLeft(left)}.${captain}`],
+          [`${second.name} are ${pts(gap)} behind ${first.name}, with ${playersLeft(left)}.`, `To take first place, ${w.they} need ${gap + 1} more than ${first.name} get from here.`],
+          [`${second.name} need ${gap + 1} more than ${first.name} to take first place.`, `${w.They} still have ${players(left)} to play.${captain}`],
+          ["First place is not decided yet.", `${first.name} are ${pts(gap)} ahead of ${second.name}. ${second.name} still have ${players(left)} to play.${captain}`],
         ],
       }];
     },
@@ -172,10 +174,10 @@ const RACE: LiveKind[] = [
         ? [{
             key: best.entry.entryId, score: 52, look: "line", star: best.entry.entryId,
             say: [
-              [`${best.name} has the most points, but is not in this week's entries.`, `${pts(best.points)} so far.`],
-              ["The highest score so far is not in this week's entries.", `${best.name} has ${pts(best.points)}.`],
-              [`${best.name} has ${pts(best.points)}, but no entry this week.`, "That is more than anyone who is in, so far."],
-              [`${best.name} is ahead of everyone, but has no entry this week.`, `${pts(best.points)} so far. Next time, chale.`],
+              [`${best.name} have the most points, but are not in this week's entries.`, `${pts(best.points)} so far.`],
+              ["The highest score so far is not in this week's entries.", `${best.name} have ${pts(best.points)}.`],
+              [`${best.name} have ${pts(best.points)}, but no entry this week.`, "That is more than anyone who is in, so far."],
+              [`${best.name} are ahead of everyone, but have no entry this week.`, `${pts(best.points)} so far. Next time, chale.`],
             ],
           }]
         : [];
@@ -220,7 +222,7 @@ const RACE: LiveKind[] = [
         say: [
           [`${best.side.name} got the most points ${day}: ${best.gained}.`, `The next best was ${next.gained}.`],
           [`The best score ${day}: ${pts(best.gained)} for ${best.side.name}.`, `The next best was ${next.gained}.`],
-          [`${best.side.name} scored ${pts(best.gained)} ${day}, more than anyone.`, `The next best was ${next.gained}. ${best.side.name} ate well.`],
+          [`${best.side.name} scored ${pts(best.gained)} ${day}, more than anyone.`, `${wordsFor(best.side.name).They} ate well. The next best was ${next.gained}.`],
           [`Nobody got more points ${day} than ${best.side.name}.`, `${pts(best.gained)} from one day of matches.`],
         ],
       }];
@@ -408,6 +410,7 @@ const CHOICES: LiveKind[] = [
   {
     type: "lone-captain", theme: "unique", when: ["locked"],
     find: (f) => {
+      if (isTiny(f)) return [];
       const lone = f.everyone.find((side) => countCaptains(f).find((item) => item.player.id === side.captain.player.id)!.count === 1);
       if (!lone) return [];
       const captain = lone.captain.player;
@@ -415,8 +418,8 @@ const CHOICES: LiveKind[] = [
         key: lone.entry.entryId, look: "line", score: 66, star: lone.entry.entryId, player: captain.id,
         say: [
           [`Only ${lone.name} made ${full(captain)} captain.`, "The rest of us chose someone else."],
-          [`${lone.name} has a captain that nobody else chose: ${full(captain)}.`, "Brave. Let us see."],
-          [`${lone.name} is the only one with ${full(captain)} as captain.`, "If it works, the rest of us will hear about it."],
+          [`${lone.name} have a captain that nobody else chose: ${full(captain)}.`, "Brave. Let us see."],
+          [`${lone.name} are alone with ${full(captain)} as captain.`, "If it works, the rest of us will hear about it."],
           [`One of us made ${full(captain)} captain: ${lone.name}.`, "Nobody else did."],
         ],
       }];
@@ -429,7 +432,7 @@ const CHOICES: LiveKind[] = [
       const [best] = counts.slice().sort((a, b) => b.player.points - a.player.points);
       if (!best || best.player.points < 6) return [];
       const names = f.everyone.filter((side) => side.captain.player.id === best.player.id).map((side) => side.name);
-      const who = names.length <= 3 ? listNames(names) : people(names.length);
+      const who = names.length <= 3 ? listTeams(names) : teams(names.length);
       return [{
         key: `${best.player.id}`, player: best.player.id, look: "number", figure: `${best.player.points * 2}`, unit: "points as captain", label: "Captains so far",
         score: 50 + Math.min(20, best.player.points) + (names.length <= 3 ? 6 : 0),
@@ -470,9 +473,9 @@ const CHOICES: LiveKind[] = [
         .sort((a, b) => b.sides.length - a.sides.length);
       const total = sum(groups.map((group) => group.sides.length));
       if (total === 0) return [];
-      const list = listNames(groups.map((group) => `${group.sides.length} ${group.chip}`));
+      const list = listNames(groups.map((group) => `${group.sides.length} ${group.chip}${group.sides.length === 1 ? "" : "s"}`));
       const [first] = groups;
-      const who = first.sides.length <= 3 ? listNames(first.sides.map((side) => side.name)) : people(first.sides.length);
+      const who = first.sides.length <= 3 ? listTeams(first.sides.map((side) => side.name)) : teams(first.sides.length);
       return [{
         key: "all", look: "number", figure: `${total}`, unit: total === 1 ? "chip played" : "chips played", label: "Chips this gameweek", score: f.live.phase === "locked" ? 64 + Math.min(12, total * 2) : 45,
         say: [
@@ -487,6 +490,7 @@ const CHOICES: LiveKind[] = [
   {
     type: "only-one", theme: "unique", when: ["locked", "live", "between", "done"],
     find: (f) => {
+      if (isTiny(f)) return [];
       const lone = eachPlayer(f)
         .filter(({ owners, active }) => owners.length === 1 && active.length === 1)
         .sort((a, b) => b.player.points - a.player.points);
@@ -504,16 +508,16 @@ const CHOICES: LiveKind[] = [
         score: isLocked ? 62 : 48 + Math.min(20, player.points) + freshness(player, f),
         say: isLocked
           ? [
-              [`Only ${side.name} has ${full(player)}.`, "Nobody else in the group does."],
-              [`${full(player)} is in one team only: ${side.name}'s.`, `The other ${f.everyone.length - 1} of us will be watching.`],
-              [`${side.name} is the only one with ${full(player)}.`, "If he does well, only one of us will dance."],
+              [`Only ${side.name} have ${full(player)}.`, "Nobody else in the group does."],
+              [`${full(player)} is in one team only: ${own(side.name)}.`, `The other ${f.everyone.length - 1} of us will be watching.`],
+              [`${side.name} are alone with ${full(player)}.`, "If he does well, only one of us will dance."],
               [`One of us has ${full(player)}: ${side.name}.`, "Nobody else picked him."],
             ]
           : [
-              [`Only ${side.name} has ${full(player)}.`, `${pts(player.points)} so far, and nobody else gets them.`],
-              [`${full(player)} has ${pts(player.points)}, and only ${side.name} has him.`, "No other team in the group does."],
+              [`Only ${side.name} have ${full(player)}.`, `${pts(player.points)} so far, and nobody else gets them.`],
+              [`${full(player)} has ${pts(player.points)}, and only ${side.name} have him.`, "No other team in the group does."],
               [`${full(player)} brought ${side.name} ${pts(player.points)}.`, "Nobody else has him. Secret recipe."],
-              [`${side.name} is the only one with ${full(player)}.`, `${pts(player.points)} so far. Nobody else picked him.`],
+              [`${side.name} are alone with ${full(player)}.`, `${pts(player.points)} so far. Nobody else picked him.`],
             ],
       }];
     },
@@ -534,15 +538,16 @@ const CHOICES: LiveKind[] = [
       const same = 11 - a.length;
       if (a.length === 0) return [];
       const some = (list: Owned[]) => listNames(list.sort((x, y) => y.times - x.times || y.player.points - x.player.points).slice(0, 2).map((x) => full(x.player)));
-      const what = isLocked ? "They are first and second in the season" : "They are first and second so far";
+      const both = listTeams([one.name, two.name]);
+      const what = `${wordsFor(both).They} are first and second ${isLocked ? "in the season" : "so far"}`;
       const different = a.length === 1 ? "1 different player" : `${a.length} different players`;
       return [{
         key: `${one.entry.entryId}-${two.entry.entryId}-${isLocked}`, look: "number", figure: `${same}`, unit: "of 11 players the same", label: "The top two teams", score: isLocked ? 70 : 48,
         say: [
-          [`${one.name} and ${two.name} have ${same === 0 ? "no players" : players(same)} in common.`, `${what}. ${one.name} has ${some(a)}. ${two.name} has ${some(b)}.`],
-          [`${one.name} and ${two.name} have ${different}.`, `${what}. ${one.name} has ${some(a)}. ${two.name} has ${some(b)}.`],
-          [`${one.name} against ${two.name}: ${different}.`, `${what}. ${one.name} has ${some(a)}, and ${two.name} has ${some(b)}.`],
-          [`First and second ${isLocked ? "in the season" : "so far"} have ${different}.`, `${one.name} has ${some(a)}. ${two.name} has ${some(b)}.`],
+          [`${both} have ${same === 0 ? "no players" : players(same)} in common.`, `${what}. ${one.name} have ${some(a)}. ${two.name} have ${some(b)}.`],
+          [`${both} have ${different}.`, `${what}. ${one.name} have ${some(a)}. ${two.name} have ${some(b)}.`],
+          [`${one.name} against ${two.name}: ${different}.`, `${what}. ${one.name} have ${some(a)}, and ${two.name} have ${some(b)}.`],
+          [`First and second ${isLocked ? "in the season" : "so far"} have ${different}.`, `${one.name} have ${some(a)}. ${two.name} have ${some(b)}.`],
         ],
       }];
     },
@@ -558,10 +563,10 @@ const CHOICES: LiveKind[] = [
       return [{
         key: most.entry.entryId, look: "number", figure: `${most.benchPoints}`, unit: "points on the bench", star: most.entry.entryId, label: "On the bench", score: 46 + Math.min(18, most.benchPoints),
         say: [
-          [`${most.name} has ${most.benchPoints} points on the bench.`, `${full(best.player)} has ${share} of them. They only count if FPL makes a substitution.`],
-          [`${most.benchPoints} points are on ${most.name}'s bench.`, `${full(best.player)} has ${share} of them. The bench is having a party.`],
-          [`The highest-scoring bench so far is ${most.name}'s.`, `${most.benchPoints} points, ${share} of them from ${full(best.player)}.`],
-          [`${full(best.player)} is on ${most.name}'s bench with ${best.player.points} points.`, `The whole bench has ${most.benchPoints}.`],
+          [`${most.name} have ${most.benchPoints} points on the bench.`, `${full(best.player)} has ${share} of them. They only count if FPL makes a substitution.`],
+          [`${most.benchPoints} points are on ${own(most.name)} bench.`, `${full(best.player)} has ${share} of them. The bench is having a party.`],
+          [`The highest-scoring bench so far is ${own(most.name)}.`, `${most.benchPoints} points, ${share} of them from ${full(best.player)}.`],
+          [`${full(best.player)} is on ${own(most.name)} bench with ${best.player.points} points.`, `The whole bench has ${most.benchPoints}.`],
         ],
       }];
     },
@@ -601,6 +606,9 @@ const CHOICES: LiveKind[] = [
     },
   },
 ];
+
+// "Nobody else has him" means nothing with one or two teams.
+const isTiny = (f: LiveFacts) => f.everyone.length < 3;
 
 function countCaptains(f: LiveFacts) {
   const counts = new Map<number, { player: LivePlayer; count: number }>();
@@ -790,7 +798,7 @@ function tellStatus(player: LivePlayer): string {
 
 // ------------------------------------------------------- About me
 
-// The person with the score closest to mine, among the people I play against.
+// The team with the score closest to mine, among the teams I play against.
 function findRival(f: LiveFacts, me: Side): Side | undefined {
   return (f.race.includes(me) ? f.race : f.everyone)
     .filter((side) => side !== me)
@@ -804,7 +812,7 @@ const ME: LiveKind[] = [
       if (!f.me) return [];
       const { player, worth } = f.me.captain;
       const same = f.everyone.filter((side) => side.captain.player.id === player.id).length - 1;
-      const others = same === 0 ? "Nobody else chose him." : `${same === 1 ? "1 other person" : `${same} others`} chose him too.`;
+      const others = same === 0 ? "Nobody else chose him." : `${same === 1 ? "1 other team" : `${same} other teams`} chose him too.`;
       const base = { key: `${player.id}`, player: player.id, star: f.me.entry.entryId, look: "player" as const };
       if (!f.lastMatch(player)) {
         return [{
@@ -850,7 +858,7 @@ const ME: LiveKind[] = [
         .sort((a, b) => b.player.points - a.player.points)[0];
       if (!f.me || !best || best.player.points < 5) return [];
       const owners = f.ownersOf(best.player.id).filter(({ owned }) => owned.plays).length;
-      const others = owners === 1 ? "Nobody else has him in the starting team." : `${owners === 2 ? "1 other person has" : `${owners - 1} others have`} him in the starting team too.`;
+      const others = owners === 1 ? "Nobody else has him in the starting team." : `${owners === 2 ? "1 other team has" : `${owners - 1} other teams have`} him in the starting team too.`;
       return [{
         key: best.player.id, player: best.player.id, star: f.me.entry.entryId, look: "player", figure: `${best.player.points}`, unit: unitOf(best.player.points), label: matchLabel(best.player, f), score: 80,
         say: [
@@ -871,29 +879,29 @@ const ME: LiveKind[] = [
       // Before either of us has a player who started, there is nothing to tell.
       if (!rival || me.left.length + rival.left.length >= 22) return [];
       const gap = me.points - rival.points;
-      const left = f.live.phase === "done" ? "" : ` You have ${playersLeft(me.left.length)}, and ${rival.name} has ${rival.left.length === 0 ? "none" : rival.left.length}.`;
+      const left = f.live.phase === "done" ? "" : ` You have ${playersLeft(me.left.length)}, and ${rival.name} have ${rival.left.length === 0 ? "none" : rival.left.length}.`;
       return [{
         key: rival.entry.entryId, star: rival.entry.entryId, look: "versus", label: "Your closest rival", score: 84,
-        sides: [{ name: "You", value: me.points, unit: unitOf(me.points) }, { name: rival.name, value: rival.points, unit: unitOf(rival.points) }],
+        sides: [{ name: "You", value: me.points, unit: unitOf(me.points) }, { name: rival.name, person: rival.entry.managerName, value: rival.points, unit: unitOf(rival.points) }],
         say: gap === 0
           ? [
               [`You and ${rival.name} have the same score.`, `${pts(me.points)} each.${left}`],
               [`You and ${rival.name} are level on ${pts(me.points)}.`, `Nobody is closer to you.${left}`],
-              [`You have the same score as ${rival.name}: ${pts(me.points)}.`, `Two people, one seat.${left}`],
+              [`You have the same score as ${rival.name}: ${pts(me.points)}.`, `Two teams, one seat.${left}`],
               [`No gap between you and ${rival.name}.`, `${pts(me.points)} each.${left}`],
             ]
           : gap > 0
             ? [
                 [`You are ${pts(gap)} ahead of ${rival.name}.`, `Nobody is closer to you.${left}`],
-                [`${rival.name} is ${pts(gap)} behind you.`, `That is your closest rival.${left}`],
+                [`${rival.name} are ${pts(gap)} behind you.`, `That is your closest rival.${left}`],
                 [`You lead ${rival.name} by ${pts(gap)}.`, `Do not relax yet.${left}`],
-                [`${rival.name} is closest to you, ${pts(gap)} behind.`, `Keep the door locked.${left}`],
+                [`${rival.name} are closest to you, ${pts(gap)} behind.`, `Keep the door locked.${left}`],
               ]
             : [
-                [`${rival.name} is ${pts(-gap)} ahead of you.`, `Nobody is closer to you.${left}`],
+                [`${rival.name} are ${pts(-gap)} ahead of you.`, `Nobody is closer to you.${left}`],
                 [`You are ${pts(-gap)} behind ${rival.name}.`, `That is your closest rival.${left}`],
                 [`You need ${pts(-gap)} to catch ${rival.name}.`, `Nobody is closer to you.${left}`],
-                [`${rival.name} is closest to you, ${pts(-gap)} ahead.`, `That is the next one to catch.${left}`],
+                [`${rival.name} are closest to you, ${pts(-gap)} ahead.`, `That is the next one to catch.${left}`],
               ],
       }];
     },
@@ -904,18 +912,18 @@ const ME: LiveKind[] = [
       const { me } = f;
       if (!me || me.left.length === 0) return [];
       const group = f.race.includes(me) ? f.race : f.everyone;
-      // The highest person who is not too far away for the players I have left.
+      // The highest team that is not too far away for the players I have left.
       const target = group.find((side) => side.points > me.points && side.points - me.points <= me.left.length * 5);
       if (!target || target === findRival(f, me)) return [];
       const gap = target.points - me.points;
       const place = ordinal(placeIn(group, target));
-      const theirs = `${target.name} has ${playersLeft(target.left.length)}`;
+      const theirs = `${target.name} have ${playersLeft(target.left.length)}`;
       return [{
         key: target.entry.entryId, star: target.entry.entryId, look: "number", figure: `${gap}`, unit: `${unitOf(gap)} behind`, label: "Who you can catch", score: 76,
         say: [
-          [`You can still catch ${target.name}.`, `${target.name} is ${place}, ${pts(gap)} ahead of you. You have ${playersLeft(me.left.length)}. ${theirs}.`],
-          [`${target.name} is ${pts(gap)} ahead of you, in ${place} place.`, `You have ${playersLeft(me.left.length)}, so you can still get there. ${theirs}.`],
-          [`You are ${pts(gap)} away from ${place} place.`, `${target.name} is there. You have ${playersLeft(me.left.length)}. ${theirs}.`],
+          [`You can still catch ${target.name}.`, `${target.name} are ${place}, ${pts(gap)} ahead of you. You have ${playersLeft(me.left.length)}. ${theirs}.`],
+          [`${target.name} are ${pts(gap)} ahead of you, in ${place} place.`, `You have ${playersLeft(me.left.length)}, so you can still get there. ${theirs}.`],
+          [`You are ${pts(gap)} away from ${place} place.`, `${target.name} are there. You have ${playersLeft(me.left.length)}. ${theirs}.`],
           [`You need ${pts(gap)} to catch ${target.name}.`, `That is ${place} place. You have ${playersLeft(me.left.length)}. ${theirs}.`],
         ],
       }];
@@ -984,7 +992,7 @@ const ME: LiveKind[] = [
     type: "my-only", theme: "my-player", when: ["locked"], mine: true,
     find: (f) => {
       const only = f.me?.squad.filter((item) => item.plays && f.ownersOf(item.player.id).length === 1) ?? [];
-      if (!f.me || only.length === 0) return [];
+      if (!f.me || only.length === 0 || isTiny(f)) return [];
       const names = listNames(only.slice(0, 3).map((item) => full(item.player)));
       const one = only.length === 1;
       return [{
@@ -993,7 +1001,7 @@ const ME: LiveKind[] = [
           [`Only you have ${names}.`, one ? "No other team in the group has him." : `You have ${only.length} players that nobody else picked.`],
           [`Nobody else has ${names}.`, "If it goes well, you gain on everyone."],
           [`${names}: only in your team.`, "The rest of us will be watching."],
-          [`You are the only one with ${names}.`, "If it works, we will hear about it."],
+          [`You are alone with ${names}.`, "If it works, we will hear about it."],
         ],
       }];
     },
@@ -1031,19 +1039,19 @@ const ME: LiveKind[] = [
       const name = f.name(other.entryId);
       return [{
         key: other.entryId, look: "versus", label: "Your season", score: 78, star: undefined,
-        sides: [{ name: "You", value: mine.points, unit: unitOf(mine.points) }, { name, value: other.points, unit: unitOf(other.points) }],
+        sides: [{ name: "You", value: mine.points, unit: unitOf(mine.points) }, { name, person: f.live.board.entries.find((entry) => entry.entryId === other.entryId)?.managerName, value: other.points, unit: unitOf(other.points) }],
         say: above
           ? [
-              [`${name} is ${pts(gap)} above you in the season.`, `You are ${ordinal(mine.rank)}. That is the next one to catch.`],
-              [`You are ${pts(gap)} behind ${name} in the season.`, `You are ${ordinal(mine.rank)}, and ${name} is ${ordinal(other.rank)}.`],
-              [`You need ${pts(gap)} to catch ${name} in the season.`, `You are ${ordinal(mine.rank)}, and ${name} is ${ordinal(other.rank)}.`],
+              [`${name} are ${pts(gap)} above you in the season.`, `You are ${ordinal(mine.rank)}. That is the next one to catch.`],
+              [`You are ${pts(gap)} behind ${name} in the season.`, `You are ${ordinal(mine.rank)}, and ${name} are ${ordinal(other.rank)}.`],
+              [`You need ${pts(gap)} to catch ${name} in the season.`, `You are ${ordinal(mine.rank)}, and ${name} are ${ordinal(other.rank)}.`],
               [`Next to catch in the season: ${name}.`, `${pts(gap)} ahead of you. You are ${ordinal(mine.rank)}.`],
             ]
           : [
-              [`You lead the season by ${pts(gap)}.`, `${name} is closest.`],
-              [`You are first in the season.`, `${name} is ${pts(gap)} behind you.`],
-              [`You are first in the season, ${pts(gap)} ahead.`, `${name} is next. Everybody is chasing you.`],
-              [`${name} is ${pts(gap)} behind you in the season.`, `You are first. Lock the door.`],
+              [`You lead the season by ${pts(gap)}.`, `${name} are closest.`],
+              [`You are first in the season.`, `${name} are ${pts(gap)} behind you.`],
+              [`You are first in the season, ${pts(gap)} ahead.`, `${name} are next. Everybody is chasing you.`],
+              [`${name} are ${pts(gap)} behind you in the season.`, `You are first. Lock the door.`],
             ],
       }];
     },

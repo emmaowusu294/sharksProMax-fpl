@@ -13,9 +13,9 @@ registerHooks({
 
 const { KINDS } = await import("./kinds.ts");
 const { gatherFacts } = await import("./week.ts");
-const { speak } = await import("./you.ts");
+const { plain, speak, wordsFor } = await import("./you.ts");
 const { pickAll } = await import("./pick.ts");
-const { checkYou, checkPlain } = await import("./you.check.mjs");
+const { checkTeams, checkYou, checkPlain } = await import("./you.check.mjs");
 
 let seed = 11;
 const random = () => ((seed = (seed * 48271) % 2147483647) / 2147483647);
@@ -45,8 +45,8 @@ function makeSeason() {
 
       return {
         entryId: index + 1,
-        managerName: nameOf(index + 1),
-        teamName: "Team",
+        managerName: `Person ${index + 1}`,
+        teamName: nameOf(index + 1),
         rank: null, entrantRank: null, isProvisional: false, note: null, hasLeft: false,
         chipUsed: chip < 0.05 ? "3xc" : chip > 0.95 ? "bboost" : chip < 0.1 ? "wildcard" : chip < 0.14 ? "freehit" : null,
         // Nobody, one person, everyone, or some.
@@ -67,9 +67,19 @@ function makeSeason() {
   return weeks;
 }
 
+// Before the deadline nobody has a score, and we only know who is in.
+const asNext = (week) => ({
+  ...week, isFinal: false,
+  entries: week.entries.map((entry) => ({ ...entry, fplPoints: null, sharksPoints: null, transferCost: null, tripleCaptainExtra: null, benchBoostPoints: null, chipUsed: null })),
+});
+
+// What the app says, finished: the words for "they", "you" and the names.
+const read = (words, found, gameweek) =>
+  speak(...words({ a: found.a, b: found.b ?? "", n: found.n ?? 0, m: found.m ?? 0, gw: gameweek, ...wordsFor(found.a) }));
+
 // ---- The facts again, in another way --------------------------------------
 
-function recount(weeks, gameweek) {
+function recount(weeks, gameweek, moment) {
   const now = weeks[gameweek - 1];
   const old = weeks.slice(0, gameweek - 1);
   const ids = now.entries.map((entry) => entry.entryId);
@@ -113,7 +123,14 @@ function recount(weeks, gameweek) {
     return run;
   };
 
-  return { now, old, ids, get, score, down, sum, ins, pool, inScores, allScores, top, winners, one, gap, seconds, books,
+  // The gameweeks in a row that somebody was not in, just before this one.
+  const away = (id) => {
+    const lastIn = old.filter((week) => get(week, id).isIn).at(-1)?.gameweek;
+    const known = old.filter((week) => week.gameweek >= lastIn).every((week) => insOf(week).length > 0);
+    return lastIn && known ? now.gameweek - 1 - lastIn : 0;
+  };
+
+  return { moment, away, now, old, ids, get, score, down, sum, ins, pool, inScores, allScores, top, winners, one, gap, seconds, books,
     wonIn, totals, place, poolPlace, month, mean, streak, before: totals(old), after: totals([...old, now]) };
 }
 
@@ -161,6 +178,30 @@ const RECOUNT = {
   defending: (r) => {
     const last = r.books.at(-1);
     return { ok: last.gameweek === r.now.gameweek - 1 && last.winners.length === 1, a: last.winners, n: r.now.gameweek, m: last.top };
+  },
+  // Who is in for the next gameweek.
+  "winner-back": (r) => {
+    const last = r.books.at(-1);
+    return { ok: last.gameweek === r.now.gameweek - 1 && last.winners.every((id) => r.ins.includes(id)), list: last.winners, n: last.gameweek, m: last.top };
+  },
+  "top-two-in": (r) => {
+    const [a, b] = [at(r.before, 0), at(r.before, 1)];
+    return { ok: a.length === 1 && b.length === 1 && r.ins.includes(a[0]) && r.ins.includes(b[0]), a, b, n: lead(r.before), m: Math.max(...r.before.values()), figure: `${lead(r.before)}` };
+  },
+  "rivals-in": (r, found) => {
+    const [x, y] = found.stars;
+    const gap = r.before.get(x) - r.before.get(y);
+    // Nobody stands between them, and they are not simply first and second.
+    const between = r.ids.filter((id) => r.before.get(id) < r.before.get(x) && r.before.get(id) > r.before.get(y));
+    return { ok: r.ins.includes(x) && r.ins.includes(y) && between.length === 0 && gap >= 0 && gap <= 10, list: [x, y], n: gap, figure: `${gap}` };
+  },
+  "back-again": (r) => {
+    const longest = Math.max(...r.ins.map(r.away));
+    return { ok: longest >= 3, a: r.ins.filter((id) => r.away(id) === longest), n: longest, m: r.now.gameweek - 1 - longest, figure: `${longest}` };
+  },
+  "near-record": (r) => {
+    const record = Math.max(...r.books.map((book) => book.size));
+    return { ok: r.books.length >= 4 && record >= r.ins.length && record - r.ins.length < 4, n: r.ins.length, m: record, figure: `${r.ins.length}`, extra: [record - r.ins.length + 1] };
   },
   "top-within-reach": (r) => ({ ok: lead(r.before) > 0, a: at(r.before, 0), b: at(r.before, 1), n: lead(r.before), m: Math.max(...r.before.values()), figure: `${lead(r.before)}`, extra: [lead(r.before) + 1] }),
   "on-a-run": (r) => {
@@ -276,7 +317,7 @@ const RECOUNT = {
   "low-week": (r) => ({ ok: r.mean(r.now) < Math.min(...r.old.map(r.mean)), n: r.mean(r.now), m: Math.min(...r.old.map(r.mean)), figure: `${r.mean(r.now)}` }),
   halfway: (r) => ({ ok: r.now.gameweek === 19, n: 19, figure: "19", extra: [38] }),
   "final-day": (r) => ({ ok: r.now.gameweek === 38, n: 38, figure: "38", extra: [38] }),
-  "boxing-day": (r) => ({ ok: r.now.gameweek === 18, text: clock("2026-12-26T12:30:00Z"), n: 0, figure: "26 Dec", extra: [26, ...clock("2026-12-26T12:30:00Z").split(":")] }),
+  "boxing-day": (r) => ({ ok: r.now.gameweek === 18, text: clock("2026-12-26T12:30:00Z"), n: r.moment === "before" ? 1 : 0, figure: "26 Dec", extra: [26, ...clock("2026-12-26T12:30:00Z").split(":")] }),
   "new-year": (r) => ({ ok: r.now.gameweek === 20, text: "1 January", figure: "1 Jan", extra: [1] }),
 };
 
@@ -293,16 +334,20 @@ test("the second calculation agrees with every story and every wording", () => {
     const weeks = makeSeason();
 
     for (let gameweek = 1; gameweek <= 38; gameweek++) {
-      const facts = gatherFacts(weeks, gameweek);
-      const r = recount(weeks, gameweek);
+      const scored = gatherFacts(weeks, gameweek);
+      const next = gatherFacts([...weeks.slice(0, gameweek - 1), asNext(weeks[gameweek - 1])], gameweek);
 
       for (const moment of ["before", "live", "final"]) {
+        const facts = moment === "before" ? next : scored;
+        const r = recount(weeks, gameweek, moment);
         for (const kind of KINDS) {
           if (!kind.when.includes(moment) || !NEEDS_ENTRIES_FREE(kind, r.now, moment)) continue;
 
-          const found = kind.find(facts);
-          if (!found) continue;
+          const raw = kind.find(facts);
+          if (!raw) continue;
 
+          // The same without the invisible marks around the names.
+          const found = { ...raw, a: plain(raw.a), b: raw.b && plain(raw.b) };
           const real = RECOUNT[kind.type](r, found);
           const where = `${kind.type}, gameweek ${gameweek}, season ${season}`;
           const idOf = (name) => r.ids.find((id) => nameOf(id) === name);
@@ -329,9 +374,10 @@ test("the second calculation agrees with every story and every wording", () => {
           assert.doesNotMatch(`${found.figure} ${found.unit}`, /^\D?1 points|\//, where);
 
           for (const say of kind.say) {
-            const [headline, detail] = say({ a: found.a, b: found.b ?? "", n: found.n ?? 0, m: found.m ?? 0, gw: gameweek });
-            const text = `${headline} ${detail}`;
-            checkPlain(headline, [found.a, found.b], where);
+            const marked = read(say, raw, gameweek);
+            checkTeams(marked.join(" "), r.now.entries, where);
+            const text = plain(marked.join(" "));
+            checkPlain(plain(marked[0]), [found.a, found.b], where);
             for (const number of text.match(/\d+/g) ?? []) {
               assert.ok(numbers.includes(number), `${where}: where does ${number} come from? "${text}"`);
             }
@@ -369,31 +415,36 @@ test("every weekly story about me says you", () => {
     const weeks = makeSeason();
 
     for (let gameweek = 1; gameweek <= 38; gameweek++) {
-      const facts = gatherFacts(weeks, gameweek);
       const week = weeks[gameweek - 1];
+      const nextWeeks = [...weeks.slice(0, gameweek - 1), asNext(week)];
       const mine = new Map();
 
       for (const kind of KINDS) {
         if (!kind.when.some((moment) => NEEDS_ENTRIES_FREE(kind, week, moment))) continue;
+        // Looking ahead happens before anyone has a score.
+        const isNext = kind.when.join() === "before";
+        const known = isNext ? nextWeeks : weeks;
+        const facts = gatherFacts(known, gameweek);
         const found = kind.find(facts);
         if (!found) continue;
 
         for (const slot of ["a", "b"]) {
-          for (const { entryId } of week.entries.filter((entry) => (found[slot] ?? "").includes(entry.managerName))) {
+          for (const { entryId } of week.entries.filter((entry) => (found[slot] ?? "").includes(entry.teamName))) {
             const key = `${kind.type} ${slot}`;
             usesNames.add(key);
             if ((checked.get(key) ?? 0) >= 12) continue;
             checked.set(key, (checked.get(key) ?? 0) + 1);
 
-            if (!mine.has(entryId)) mine.set(entryId, gatherFacts(weeks, gameweek, entryId));
-            const forMe = kind.find(mine.get(entryId));
-            const read = (item, words) => words({ a: item.a, b: item.b ?? "", n: item.n ?? 0, m: item.m ?? 0, gw: gameweek });
+            const mineKey = `${entryId} ${isNext}`;
+            if (!mine.has(mineKey)) mine.set(mineKey, gatherFacts(known, gameweek, entryId));
+            const forMe = kind.find(mine.get(mineKey));
 
             for (const words of kind.say) {
-              const text = read(forMe, words).map(speak).join(" ");
+              const text = read(words, forMe, gameweek).join(" ");
+              checkTeams(text, week.entries, kind.type);
               checkYou(text, nameOf(entryId), kind.type);
               // The same numbers as everybody else reads.
-              assert.deepEqual(text.match(/\d+/g), read(found, words).join(" ").match(/\d+/g), kind.type);
+              assert.deepEqual(text.match(/\d+/g), read(words, found, gameweek).join(" ").match(/\d+/g), kind.type);
             }
           }
         }
@@ -402,10 +453,10 @@ test("every weekly story about me says you", () => {
 
     // The finished stories too, as the pages show them.
     for (const id of [1, 5, 9]) {
-      const plain = pickAll(weeks);
+      const normal = pickAll(weeks);
       for (const [gameweek, { main, shorts }] of pickAll(weeks, id)) {
         const all = [main, ...shorts].filter(Boolean);
-        const others = [plain.get(gameweek).main, ...plain.get(gameweek).shorts].filter(Boolean);
+        const others = [normal.get(gameweek).main, ...normal.get(gameweek).shorts].filter(Boolean);
         assert.deepEqual(all.map((story) => [story.type, story.figure]), others.map((story) => [story.type, story.figure]));
         for (const story of all) checkYou(story.headline, nameOf(id), story.type), checkYou(story.detail, nameOf(id), story.type);
       }

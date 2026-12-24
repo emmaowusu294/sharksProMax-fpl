@@ -161,6 +161,22 @@ export interface AdminAuthResponse {
 
 // Admin pages
 
+// Who is in for the gameweek that has not started yet, by team name.
+export interface NextEntries {
+  // null after the last gameweek of the season.
+  gameweekId: number | null;
+  deadline: string | null;
+  // When an admin last saved the list. null while nobody is in.
+  changedAt: string | null;
+  teams: TeamIn[];
+}
+
+export interface TeamIn {
+  entryId: number;
+  teamName: string;
+  managerName: string;
+}
+
 export interface AdminMember {
   id: string;
   entryId: number;

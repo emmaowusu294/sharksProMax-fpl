@@ -1,6 +1,6 @@
 import { KINDS, type Found, type Kind, type Mood } from "./kinds";
 import { gatherFacts, type Moment, type StoryWeek } from "./week";
-import { speak } from "./you";
+import { speak, wordsFor } from "./you";
 
 export interface Story {
   type: string;
@@ -40,8 +40,8 @@ function tell(kind: Kind, found: Found, gameweek: number): Story {
   // every second or fourth week from using the same words each time.
   const count = kind.say.length;
   const words = kind.say[(gameweek + Math.floor(gameweek / count)) % count];
-  const told = { a: found.a, b: found.b ?? "", n: found.n ?? 0, m: found.m ?? 0, gw: gameweek };
-  const [headline, detail] = words(told).map(speak);
+  const told = { a: found.a, b: found.b ?? "", n: found.n ?? 0, m: found.m ?? 0, gw: gameweek, ...wordsFor(found.a) };
+  const [headline, detail] = speak(...words(told));
 
   return {
     type: kind.type,
@@ -84,8 +84,8 @@ function pickOne(
   const mains = wins.length > 0 ? wins : found.filter((item) => item.found.score >= LEAST_SCORE);
   const main = mains.find(isFresh) ?? mains[0];
 
-  // 4. The short ones: new since last week, never two on one theme, and nobody
-  // is the star of two stories.
+  // 4. The short ones: new since last week, never two on one theme, and no
+  // team is the star of two stories.
   const themes = new Set(main ? [main.kind.theme] : []);
   const stars = new Set(main?.found.stars ?? []);
   const shorts: Story[] = [];
@@ -97,7 +97,7 @@ function pickOne(
       item.found.score < LEAST_SCORE ||
       themes.has(item.kind.theme) ||
       // A second way to say who won is not a new story.
-      (main && item.kind.mood && item.kind.theme === "win") ||
+      (main && moment !== "before" && item.kind.mood && item.kind.theme === "win") ||
       item.found.stars.some((star) => stars.has(star)) ||
       !isFresh(item)
     ) {

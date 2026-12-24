@@ -9,6 +9,7 @@ import type {
   EntryList,
   LiveSnapshot,
   Member,
+  NextEntries,
   PeriodLeaderboard,
   SavedGameweek,
 } from "./types";
@@ -96,6 +97,11 @@ export function getStoryHistory(): Promise<StoryHistory> {
 // not possible, and then the page uses its other stories.
 export async function getLive(): Promise<LiveSnapshot | null> {
   return (await request<LiveSnapshot | undefined>("/api/gameweeks/live")) ?? null;
+}
+
+// Who is in for the next gameweek, so far.
+export function getNextEntries(): Promise<NextEntries> {
+  return request<NextEntries>("/api/gameweeks/next/entries");
 }
 
 // Without a gameweek you get the newest one.

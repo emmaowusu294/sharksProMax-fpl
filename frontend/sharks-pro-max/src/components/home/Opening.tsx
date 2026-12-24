@@ -2,10 +2,13 @@ import Link from "next/link";
 import { OpeningArt, Wave } from "@/components/art/Art";
 import { Brand } from "@/components/layout/PagePanel";
 import Countdown from "@/components/stories/Countdown";
+import StoryText from "@/components/stories/StoryText";
 import { formatTime } from "@/lib/scores";
 import { writeOpening } from "@/lib/stories/opening";
-import { addUpSeason, type Moment, type StoryWeek } from "@/lib/stories/week";
-import type { Gameweek, GameweekLeaderboard, LeaderboardEntry } from "@/lib/types";
+import type { Moment, StoryWeek } from "@/lib/stories/week";
+import { isolate } from "@/lib/stories/you";
+import type { Gameweek, GameweekLeaderboard, LeaderboardEntry, NextEntries } from "@/lib/types";
+import { AmIIn } from "./WhoIsIn";
 import styles from "./home.module.css";
 
 interface OpeningProps {
@@ -15,6 +18,8 @@ interface OpeningProps {
   me: LeaderboardEntry | null;
   note: string | null;
   gameweeks: Gameweek[] | null;
+  // Who is in for the next gameweek.
+  next: NextEntries | null;
   edge: "green" | "calm" | "lilac";
   onPickMe: (entryId: number) => void;
   onShow: (entry: LeaderboardEntry) => void;
@@ -28,6 +33,7 @@ export default function Opening({
   me,
   note,
   gameweeks,
+  next,
   edge,
   onPickMe,
   onShow,
@@ -70,6 +76,7 @@ export default function Opening({
         </p>
 
         <div className="mt-2">
+          <AmIIn next={next} board={board} meId={me?.entryId ?? null} />
           <Countdown gameweeks={gameweeks} />
         </div>
       </div>
@@ -88,23 +95,23 @@ interface MineProps {
 }
 
 function Mine({ weeks, moment, me, note, onShow }: MineProps) {
-  const week = weeks[weeks.length - 1];
-  const seasonRank =
-    addUpSeason(weeks.slice(0, -1)).find((row) => row.entryId === me.entryId)?.rank ?? null;
-  const opening = writeOpening(week, me, moment, seasonRank);
+  const opening = writeOpening(weeks, me, moment);
   const lines = [opening.note, note].filter(Boolean).join(" ");
 
   return (
     <>
       <h1>
-        {opening.start}{" "}
+        <StoryText text={opening.title} />
+      </h1>
+      <p className="mt-2.5 max-w-[36ch] text-[19px] font-bold leading-snug">
+        <StoryText text={opening.start} />{" "}
         {opening.score && (
           <button type="button" className={styles.score} onClick={() => onShow(me)}>
             {opening.score}
           </button>
         )}
-      </h1>
-      {lines && <p className="mt-2.5 max-w-[36ch]">{lines}</p>}
+      </p>
+      {lines && <p className="mt-1.5 max-w-[36ch]">{lines}</p>}
     </>
   );
 }
@@ -117,7 +124,7 @@ interface TeamPickerProps {
 function TeamPicker({ people, onPick }: TeamPickerProps) {
   const sorted = people
     .filter((person) => !person.hasLeft)
-    .sort((a, b) => a.managerName.localeCompare(b.managerName));
+    .sort((a, b) => a.teamName.localeCompare(b.teamName));
 
   return (
     <select
@@ -131,7 +138,7 @@ function TeamPicker({ people, onPick }: TeamPickerProps) {
       </option>
       {sorted.map((person) => (
         <option key={person.entryId} value={person.entryId}>
-          {person.managerName} ({person.teamName})
+          {isolate(person.teamName)} ({isolate(person.managerName)})
         </option>
       ))}
     </select>

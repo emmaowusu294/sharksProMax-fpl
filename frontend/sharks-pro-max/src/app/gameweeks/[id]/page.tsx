@@ -13,9 +13,9 @@ import MainStory from "@/components/stories/MainStory";
 import ShortStories from "@/components/stories/ShortStories";
 import ErrorState from "@/components/ui/ErrorState";
 import { ListSkeleton } from "@/components/ui/LoadingSkeleton";
-import { ApiError, getGameweekLeaderboard, getGameweeks, getStoryHistory } from "@/lib/api";
+import { ApiError, getGameweekLeaderboard, getGameweeks, getNextEntries, getStoryHistory } from "@/lib/api";
 import { pickStories } from "@/lib/stories/pick";
-import { NO_HISTORY, getMoment, joinWeeks, makeNextWeek } from "@/lib/stories/weeks";
+import { NO_HISTORY, getMoment, getTeamsIn, joinWeeks, makeNextWeek } from "@/lib/stories/weeks";
 import type { GameweekLeaderboard } from "@/lib/types";
 import { useLoad } from "@/lib/useLoad";
 import { useMyTeam } from "@/lib/useMyTeam";
@@ -58,7 +58,8 @@ function GameweekView({ gameweek }: { gameweek: number }) {
     }
 
     // Not started. The next gameweek still gets stories that look ahead.
-    const next = makeNextWeek(gameweek, history);
+    const entries = await getNextEntries().catch(() => null);
+    const next = makeNextWeek(gameweek, history, getTeamsIn(entries, gameweek));
     return { board: null, weeks: next ? [...history.weeks, next] : [], moment: "before" as const };
   }, [gameweek]);
 

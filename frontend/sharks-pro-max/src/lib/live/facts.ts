@@ -39,7 +39,7 @@ export interface LiveFacts {
   season: SeasonRow[];
   // Everybody whose team we know, best first.
   everyone: Side[];
-  // Only the people who are in, or everybody while that is not known.
+  // Only the teams that are in, or everybody while that is not known.
   race: Side[];
   me: Side | null;
   hasStarted: boolean;
@@ -106,7 +106,7 @@ export function gatherLiveFacts(
   const everyone = live.teams
     .map(makeSide)
     .filter((side): side is Side => side !== null)
-    .sort((a, b) => b.points - a.points || a.entry.managerName.localeCompare(b.entry.managerName));
+    .sort((a, b) => b.points - a.points || a.entry.teamName.localeCompare(b.entry.teamName));
 
   const started = live.matches.filter((match) => match.state !== "waiting" && match.kickoffTime);
   const lastMatch = (player: LivePlayer) =>

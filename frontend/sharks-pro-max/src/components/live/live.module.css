@@ -179,6 +179,13 @@
   overflow-wrap: anywhere;
 }
 
+/* The person, small below the team. */
+.sides > span > span small {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+}
+
 /* Cyan always means you. */
 .feed > [data-mine] {
   border-color: var(--cyan);

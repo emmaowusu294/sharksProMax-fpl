@@ -2,7 +2,7 @@
 
 ## Who uses it
 
-- **Visitors:** the 31 managers in the league. They do not need an account.
+- **Visitors:** everyone in the league. They do not need an account.
 - **Admin:** logs in with one access code.
 
 ## Working now
@@ -11,12 +11,14 @@
 - See which chips were used and how many points were lost on transfers.
 - See the fixtures, scores, goals and assists of any gameweek.
 - See leaderboards by gameweek, month and season.
-- See the weekly winner among the people who are in.
+- See the weekly winner among the teams that are in.
+- See who is in for the next gameweek, before the deadline.
+- Put the site on the Home Screen of a phone.
 - See a page for each member.
 - Ask to join the site.
 - See saved results when FPL is down.
 - Admin can approve and remove members, tick weekly entries, see how scores
-  were worked out, save results and copy them for WhatsApp.
+  were worked out, save results, and copy the results or the entries list for WhatsApp.
 
 ## Planned next
 

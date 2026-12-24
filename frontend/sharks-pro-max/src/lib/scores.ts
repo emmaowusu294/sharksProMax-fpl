@@ -3,6 +3,7 @@ import type {
   LeaderboardEntry,
   ScoreBreakdown,
 } from "./types";
+import { isolate, plain } from "./stories/you";
 
 // For example: "92 FPL points, -12 Triple Captain, -4 transfers = 76"
 export function explainScore(score: ScoreBreakdown): string {
@@ -50,13 +51,26 @@ export function formatTime(time: string): string {
   });
 }
 
+// "Saturday, 11:00" in the visitor's own time. More than 6 days away, the day
+// alone could be another week, so then it says "Saturday 2 January, 11:00".
+export function formatDeadline(time: string, now = Date.now()): string {
+  const date = new Date(time);
+  const isFar = date.getTime() - now > 6 * 24 * 3_600_000;
+  const day = date.toLocaleDateString("en-GB", { weekday: "long" });
+  const clock = date.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+
+  return isFar
+    ? `${day} ${date.toLocaleDateString("en-GB", { day: "numeric", month: "long" })}, ${clock}`
+    : `${day}, ${clock}`;
+}
+
 export function getEntrants(board: GameweekLeaderboard): LeaderboardEntry[] {
   return board.entries
     .filter((entry) => entry.isIn)
     .sort(
       (a, b) =>
         (a.entrantRank ?? Infinity) - (b.entrantRank ?? Infinity) ||
-        a.managerName.localeCompare(b.managerName),
+        a.teamName.localeCompare(b.teamName),
     );
 }
 
@@ -73,6 +87,10 @@ export function getWinnerTitle(board: GameweekLeaderboard): string {
   return board.winners.length > 1 ? "Joint winners" : "Winner";
 }
 
+// "Red City (Somebody)"
+const nameBoth = ({ teamName, managerName }: LeaderboardEntry) =>
+  `${isolate(teamName)} (${isolate(managerName)})`;
+
 // The message an admin pastes into WhatsApp. *Stars* make text bold there.
 export function makeWhatsAppText(
   board: GameweekLeaderboard,
@@ -88,14 +106,14 @@ export function makeWhatsAppText(
   }
 
   if (story) {
-    lines.push("", `*${story.headline}*`, story.detail);
+    lines.push("", `*${plain(story.headline)}*`, plain(story.detail));
   }
 
   if (winners.length > 0) {
     lines.push(
       "",
       `🏆 *${getWinnerTitle(board)}: ${winners
-        .map((winner) => winner.managerName)
+        .map(nameBoth)
         .join(" & ")}* (${winners[0].sharksPoints} pts)`,
     );
   }
@@ -104,7 +122,7 @@ export function makeWhatsAppText(
     "",
     ...entrants.map(
       (entry) =>
-        `${entry.entrantRank ?? "–"}. ${entry.managerName} (${entry.teamName}): ${
+        `${entry.entrantRank ?? "–"}. ${nameBoth(entry)}: ${
           entry.sharksPoints ?? "waiting"
         }`,
     ),

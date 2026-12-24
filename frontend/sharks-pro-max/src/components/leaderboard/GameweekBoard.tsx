@@ -58,8 +58,9 @@ export default function GameweekBoard({ board, title, live, limit, showWinner = 
         <div className="rounded-[4px_28px_4px_4px] bg-green px-5 py-4">
           <p className="text-[15px] font-bold">{getWinnerTitle(board)}</p>
           <p className="text-2xl font-black [overflow-wrap:anywhere]">
-            {winners.map((winner) => winner.managerName).join(" & ")}
+            {winners.map((winner) => winner.teamName).join(" & ")}
           </p>
+          <p className="text-[15px]">{winners.map((winner) => winner.managerName).join(" & ")}</p>
           <p>{winners[0].sharksPoints} points</p>
         </div>
       )}
@@ -98,7 +99,7 @@ export default function GameweekBoard({ board, title, live, limit, showWinner = 
       {lineup.show === "table" && rows.length > 0 && (
         <div className="overflow-hidden rounded-[4px_28px_4px_4px] bg-white">
           <p className="px-5 py-3 text-[15px] text-purple-soft">
-            {rows.length} {rows.length === 1 ? "person" : "people"}. Tap a score to see the sum.
+            {rows.length} {rows.length === 1 ? "team" : "teams"}. Tap a score to see the sum.
           </p>
           <ol>
             {rows.slice(0, limit).map((entry) => (

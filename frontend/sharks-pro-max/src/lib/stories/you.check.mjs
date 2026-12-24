@@ -1,6 +1,27 @@
 // Shared by the tests: a story about me must say "you", in good English.
 import assert from "node:assert/strict";
 
+// A story text without the team names, so that digits in a name do not count.
+export const withoutTeams = (text) => text.replace(/\u0002[^\u0003]*\u0003/g, "~");
+
+// Every wording: teams only, never a person, and teams are plural: "Red City are".
+export function checkTeams(text, entries, where) {
+  const rest = withoutTeams(text);
+  for (const { managerName } of entries) {
+    assert.ok(!rest.includes(managerName), `${where}: names the person ${managerName}. "${text}"`);
+  }
+
+  for (const { index, 1: verb } of text.matchAll(/\u0003 (?:now |still )?([a-z]+s)\b/g)) {
+    if (["this", "points", "across"].includes(verb)) continue;
+    // "The gap to Red City is 3 points" is about the gap.
+    const sentence = text.slice(0, index).split(/[.!?] /).pop();
+    assert.ok(sentence.startsWith("The gap to "), `${where}: "${verb}" after a team name in "${text}"`);
+  }
+
+  assert.doesNotMatch(rest, /\b(person|people|members?)\b/i, `${where}: "${text}"`);
+  assert.doesNotMatch(rest, /(?<!gap to )\b(you|they|teams|points) (is|was|has)\b|(?<!-)\b(1|one) (teams|points|players|gameweeks) |\ba [aeio]|\.\.|  /i, `${where}: "${text}"`);
+}
+
 // Words after "you" that end in an s without being a wrong verb.
 const FINE = new Set(["pass", "this", "as", "across", "is"]);
 
@@ -10,7 +31,7 @@ export function checkYou(text, myName, where) {
   assert.doesNotMatch(text, /\byou(r|rs)?'s\b|\byou you\b|\byours? is yours\b/i, `${where}: "${text}"`);
   // "You is", "You has", "You leads"
   for (const [, verb] of text.matchAll(/\byou (?:now |still )?([a-z]+s)\b/gi)) {
-    assert.ok(FINE.has(verb) && verb !== "is", `${where}: "you ${verb}" in "${text}"`);
+    assert.ok((FINE.has(verb) && verb !== "is") || text.includes("The gap to you is"), `${where}: "you ${verb}" in "${text}"`);
   }
   // A sentence starts with a capital letter.
   assert.doesNotMatch(text, /(^|[.!?] )you/, `${where}: "${text}"`);
@@ -23,7 +44,7 @@ const OLD_JOKES = /leftovers|two at a time|sharing a seat|armband is looking|tab
 export function checkPlain(headline, names, where) {
   const isClear =
     names.some((name) => name && headline.includes(name)) ||
-    /\d|\u0001|\b(we|us|our|you|your|season|week|gameweek|month|place|points|entries|members|match|matches|players|scores|transfers|lead|won|FPL)\b/i.test(headline);
+    /\d|\u0001|\b(we|us|our|yours?|you|season|week|gameweek|month|place|points|entries|members|match|matches|players|scores|transfers|lead|won|FPL)\b/i.test(headline);
   assert.ok(isClear, `${where}: what is this about? "${headline}"`);
   assert.doesNotMatch(headline, OLD_JOKES, where);
   assert.ok(headline.length <= 130, `${where}: too long. "${headline}"`);

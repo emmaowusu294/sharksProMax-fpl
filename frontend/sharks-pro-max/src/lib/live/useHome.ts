@@ -1,8 +1,8 @@
-import { useCallback, useEffect } from "react";
-import { getGameweekLeaderboard, getLive, getStoryHistory } from "../api";
+import { useCallback, useEffect, useRef } from "react";
+import { getGameweekLeaderboard, getLive, getNextEntries, getStoryHistory } from "../api";
 import { NO_HISTORY, joinWeeks, type StoryHistory } from "../stories/weeks";
 import type { StoryWeek } from "../stories/week";
-import type { GameweekLeaderboard, LiveSnapshot } from "../types";
+import type { GameweekLeaderboard, LiveSnapshot, NextEntries } from "../types";
 import { useLoad } from "../useLoad";
 import { findKickOff } from "./lineup";
 import { useStayPut } from "./useStayPut";
@@ -13,10 +13,15 @@ export interface HomeData {
   board: GameweekLeaderboard;
   history: StoryHistory;
   weeks: StoryWeek[];
+  // Who is in for the next gameweek. null when we could not ask.
+  next: NextEntries | null;
   loadedAt: number;
 }
 
 const LONGEST_WAIT = 8_000;
+// An admin can save the list at any moment, and Home must show it within about
+// a minute. The API keeps its answer for 10 seconds.
+const ENTRIES_WAIT = 45_000;
 
 // Live stories are an extra. If they fail or take too long, we go on without.
 function tryLive(): Promise<LiveSnapshot | null> {
@@ -27,17 +32,18 @@ function tryLive(): Promise<LiveSnapshot | null> {
 }
 
 async function loadHome(): Promise<HomeData> {
-  const [live, history] = await Promise.all([
+  const [live, history, next] = await Promise.all([
     tryLive(),
     // Without the older gameweeks there are simply fewer stories.
     getStoryHistory().catch(() => NO_HISTORY),
+    getNextEntries().catch(() => null),
   ]);
 
   // The live answer has its own board, so the table and the stories always
   // show the same scores.
   const board = live?.board ?? (await getGameweekLeaderboard());
 
-  return { live, board, history, weeks: joinWeeks(board, history), loadedAt: Date.now() };
+  return { live, board, history, weeks: joinWeeks(board, history), next, loadedAt: Date.now() };
 }
 
 // How long until we ask again. Around a kick-off we do not wait the full time,
@@ -55,31 +61,41 @@ export function useHome() {
   const { data, setData } = home;
   const hold = useStayPut();
 
+  // The newest data, for work that started before it came in.
+  const latest = useRef(data);
+  latest.current = data;
+
   const refresh = useCallback(async () => {
-    if (!data) return;
+    const before = latest.current;
+    if (!before) return;
 
     try {
       const live = await getLive();
 
       // Switched off, or a new gameweek: then everything is different.
-      const next =
-        live?.gameweekId === data.board.gameweekId && live.board.isProvisional === data.board.isProvisional
-          ? { ...data, live, board: live.board, weeks: joinWeeks(live.board, data.history), loadedAt: Date.now() }
-          : await loadHome();
+      const isSame =
+        live?.gameweekId === before.board.gameweekId && live.board.isProvisional === before.board.isProvisional;
+      const all = isSame ? null : await loadHome();
 
       hold();
-      setData(next);
+      setData((now) =>
+        all || !now || !live
+          ? all
+          : { ...now, live, board: live.board, weeks: joinWeeks(live.board, now.history), loadedAt: Date.now() },
+      );
     } catch {
       // Keep what is on the screen. "Updated ... ago" shows how old it is, and
       // a copy of the same data starts the next try.
-      setData({ ...data });
+      setData((now) => now && { ...now, live: now.live && { ...now.live } });
     }
-  }, [data, hold, setData]);
+  }, [hold, setData]);
+
+  const live = data?.live ?? null;
 
   useEffect(() => {
-    if (!data?.live) return;
+    if (!live) return;
 
-    const wait = findWait(data.live);
+    const wait = findWait(live);
     const due = Date.now() + wait;
     let timer = setTimeout(tick, wait);
 
@@ -101,7 +117,40 @@ export function useHome() {
       clearTimeout(timer);
       document.removeEventListener("visibilitychange", comeBack);
     };
-  }, [data, refresh]);
+  }, [live, refresh]);
+
+  const hasData = data !== null;
+
+  // Who is in for the next gameweek. This also works while live stories are off.
+  useEffect(() => {
+    if (!hasData) return;
+    let asked = Date.now();
+
+    async function ask() {
+      if (document.hidden || Date.now() - asked < ENTRIES_WAIT - 1000) return;
+      asked = Date.now();
+
+      const next = await getNextEntries().catch(() => null);
+      const before = latest.current?.next;
+      if (!next || JSON.stringify(next) === JSON.stringify(before)) return;
+
+      // Saved, but this list is the same: then the admin changed the entries of
+      // the gameweek in the table.
+      const isOther = before && JSON.stringify(next.teams) === JSON.stringify(before.teams);
+      if (isOther && next.changedAt !== before.changedAt) refresh();
+
+      hold();
+      setData((now) => now && { ...now, next });
+    }
+
+    const timer = setInterval(ask, ENTRIES_WAIT);
+    document.addEventListener("visibilitychange", ask);
+
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", ask);
+    };
+  }, [hasData, hold, refresh, setData]);
 
   return home;
 }

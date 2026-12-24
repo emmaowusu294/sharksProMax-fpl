@@ -91,7 +91,8 @@ public class LiveApiTests : IAsyncLifetime
         Assert.Equal(1, api.Fpl.CountCalls("bootstrap"));
         Assert.Equal(1, api.Fpl.CountCalls("fixtures"));
         Assert.Equal(5, api.Fpl.CountCalls("/picks/"));   // one for each member
-        Assert.Equal(8, calls);
+        Assert.Equal(1, api.Fpl.CountCalls("standings"));  // the newest team names
+        Assert.Equal(9, calls);
         Assert.InRange(api.Fpl.MostAtOnce, 1, 4);
     }
 

@@ -1,5 +1,6 @@
 import type { Member, MemberWeek } from "../types";
 import { ordinal, pts, unitOf } from "./week";
+import { markTeam, ME, speak } from "./you";
 
 export interface MemberLine {
   figure: string;
@@ -16,17 +17,18 @@ export interface MemberStory {
 
 const MOST_LINES = 4;
 
-// Someone's season as a short story. "name" is null when I read about myself.
-// wins: the gameweeks this person won, as far as we know who was in.
-export function writeMemberStory(member: Member, name: string | null, wins: number[]): MemberStory {
+// The season of a team as a short story. isMe: I read about my own team.
+// wins: the gameweeks this team won, as far as we know who was in.
+export function writeMemberStory(member: Member, isMe: boolean, wins: number[]): MemberStory {
+  const name = isMe ? ME : markTeam(member.teamName);
   const weeks = member.weeks.filter((week) => week.note === null && week.sharksPoints !== null);
 
   if (weeks.length === 0) {
-    return { opening: name ? `${name} is just getting started.` : "You are just getting started.", lines: [] };
+    return { opening: speak(`${name} are just getting started.`)[0], lines: [] };
   }
 
   return {
-    opening: writeOpening(member, name),
+    opening: speak(writeOpening(member, name))[0],
     lines: [
       tellWins(wins),
       tellClimb(weeks),
@@ -40,16 +42,16 @@ export function writeMemberStory(member: Member, name: string | null, wins: numb
   };
 }
 
-function writeOpening(member: Member, name: string | null): string {
+function writeOpening(member: Member, name: string): string {
   const points = pts(member.seasonPoints ?? 0);
   const rank = member.seasonRank;
 
   // Nobody needs a big headline about the bottom of the table.
   if (rank === null || rank > member.memberCount - 3) {
-    return `${name ? `${name} has` : "You have"} ${points} so far.`;
+    return `${name} have ${points} so far.`;
   }
 
-  return `${name ? `${name} is` : "You are"} ${ordinal(rank)} of ${member.memberCount} with ${points}.`;
+  return `${name} are ${ordinal(rank)} of ${member.memberCount} with ${points}.`;
 }
 
 function tellWins(wins: number[]): MemberLine | null {

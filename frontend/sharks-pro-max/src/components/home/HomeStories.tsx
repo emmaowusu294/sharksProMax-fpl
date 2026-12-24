@@ -4,6 +4,7 @@ import LiveStatus from "@/components/live/LiveStatus";
 import LiveStories from "@/components/live/LiveStories";
 import MainStory from "@/components/stories/MainStory";
 import ShortStories from "@/components/stories/ShortStories";
+import { splitTeams } from "@/lib/stories/you";
 import type { LiveFeed, LiveStory } from "@/lib/live/pick";
 import type { HomeData } from "@/lib/live/useHome";
 import { tellFor, type MainStory as Main, type WeekStories } from "@/lib/stories/pick";
@@ -57,6 +58,7 @@ function WithoutLive({ data, stories, moment, me, gameweeks, table, onPickMe, on
         me={me}
         note={note}
         gameweeks={gameweeks}
+        next={data.next}
         edge={getEdge(main)}
         onPickMe={onPickMe}
         onShow={onShow}
@@ -114,6 +116,7 @@ function WithLive({ data, stories, feed, live, unseen, moment, me, gameweeks, ta
         me={me}
         note={mine.note}
         gameweeks={gameweeks}
+        next={data.next}
         edge={getEdge(main)}
         onPickMe={onPickMe}
         onShow={onShow}
@@ -178,8 +181,11 @@ function findLead(league: LiveStory[], type: string | undefined): LiveStory | nu
 
 const makeMain = (story: LiveStory): Main => ({
   ...story,
-  // The headline is big enough to say the number once.
-  figure: story.headline.includes(story.figure ?? "-") ? null : story.figure,
+  // The headline is big enough to say the number once. A number in a team name
+  // does not count.
+  figure: splitTeams(story.headline).some((part) => !part.isTeam && part.text.includes(story.figure ?? "-"))
+    ? null
+    : story.figure,
   mood: "steady",
   isWin: false,
   stars: story.star === null ? [] : [story.star],

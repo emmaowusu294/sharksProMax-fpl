@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import { getFplLeagueManagers } from "@/lib/api";
 
+import { matchesSearch } from "@/lib/names";
 import type { FplLeagueManager } from "@/lib/types";
 
 interface FplManagerSelectProps {
@@ -43,16 +44,8 @@ export default function FplManagerSelect({
   }, []);
 
   const filteredManagers = useMemo(() => {
-    const query = searchQuery.trim().toLowerCase();
-
-    if (!query) {
-      return managers;
-    }
-
-    return managers.filter(
-      (manager) =>
-        manager.managerName.toLowerCase().includes(query) ||
-        manager.teamName.toLowerCase().includes(query),
+    return managers.filter((manager) =>
+      matchesSearch(searchQuery, manager.managerName, manager.teamName),
     );
   }, [managers, searchQuery]);
 
