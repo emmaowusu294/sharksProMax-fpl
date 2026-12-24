@@ -127,4 +127,7 @@ app.MapScalarApiReference("", options =>
 
 app.MapControllers();
 
+// A wrong league setting must stop the API now, and not at the first visitor.
+app.Services.GetRequiredService<SharksProMax.Infrastructure.Fpl.FplSettings>();
+
 app.Run();

@@ -4,16 +4,22 @@ using SharksProMax.Infrastructure.Results;
 namespace SharksProMax.API.Setup;
 
 // Runs quietly while the API is on. Every 15 minutes it checks if FPL has
-// marked a new gameweek final, and saves it.
+// marked a new gameweek final, and saves its scores and pitches.
 public class AutomaticResultSaver : BackgroundService
 {
     private static readonly TimeSpan Pause = TimeSpan.FromMinutes(15);
+
+    // After two hours an admin has to look at it. Trying for ever would never
+    // let the database sleep.
+    private const int MaxTries = 8;
 
     private readonly IServiceScopeFactory _scopes;
     private readonly ILogger<AutomaticResultSaver> _logger;
 
     // Remembering this means we do not wake the database up for nothing.
     private string? _lastFinished;
+    private string? _trying;
+    private int _tries;
 
     public AutomaticResultSaver(
         IServiceScopeFactory scopes,
@@ -60,16 +66,25 @@ public class AutomaticResultSaver : BackgroundService
         var saver = scope.ServiceProvider.GetRequiredService<ResultSaver>();
         var allSaved = true;
 
+        // A missing score also counts as a missing pitch.
         foreach (var status in await saver.GetStatusAsync(cancellationToken))
         {
-            if (status.Missing > 0)
+            if (status.PitchesMissing > 0)
             {
                 var result = await saver.SaveAsync(status.GameweekId, cancellationToken);
-                allSaved &= result?.Missing == 0;
+                allSaved &= result?.PitchesMissing == 0;
             }
         }
 
-        if (allSaved)
+        _tries = _trying == newest ? _tries + 1 : 1;
+        _trying = newest;
+
+        if (!allSaved && _tries == MaxTries)
+        {
+            _logger.LogWarning("Not everything is saved for {Gameweek}. Look at Admin > Results", newest);
+        }
+
+        if (allSaved || _tries >= MaxTries)
         {
             _lastFinished = newest;
         }

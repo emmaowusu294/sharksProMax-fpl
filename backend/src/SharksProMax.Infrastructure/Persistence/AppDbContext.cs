@@ -18,6 +18,10 @@ public class AppDbContext : DbContext
     public DbSet<GameweekResult> GameweekResults => Set<GameweekResult>();
     public DbSet<GameweekEntry> GameweekEntries => Set<GameweekEntry>();
 
+    // Our own copy of the pitches of finished gameweeks.
+    public DbSet<SavedTeam> SavedTeams => Set<SavedTeam>();
+    public DbSet<SavedPlayer> SavedPlayers => Set<SavedPlayer>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfigurationsFromAssembly(

@@ -28,6 +28,9 @@ public class TestApi : WebApplicationFactory<Program>
 
     public TestClock Clock { get; } = new();
 
+    // What the Azure setting Fpl__LeagueId says.
+    public string? LeagueSetting { get; init; }
+
     // What the Azure setting Live__Enabled says. Null means it is not there.
     public string? LiveSetting { get; init; }
 
@@ -41,6 +44,11 @@ public class TestApi : WebApplicationFactory<Program>
         if (LiveSetting is not null)
         {
             builder.UseSetting("Live:Enabled", LiveSetting);
+        }
+
+        if (LeagueSetting is not null)
+        {
+            builder.UseSetting("Fpl:LeagueId", LeagueSetting);
         }
 
         // Tests save results themselves.

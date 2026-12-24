@@ -48,12 +48,14 @@ public class MemberAndResultTests : IAsyncLifetime
             new { memberIds = ids, confirmLateChange = confirm });
     }
 
-    private async Task<SavedGameweek> SaveResultsAsync(int gameweek)
+    private async Task<(int Gameweek, int Saved, int Missing)> SaveResultsAsync(int gameweek)
     {
         var response = await _admin.PostAsync($"/api/admin/results/{gameweek}", null);
         response.EnsureSuccessStatusCode();
 
-        return (await response.Content.ReadFromJsonAsync<SavedGameweek>())!;
+        var saved = (await response.Content.ReadFromJsonAsync<SavedGameweek>())!;
+
+        return (saved.GameweekId, saved.Saved, saved.Missing);
     }
 
     private async Task<AdminMember> FindMemberAsync(int entryId) =>
@@ -342,7 +344,7 @@ public class MemberAndResultTests : IAsyncLifetime
         Assert.Equal(0, (await GetBoardAsync(4)).Entries.Single(row => row.EntryId == 9).SharksPoints);
 
         // The win is saved too, so it also stays when FPL is down.
-        Assert.Equal(new SavedGameweek(5, 9, 0), await SaveResultsAsync(5));
+        Assert.Equal((5, 9, 0), await SaveResultsAsync(5));
         _api.BreakFpl();
         Assert.Equal([9], (await GetBoardAsync()).Winners);
 
@@ -425,7 +427,7 @@ public class MemberAndResultTests : IAsyncLifetime
 
         for (var gameweek = 1; gameweek <= 5; gameweek++)
         {
-            Assert.Equal(new SavedGameweek(gameweek, 9, 0), await SaveResultsAsync(gameweek));
+            Assert.Equal((gameweek, 9, 0), await SaveResultsAsync(gameweek));
         }
 
         var before = await GetBoardAsync();
@@ -491,15 +493,15 @@ public class MemberAndResultTests : IAsyncLifetime
     {
         // One manager's picks are missing, so only that one is left out.
         _api.Fpl.BrokenPath = "/entry/1/event/5/picks/";
-        Assert.Equal(new SavedGameweek(5, 8, 1), await SaveResultsAsync(5));
+        Assert.Equal((5, 8, 1), await SaveResultsAsync(5));
 
         var status = await _admin.GetFromJsonAsync<List<SavedGameweek>>("/api/admin/results");
-        Assert.Equal(new SavedGameweek(5, 8, 1), status!.Single(g => g.GameweekId == 5));
+        Assert.Equal((8, 1), status!.Where(g => g.GameweekId == 5).Select(g => (g.Saved, g.Missing)).Single());
 
         // Next time it works, and the other 8 are not saved again.
         _api.Fpl.BrokenPath = null;
-        Assert.Equal(new SavedGameweek(5, 9, 0), await SaveResultsAsync(5));
-        Assert.Equal(new SavedGameweek(5, 9, 0), await SaveResultsAsync(5));
+        Assert.Equal((5, 9, 0), await SaveResultsAsync(5));
+        Assert.Equal((5, 9, 0), await SaveResultsAsync(5));
 
         await using var context = _database.Open();
         Assert.Equal(9, await context.GameweekResults.CountAsync());

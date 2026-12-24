@@ -18,6 +18,8 @@ public class FplCache
         _cache = cache;
     }
 
+    public void Forget(string key) => _cache.Remove(key);
+
     // key:     the name we save the answer under
     // fetch:   how to get the answer when we do not have it
     // keepFor: how long to keep that answer

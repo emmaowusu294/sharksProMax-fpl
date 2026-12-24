@@ -25,6 +25,13 @@ public class FakeFpl : HttpMessageHandler
     public bool HasLiveTeams { get; set; }
     public string? MissingPath { get; set; }
 
+    // For the saved pitches: every score is really the sum of the players, and
+    // the chips are only played in gameweek 5. Use it with HasLiveTeams.
+    public bool AddsUp { get; set; }
+
+    // Extra points for a player, as when FPL corrects a gameweek later.
+    public Dictionary<int, int> Extra { get; } = [];
+
     // The home club of the one match, when there are no live teams.
     public int HomeClub { get; set; } = 1;
 
@@ -77,6 +84,8 @@ public class FakeFpl : HttpMessageHandler
             Content = new StringContent(Answer(path), Encoding.UTF8, "application/json")
         };
     }
+
+    private int PlayerPoints(int id) => id + Extra.GetValueOrDefault(id);
 
     private static int GetPage(string path, string name)
     {
@@ -148,7 +157,7 @@ public class FakeFpl : HttpMessageHandler
         if (path.Contains("/live/"))
         {
             var players = Enumerable.Range(1, 15).Select(id =>
-                $$"""{"id":{{id}},"stats":{"total_points":{{id}} },"explain":[{"fixture":{{(id <= 8 || !HasLiveTeams ? 1 : 2)}},"stats":[{"identifier":"minutes","value":90,"points":2},{"identifier":"goals_scored","value":1,"points":{{id - 2}}}]}]}""");
+                $$"""{"id":{{id}},"stats":{"total_points":{{PlayerPoints(id)}} },"explain":[{"fixture":{{(id <= 8 || !HasLiveTeams ? 1 : 2)}},"stats":[{"identifier":"minutes","value":90,"points":2},{"identifier":"goals_scored","value":1,"points":{{PlayerPoints(id) - 2}}}]}]}""");
 
             return $$"""{"elements":[{{string.Join(",", players)}}]}""";
         }
@@ -157,7 +166,8 @@ public class FakeFpl : HttpMessageHandler
         // Manager 2 played Bench Boost.
         if (path.Contains("/picks/"))
         {
-            var tripled = path.Contains("/entry/1/") ? 9 : 0;
+            var hasChips = !AddsUp || path.Contains("/event/5/");
+            var tripled = hasChips && path.Contains("/entry/1/") ? 9 : 0;
 
             var picks = Enumerable.Range(1, 15).Select(id =>
                 $$"""{"element":{{id}},"position":{{id}},"multiplier":{{(id == tripled ? 3 : 1)}},"is_captain":{{(id == 8 ? "true" : "false")}},"is_vice_captain":{{(id == 9 ? "true" : "false")}}}""");
@@ -165,12 +175,12 @@ public class FakeFpl : HttpMessageHandler
             if (HasLiveTeams)
             {
                 // A real team: the bench counts 0 times, unless it is boosted.
-                var isBoosted = path.Contains("/entry/2/");
+                var isBoosted = hasChips && path.Contains("/entry/2/");
                 picks = Enumerable.Range(1, 15).Select(id =>
                     $$"""{"element":{{id}},"position":{{id}},"multiplier":{{(id == tripled ? 3 : id > 11 && !isBoosted ? 0 : id == 8 && tripled == 0 ? 2 : 1)}},"is_captain":{{(id == 8 ? "true" : "false")}},"is_vice_captain":{{(id == 9 ? "true" : "false")}}}""");
                 var active = tripled > 0 ? "\"3xc\"" : isBoosted ? "\"bboost\"" : "null";
 
-                return $$"""{"active_chip":{{active}},"entry_history":{"event_transfers_cost":{{(tripled > 0 ? 4 : 0)}}},"picks":[{{string.Join(",", picks)}}]}""";
+                return $$"""{"active_chip":{{active}},"entry_history":{"event_transfers_cost":{{(tripled > 0 ? 4 : 0)}}},"picks":[{{string.Join(",", picks)}}],"automatic_subs":[{"element_in":11,"element_out":12}]}""";
             }
 
             return $$"""{"picks":[{{string.Join(",", picks)}}]}""";
@@ -184,11 +194,24 @@ public class FakeFpl : HttpMessageHandler
 
         var points = Points.GetValueOrDefault(entry, 99 + entry);
 
+        if (AddsUp)
+        {
+            // The first 11, and player 8 twice.
+            var team = Enumerable.Range(1, 11).Append(8).Sum(PlayerPoints);
+            points = entry switch
+            {
+                1 => team - PlayerPoints(8) + 2 * PlayerPoints(9),
+                2 => team + Enumerable.Range(12, 4).Sum(PlayerPoints),
+                _ => team
+            };
+            cost = entry is 1 ? 4 : 0;
+        }
+
         // Earlier weeks are simple: 50 points plus the manager's number.
         // Manager 8 started their FPL team in gameweek 3.
         var weeks = Enumerable.Range(1, 4)
             .Where(week => entry != 8 || week >= 3)
-            .Select(week => $$"""{"event":{{week}},"points":{{50 + entry}},"event_transfers_cost":0}""")
+            .Select(week => $$"""{"event":{{week}},"points":{{(AddsUp ? Enumerable.Range(1, 11).Append(8).Sum(PlayerPoints) : 50 + entry)}},"event_transfers_cost":0}""")
             .Append($$"""{"event":5,"points":{{points}},"event_transfers":3,"event_transfers_cost":{{cost}}}""");
 
         return $$"""{"current":[{{string.Join(",", weeks)}}],"chips":[{{chips}}]}""";

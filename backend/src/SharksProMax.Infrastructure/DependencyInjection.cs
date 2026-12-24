@@ -19,6 +19,7 @@ public static class DependencyInjection
         services.AddSingleton<FplCache>();
         services.AddSingleton<FplHealth>();
         services.AddSingleton<LiveSettings>();
+        services.AddSingleton<FplSettings>();
         services.AddSingleton<LastLiveAnswer>();
 
         services.AddHttpClient<FplApi>(client =>
@@ -34,6 +35,10 @@ public static class DependencyInjection
         services.AddScoped<LeaderboardService>();
         services.AddScoped<LiveService>();
         services.AddScoped<TeamService>();
+        services.AddScoped<SavedPitches>();
+        services.AddScoped<PitchSaver>();
+        services.AddScoped<CorrectionFinder>();
+        services.AddScoped<SeasonArchive>();
         services.AddScoped<ResultSaver>();
         services.AddScoped<MemberNames>();
         services.AddScoped<MemberService>();

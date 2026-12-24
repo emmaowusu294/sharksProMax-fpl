@@ -77,8 +77,15 @@ public class LiveService
 
     // When FPL is down, the table shows the same last scores as the stories.
     // Null when we have nothing newer than the board that was found.
-    public GameweekLeaderboardDto? GetKeptBoard(int? gameweek, GameweekLeaderboardDto? found)
+    public async Task<GameweekLeaderboardDto?> GetKeptBoardAsync(
+        int? gameweek, GameweekLeaderboardDto? found, CancellationToken cancellationToken)
     {
+        // FPL works and has started a new season, so the old scores are over.
+        if (await _reader.TryGetSeasonAsync(cancellationToken) is { LatestGameweek: 0 })
+        {
+            return null;
+        }
+
         var kept = _settings.IsOn ? _last.Get()?.Board : null;
 
         return kept is not null

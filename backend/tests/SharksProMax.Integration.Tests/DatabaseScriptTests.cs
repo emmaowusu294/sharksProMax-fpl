@@ -20,6 +20,74 @@ public class DatabaseScriptTests
     }
 
     [Fact]
+    public async Task Part_d_only_adds_tables_and_can_be_undone()
+    {
+        await using var database = await TestDatabase.CreateEmptyAsync();
+        var script = ReadScript("part-d.sql");
+        var undo = ReadScript("part-d-undo.sql");
+
+        // It must stop when Part C is missing.
+        await Assert.ThrowsAnyAsync<Exception>(() => database.RunAsync(script));
+
+        // The database as it is before Part D, with old data in every table.
+        await using (var context = database.Open())
+        {
+            await database.RunAsync(context.GetService<IMigrator>()
+                .GenerateScript(toMigration: "AddMembersResultsAndEntries"));
+        }
+
+        await database.RunAsync("""
+            INSERT INTO "Payments" ("Id","Gameweek","FplEntryId","Name","FplTeamName","Email","CustomerPhone","Amount","Currency","Status","Reference","CreatedAt")
+            VALUES (gen_random_uuid(), 1, 1, 'a', 'b', 'c', 'd', 1, 'GHS', 'x', 'y', now());
+            INSERT INTO "SharksParticipants" ("Id","FplEntryId","Name","TeamName","Status","CreatedAt")
+            VALUES ('00000000-0000-0000-0000-000000000001', 1, 'Old', 'Old FC', 'approved', now());
+            INSERT INTO "GameweekEntries" ("Id","Season","Gameweek","ParticipantId","MarkedAt")
+            VALUES (gen_random_uuid(), '2026/27', 1, '00000000-0000-0000-0000-000000000001', now());
+            INSERT INTO "GameweekResults" ("Id","Season","Gameweek","Month","ParticipantId","Played","FplPoints","TransferCost","TripleCaptainExtra","BenchBoostPoints","SharksPoints","SavedAt")
+            VALUES (gen_random_uuid(), '2026/27', 1, 'August', '00000000-0000-0000-0000-000000000001', true, 50, 0, 0, 0, 50, now());
+            """);
+
+        var before = await ReadOldDataAsync();
+
+        // Twice, with something saved in between.
+        await database.RunAsync(script);
+        await database.RunAsync("""
+            INSERT INTO "SavedTeams" ("Id","Season","Gameweek","ParticipantId","TransferCost","SavedAt")
+            VALUES ('00000000-0000-0000-0000-000000000002', '2026/27', 1, '00000000-0000-0000-0000-000000000001', 0, now());
+            """);
+        await database.RunAsync(script);
+        Assert.Equal(before, await ReadOldDataAsync());
+
+        // The result matches what the C# code expects.
+        await using (var context = database.Open())
+        {
+            Assert.Empty(context.SavedTeams.SelectMany(team => team.Picks));
+            Assert.Single(context.SavedTeams);
+            Assert.Empty(context.SavedPlayers);
+        }
+
+        // Undo, twice, and once more forward.
+        await database.RunAsync(undo);
+        await database.RunAsync(undo);
+        Assert.Equal(before, await ReadOldDataAsync());
+        Assert.Equal(0L, await CountTablesAsync());
+
+        await database.RunAsync(script);
+        Assert.Equal(3L, await CountTablesAsync());
+
+        Task<string> ReadOldDataAsync() => database.ReadAsync<string>("""
+            SELECT concat(
+                (SELECT json_agg(x) FROM "Payments" x), (SELECT json_agg(x) FROM "SharksParticipants" x),
+                (SELECT json_agg(x) FROM "GameweekEntries" x), (SELECT json_agg(x) FROM "GameweekResults" x))
+            """);
+
+        Task<long> CountTablesAsync() => database.ReadAsync<long>("""
+            SELECT count(*) FROM information_schema.tables
+            WHERE table_schema = current_schema() AND table_name LIKE 'Saved%'
+            """);
+    }
+
+    [Fact]
     public async Task Script_is_safe_to_run_twice_and_can_be_undone()
     {
         await using var database = await TestDatabase.CreateEmptyAsync();
