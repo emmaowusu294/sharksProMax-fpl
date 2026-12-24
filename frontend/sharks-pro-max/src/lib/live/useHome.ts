@@ -31,11 +31,14 @@ function tryLive(): Promise<LiveSnapshot | null> {
   ]);
 }
 
-async function loadHome(): Promise<HomeData> {
+// Without the older gameweeks there are simply fewer stories.
+const tryHistory = () => getStoryHistory().catch(() => NO_HISTORY);
+
+// "coming": the history, for a page that has asked for it already.
+export async function loadHome(coming: Promise<StoryHistory> = tryHistory()): Promise<HomeData> {
   const [live, history, next] = await Promise.all([
     tryLive(),
-    // Without the older gameweeks there are simply fewer stories.
-    getStoryHistory().catch(() => NO_HISTORY),
+    coming,
     getNextEntries().catch(() => null),
   ]);
 
@@ -55,9 +58,11 @@ function findWait({ refreshSeconds, matches }: LiveSnapshot): number {
   return Math.min(refreshSeconds * 1000, Math.max(60_000, untilThen));
 }
 
+const loadAll = () => loadHome();
+
 // Loads Home, and refreshes it quietly while live stories are on.
 export function useHome() {
-  const home = useLoad(loadHome);
+  const home = useLoad(loadAll);
   const { data, setData } = home;
   const hold = useStayPut();
 

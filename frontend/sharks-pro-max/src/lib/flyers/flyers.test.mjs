@@ -152,6 +152,10 @@ test("my week: the last team still gets something good and true", () => {
 
   assert.equal(fact([60, 30, 60, 30, 40]), "10 points more than last week");
   assert.equal(fact([90, 90, 90, 40]), "310 points this season");
+  // A flyer of an older gameweek only counts up to that gameweek.
+  const later = makeMember(3, [90, 90, 90, 40, 70]);
+  later.weeks.forEach((week, index) => (week.gameweekId = 13 + index));
+  assert.equal(makeWeekFlyer({ board, live: null, member: later }, true).flyer.fact, "310 points after gameweek 16");
   assert.equal(fact([90, 90, 90, 40], { seasonPoints: 0 }), "Every gameweek starts from zero");
 });
 
@@ -159,6 +163,8 @@ test("my week: not final, not started, and no score", () => {
   const card = (board, entryId = 1) => makeWeekFlyer({ board, live: null, member: makeMember(entryId, [50]) }, false);
 
   assert.equal(card(makeBoard([50, 40], { isFinal: false })).flyer.warning, "Not final");
+  const later = { ...makeBoard([50, 40], { isFinal: false }), lastUpdated: "2026-12-20T16:30:00Z" };
+  assert.match(card(later).flyer.warning, /^Not final, Sun \d\d:\d\d$/);
   assert.equal(card(makeBoard([50, 40], { isFinal: false })).flyer.fact, "In front by 10 points");
   assert.match(card(makeBoard([0, 0], { isFinal: false })).why, /Nobody has points/);
   assert.match(card(makeBoard([50, 40]), 7).why, /no score/);

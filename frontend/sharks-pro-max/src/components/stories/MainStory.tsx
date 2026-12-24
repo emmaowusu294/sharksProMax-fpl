@@ -1,3 +1,4 @@
+import FlyerLink from "@/components/flyers/FlyerLink";
 import { StoryArt } from "@/components/art/Art";
 import type { MainStory as Main } from "@/lib/stories/pick";
 import { bestFirst, type Moment, type StoryWeek } from "@/lib/stories/week";
@@ -15,11 +16,13 @@ interface MainStoryProps {
   meId?: number | null;
   // Without the scores. Home already shows them in the race.
   isShort?: boolean;
+  // For the link to a flyer.
+  flyers?: number | "newest" | null;
   onShow: (entry: LeaderboardEntry) => void;
 }
 
 // The big story of a gameweek. Its mood changes the layout and the shapes.
-export default function MainStory({ main, week, moment, label, meId, isShort = false, onShow }: MainStoryProps) {
+export default function MainStory({ main, week, moment, label, meId, isShort = false, flyers, onShow }: MainStoryProps) {
   return (
     <article
       className={styles.story}
@@ -28,6 +31,9 @@ export default function MainStory({ main, week, moment, label, meId, isShort = f
       data-calm={!main.isWin || undefined}
     >
       <StoryArt mood={main.mood} styles={styles} />
+      <span className={styles.corner}>
+        <FlyerLink story={main} gameweek={flyers} />
+      </span>
       <p className={styles.label}>{label ?? getLabel(main, week, moment)}</p>
       {!main.isWin && main.figure && <Figure text={main.figure} unit={main.unit} />}
       <h2>
@@ -48,7 +54,7 @@ function getLabel(main: Main, week: StoryWeek, moment: Moment): string {
 }
 
 // The score behind the story. Tap it to see how it was worked out.
-function Scores({ main, week, meId, onShow }: Omit<MainStoryProps, "moment" | "label" | "isShort">) {
+function Scores({ main, week, meId, onShow }: Omit<MainStoryProps, "moment" | "label" | "isShort" | "flyers">) {
   const people = bestFirst(week.entries.filter((entry) => entry.isIn));
 
   // A close week shows both scores. A shared one shows everybody in front.

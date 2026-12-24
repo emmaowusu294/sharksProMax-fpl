@@ -1,11 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import WinnerFlyer from "@/components/flyers/WinnerFlyer";
+import Link from "next/link";
 import EmptyState from "@/components/ui/EmptyState";
 import { ListSkeleton } from "@/components/ui/LoadingSkeleton";
 import Tabs from "@/components/ui/Tabs";
 import { useLineup } from "@/lib/live/useLineup";
+import { flyerAddress } from "@/lib/flyers/address";
 import { whyNoWinnerFlyer } from "@/lib/flyers/facts";
 import { getEntrants, getWinners, getWinnerTitle } from "@/lib/scores";
 import type { GameweekLeaderboard } from "@/lib/types";
@@ -24,11 +25,9 @@ interface GameweekBoardProps {
   title?: string;
   // Pages with a big story about the winner do not need the box as well.
   showWinner?: boolean;
-  // Pages that offer the winner flyer. It brings the newest table with it.
-  onNewer?: (board: GameweekLeaderboard) => void;
 }
 
-export default function GameweekBoard({ board, title, showWinner = false, onNewer }: GameweekBoardProps) {
+export default function GameweekBoard({ board, title, showWinner = false }: GameweekBoardProps) {
   const [view, setView] = useState<View>(board.hasEntries ? "entries" : "everyone");
   const { myTeam } = useMyTeam();
   const { show, sheet } = useScoreSheet();
@@ -63,10 +62,13 @@ export default function GameweekBoard({ board, title, showWinner = false, onNewe
         </div>
       )}
 
-      {/* The notices below already say why there is no winner yet. */}
-      {onNewer && whyNoWinnerFlyer(board) === null && (
-        <WinnerFlyer gameweek={board.gameweekId} className="btn-secondary w-full" onNewer={onNewer} />
-      )}
+      {/* Without a winner it starts with another story. */}
+      <Link
+        href={flyerAddress({ gameweek: board.gameweekId, story: whyNoWinnerFlyer(board) === null ? "winner" : null })}
+        className="btn-secondary w-full"
+      >
+        Create a flyer
+      </Link>
 
       <Tabs
         label="Who to show"

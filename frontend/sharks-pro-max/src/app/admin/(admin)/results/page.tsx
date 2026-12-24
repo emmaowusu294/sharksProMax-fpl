@@ -1,16 +1,19 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import MonthFlyer from "@/components/flyers/MonthFlyer";
-import WinnerFlyer from "@/components/flyers/WinnerFlyer";
+import Link from "next/link";
+import MonthFlyerLink from "@/components/flyers/MonthFlyerLink";
 import BoardNotice from "@/components/leaderboard/BoardNotice";
 import ErrorState from "@/components/ui/ErrorState";
+import GameweekPicker from "@/components/ui/GameweekPicker";
+import MonthPicker from "@/components/ui/MonthPicker";
 import {
   getGameweekLeaderboard,
   getMonthLeaderboard,
   getSeasonLeaderboard,
   getStoryHistory,
 } from "@/lib/api";
+import { flyerAddress } from "@/lib/flyers/address";
 import { whyNoWinnerFlyer } from "@/lib/flyers/facts";
 import { explainScore, makeWhatsAppText } from "@/lib/scores";
 import { pickStories } from "@/lib/stories/pick";
@@ -18,7 +21,6 @@ import { NO_HISTORY, getMoment, joinWeeks, type StoryHistory } from "@/lib/stori
 import type { GameweekLeaderboard } from "@/lib/types";
 import { useLoad } from "@/lib/useLoad";
 import CopyButton from "../components/CopyButton";
-import GameweekSelect from "../components/GameweekSelect";
 import SaveResults from "./SaveResults";
 
 export default function AdminResultsPage() {
@@ -39,7 +41,7 @@ export default function AdminResultsPage() {
     return { board, history };
   }, [chosen]);
 
-  const { data, setData, error, loading, reload } = useLoad(load);
+  const { data, error, loading, reload } = useLoad(load);
 
   const board = data?.board;
 
@@ -54,7 +56,7 @@ export default function AdminResultsPage() {
         <h2 className="mb-3 text-xl">Score breakdowns</h2>
 
         {newest && (
-          <GameweekSelect
+          <GameweekPicker
             value={chosen ?? newest}
             max={newest}
             onChange={setChosen}
@@ -78,12 +80,10 @@ export default function AdminResultsPage() {
             {board.hasEntries && (
               <div className="mt-3">
                 {whyNoWinnerFlyer(board) === null ? (
-                  <WinnerFlyer
-                    gameweek={board.gameweekId}
-                    className="btn-secondary w-full"
-                    onNewer={(newest) => setData((now) => now && { ...now, board: newest })}
-                    question="Are all the entries in? A late entry can change the winner."
-                  />
+                  // The flyer page asks if all the entries are in.
+                  <Link href={flyerAddress({ gameweek: board.gameweekId, story: "winner" })} className="btn-secondary w-full">
+                    Winner flyer
+                  </Link>
                 ) : (
                   <p className="text-[15px] text-purple-soft">{whyNoWinnerFlyer(board)}</p>
                 )}
@@ -128,7 +128,7 @@ async function findNewestMonth() {
 function MonthWinner() {
   const [month, setMonth] = useState<string | null>(null);
   const load = useCallback(() => (month ? getMonthLeaderboard(month) : findNewestMonth()), [month]);
-  const { data, setData, error, loading } = useLoad(load);
+  const { data, error, loading } = useLoad(load);
 
   return (
     <section className="mt-4 rounded-xl bg-white p-5">
@@ -139,17 +139,8 @@ function MonthWinner() {
 
       {!loading && data && (
         <div className="mt-3 flex flex-col gap-3">
-          <select
-            aria-label="Month"
-            value={data.title}
-            onChange={(event) => setMonth(event.target.value)}
-            className="field font-semibold"
-          >
-            {[...data.months].reverse().map((name) => (
-              <option key={name}>{name}</option>
-            ))}
-          </select>
-          <MonthFlyer board={data} onNewer={setData} />
+          <MonthPicker value={data.title} months={data.months} onChange={setMonth} />
+          <MonthFlyerLink board={data} />
         </div>
       )}
     </section>

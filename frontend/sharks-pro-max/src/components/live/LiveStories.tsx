@@ -1,3 +1,4 @@
+import FlyerLink from "@/components/flyers/FlyerLink";
 import StoryText from "@/components/stories/StoryText";
 import type { LiveStory } from "@/lib/live/pick";
 import type { StoryWeek } from "@/lib/stories/week";
@@ -25,20 +26,23 @@ export default function LiveStories({ stories, week, unseen, wide = false, onSho
           (item) => item.entryId === story.star && item.sharksPoints !== null,
         );
         const shared = {
-          "data-keep": story.id,
+          className: styles.card,
           "data-look": story.look,
           "data-mine": story.mine || undefined,
         };
         const body = <Body story={story} isNew={unseen.includes(story.id)} />;
 
         // A story about a team opens the score of that team.
-        return entry ? (
-          <button key={story.id} type="button" onClick={() => onShow(entry)} {...shared}>
-            {body}
-          </button>
-        ) : (
-          <div key={story.id} {...shared}>
-            {body}
+        return (
+          <div key={story.id} data-keep={story.id} className={styles.item}>
+            {entry ? (
+              <button type="button" onClick={() => onShow(entry)} {...shared}>
+                {body}
+              </button>
+            ) : (
+              <div {...shared}>{body}</div>
+            )}
+            <FlyerLink story={story} />
           </div>
         );
       })}

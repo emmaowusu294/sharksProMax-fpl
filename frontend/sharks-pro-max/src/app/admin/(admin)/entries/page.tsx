@@ -1,18 +1,19 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import FlyerButton from "@/components/flyers/FlyerButton";
+import { useRouter } from "next/navigation";
 import ErrorState from "@/components/ui/ErrorState";
+import GameweekPicker from "@/components/ui/GameweekPicker";
 import { useGameweek } from "@/context/GameweekContext";
 import { ApiError, getEntries, saveEntries } from "@/lib/api";
 import { makeEntriesText } from "@/lib/entries";
-import { makeDeadlineFlyer, whyNoDeadlineFlyer } from "@/lib/flyers/facts";
+import { flyerAddress } from "@/lib/flyers/address";
+import { whyNoDeadlineFlyer } from "@/lib/flyers/facts";
 import { matchesSearch } from "@/lib/names";
 import { formatTime } from "@/lib/scores";
 import type { EntryList } from "@/lib/types";
 import { useLoad } from "@/lib/useLoad";
 import CopyButton from "../components/CopyButton";
-import GameweekSelect from "../components/GameweekSelect";
 
 export default function AdminEntriesPage() {
   const { currentGameweek } = useGameweek();
@@ -28,6 +29,8 @@ export default function AdminEntriesPage() {
   const [search, setSearch] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const router = useRouter();
+  const [isStopped, setIsStopped] = useState(false);
 
   // When a list arrives, start with the ticks that are already saved.
   useEffect(() => {
@@ -64,11 +67,10 @@ export default function AdminEntriesPage() {
     });
   }
 
-  // The flyer counts what is saved right now, and the page shows the same.
-  async function loadDeadlineFlyer() {
-    const list = await getEntries(gameweek);
-    setData(list);
-    return makeDeadlineFlyer(list);
+  // The flyer counts what is saved, so the ticks must be saved first.
+  function openFlyer() {
+    setIsStopped(hasChanges);
+    if (!hasChanges) router.push(flyerAddress({ story: "deadline", deadline: gameweek }));
   }
 
   async function save(confirmLateChange: boolean) {
@@ -114,7 +116,7 @@ export default function AdminEntriesPage() {
       </h1>
 
       <div className="mt-5">
-        <GameweekSelect
+        <GameweekPicker
           value={gameweek}
           max={38}
           onChange={chooseGameweek}
@@ -156,14 +158,14 @@ export default function AdminEntriesPage() {
 
           {whyNoDeadlineFlyer(data) === null && (
             <div className="mt-3">
-              <FlyerButton
-                key={gameweek}
-                label="Deadline flyer"
-                className="btn-secondary w-full"
-                fileName={`gameweek-${gameweek}-deadline`}
-                load={loadDeadlineFlyer}
-                stop={hasChanges ? "You have changes that are not saved. Press Save first, then make the flyer." : null}
-              />
+              <button type="button" className="btn-secondary w-full" onClick={openFlyer}>
+                Deadline flyer
+              </button>
+              {isStopped && hasChanges && (
+                <p role="alert" className="mt-2 text-[15px] font-semibold text-pink-dark">
+                  You have changes that are not saved. Press Save first, then make the flyer.
+                </p>
+              )}
             </div>
           )}
 

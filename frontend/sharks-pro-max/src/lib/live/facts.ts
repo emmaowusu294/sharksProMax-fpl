@@ -63,9 +63,11 @@ export function gatherLiveFacts(
   weeks: StoryWeek[],
   meId: number | null,
   now: number,
+  // false: use the name of my team and not "you", for a flyer that others read.
+  saysYou = true,
 ): LiveFacts {
   const players = new Map(live.players.map((player) => [player.id, player]));
-  const name = makeNames(live.board.entries, meId);
+  const name = makeNames(live.board.entries, saysYou ? meId : null);
 
   const matchesOf = (player: LivePlayer) =>
     live.matches.filter((match) => match.home === player.club || match.away === player.club);

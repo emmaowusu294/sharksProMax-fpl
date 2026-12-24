@@ -1,4 +1,4 @@
-import { listNames, listTeams, ordinal, pts, unitOf } from "../stories/week";
+import { listNames, listTeams, ordinal, pointsDuel, pts, unitOf, type Duel } from "../stories/week";
 import { own, wordsFor } from "../stories/you";
 import type { LivePhase, LivePlayer } from "../types";
 import { dayOf, placeIn, placesBeforeToday, type LiveFacts, type Owned, type Side } from "./facts";
@@ -20,6 +20,8 @@ export interface Draft {
   unit?: string;
   // Two teams with a number each, for a "versus" story.
   sides?: { name: string; person?: string; value: number; unit: string }[];
+  // The two teams of a story about two teams, for the flyers.
+  duel?: Duel;
   // Whose score opens when you tap it.
   star?: number;
   // The player it is about. One player gets one story in the league part.
@@ -106,6 +108,8 @@ const topTwo = (facts: LiveFacts) => {
     : null;
 };
 
+const sideDuel = (...sides: Side[]) => pointsDuel(sides.map((side) => [side.entry.entryId, side.points]));
+
 const CHIPS: Record<string, string> = {
   "3xc": "Triple Captain",
   bboost: "Bench Boost",
@@ -125,7 +129,7 @@ const RACE: LiveKind[] = [
       const [a, b] = [first.left.length, second.left.length];
       if (a + b === 0) return [];
       return [{
-        key: "top", score: a === b ? 50 : 62 + Math.min(10, Math.abs(a - b) * 2), look: "versus",
+        duel: [{ entryId: first.entry.entryId, value: a, unit: leftUnit(a) }, { entryId: second.entry.entryId, value: b, unit: leftUnit(b) }], key: "top", score: a === b ? 50 : 62 + Math.min(10, Math.abs(a - b) * 2), look: "versus",
         label: "Players still to come",
         sides: [{ name: first.name, person: first.entry.managerName, value: a, unit: leftUnit(a) }, { name: second.name, person: second.entry.managerName, value: b, unit: leftUnit(b) }],
         say: a === b
@@ -155,7 +159,7 @@ const RACE: LiveKind[] = [
       const captain = next.times > 1 ? ` ${w.Their} captain, ${full(next.player)}, is still to come.` : "";
       const left = second.left.length;
       return [{
-        key: "top", score: f.live.phase === "between" ? 70 : 56, look: "number", label: "The race for first place", figure: `${gap + 1}`, unit: "more points needed", star: second.entry.entryId,
+        duel: sideDuel(first, second), key: "top", score: f.live.phase === "between" ? 70 : 56, look: "number", label: "The race for first place", figure: `${gap + 1}`, unit: "more points needed", star: second.entry.entryId,
         say: [
           [`${second.name} can still pass ${first.name}.`, `${w.They} need ${gap + 1} more than ${first.name} get from here, and have ${playersLeft(left)}.${captain}`],
           [`${second.name} are ${pts(gap)} behind ${first.name}, with ${playersLeft(left)}.`, `To take first place, ${w.they} need ${gap + 1} more than ${first.name} get from here.`],
@@ -542,7 +546,7 @@ const CHOICES: LiveKind[] = [
       const what = `${wordsFor(both).They} are first and second ${isLocked ? "in the season" : "so far"}`;
       const different = a.length === 1 ? "1 different player" : `${a.length} different players`;
       return [{
-        key: `${one.entry.entryId}-${two.entry.entryId}-${isLocked}`, look: "number", figure: `${same}`, unit: "of 11 players the same", label: "The top two teams", score: isLocked ? 70 : 48,
+        duel: isLocked ? pointsDuel(f.season.slice(0, 2).map((row) => [row.entryId, row.points]), "season ") : sideDuel(one, two), key: `${one.entry.entryId}-${two.entry.entryId}-${isLocked}`, look: "number", figure: `${same}`, unit: "of 11 players the same", label: "The top two teams", score: isLocked ? 70 : 48,
         say: [
           [`${both} have ${same === 0 ? "no players" : players(same)} in common.`, `${what}. ${one.name} have ${some(a)}. ${two.name} have ${some(b)}.`],
           [`${both} have ${different}.`, `${what}. ${one.name} have ${some(a)}. ${two.name} have ${some(b)}.`],
@@ -881,7 +885,7 @@ const ME: LiveKind[] = [
       const gap = me.points - rival.points;
       const left = f.live.phase === "done" ? "" : ` You have ${playersLeft(me.left.length)}, and ${rival.name} have ${rival.left.length === 0 ? "none" : rival.left.length}.`;
       return [{
-        key: rival.entry.entryId, star: rival.entry.entryId, look: "versus", label: "Your closest rival", score: 84,
+        duel: sideDuel(me, rival), key: rival.entry.entryId, star: rival.entry.entryId, look: "versus", label: "Your closest rival", score: 84,
         sides: [{ name: "You", value: me.points, unit: unitOf(me.points) }, { name: rival.name, person: rival.entry.managerName, value: rival.points, unit: unitOf(rival.points) }],
         say: gap === 0
           ? [
@@ -919,7 +923,7 @@ const ME: LiveKind[] = [
       const place = ordinal(placeIn(group, target));
       const theirs = `${target.name} have ${playersLeft(target.left.length)}`;
       return [{
-        key: target.entry.entryId, star: target.entry.entryId, look: "number", figure: `${gap}`, unit: `${unitOf(gap)} behind`, label: "Who you can catch", score: 76,
+        duel: sideDuel(me, target), key: target.entry.entryId, star: target.entry.entryId, look: "number", figure: `${gap}`, unit: `${unitOf(gap)} behind`, label: "Who you can catch", score: 76,
         say: [
           [`You can still catch ${target.name}.`, `${target.name} are ${place}, ${pts(gap)} ahead of you. You have ${playersLeft(me.left.length)}. ${theirs}.`],
           [`${target.name} are ${pts(gap)} ahead of you, in ${place} place.`, `You have ${playersLeft(me.left.length)}, so you can still get there. ${theirs}.`],
@@ -1038,7 +1042,7 @@ const ME: LiveKind[] = [
       const gap = Math.abs(other.points - mine.points);
       const name = f.name(other.entryId);
       return [{
-        key: other.entryId, look: "versus", label: "Your season", score: 78, star: undefined,
+        duel: pointsDuel([[mine.entryId, mine.points], [other.entryId, other.points]], "season "), key: other.entryId, look: "versus", label: "Your season", score: 78, star: undefined,
         sides: [{ name: "You", value: mine.points, unit: unitOf(mine.points) }, { name, person: f.live.board.entries.find((entry) => entry.entryId === other.entryId)?.managerName, value: other.points, unit: unitOf(other.points) }],
         say: above
           ? [

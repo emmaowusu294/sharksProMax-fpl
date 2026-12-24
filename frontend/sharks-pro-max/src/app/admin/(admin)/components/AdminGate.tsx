@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ApiError, checkAdminAuth } from "@/lib/api";
+import { rememberAdmin } from "@/lib/adminHint";
 import ErrorState from "@/components/ui/ErrorState";
 
 type AuthState = "checking" | "ok" | "failed";
@@ -18,10 +19,12 @@ export default function AdminGate({ children }: { children: React.ReactNode }) {
 
     try {
       await checkAdminAuth();
+      rememberAdmin(true);
       setAuth("ok");
     } catch (error) {
       // 401 means "not logged in", so go back to the login page.
       if (error instanceof ApiError && error.status === 401) {
+        rememberAdmin(false);
         router.replace("/admin");
         return;
       }

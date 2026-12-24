@@ -1,3 +1,4 @@
+import type { LeaderboardEntry } from "../types";
 import {
   bestFirst,
   findEntry,
@@ -5,11 +6,14 @@ import {
   ordinal,
   placeOf,
   played,
+  pointsDuel,
   pts,
   seasonPoints,
   unitOf,
+  type Duel,
   type Facts,
   type Moment,
+  type SeasonRow,
 } from "./week";
 import { own, type wordsFor } from "./you";
 
@@ -25,6 +29,8 @@ export interface Found {
   figure?: string;
   // What that number counts, like "points ahead". Never a number alone.
   unit?: string;
+  // Only when the story is about two teams.
+  duel?: Duel;
   // The words and numbers for the sentences.
   a: string;
   b?: string;
@@ -60,6 +66,10 @@ export interface Kind {
 const word = (count: number) => ["zero", "one", "two", "three", "four", "five"][count] ?? `${count}`;
 
 const pointsOf = (entry: { sharksPoints: number | null }) => entry.sharksPoints ?? 0;
+const weekDuel = (...entries: LeaderboardEntry[]) =>
+  pointsDuel(entries.map((entry) => [entry.entryId, pointsOf(entry)]));
+const seasonDuel = (...rows: SeasonRow[]) =>
+  pointsDuel(rows.map((row) => [row.entryId, row.points]), "season ");
 const AFTER: Moment[] = ["final"];
 const DURING: Moment[] = ["live"];
 const BOTH: Moment[] = ["live", "final"];
@@ -135,7 +145,7 @@ const WINS: Kind[] = [
     find: (f) => {
       const winner = oneWinner(f);
       return winner && f.second && f.gap >= 15
-        ? { score: 70 + Math.min(25, f.gap), stars: [winner.entryId], a: f.name(winner.entryId), b: f.name(f.second.entryId), n: f.gap, m: pointsOf(winner) }
+        ? { score: 70 + Math.min(25, f.gap), duel: weekDuel(winner, f.second), stars: [winner.entryId], a: f.name(winner.entryId), b: f.name(f.second.entryId), n: f.gap, m: pointsOf(winner) }
         : null;
     },
     say: [
@@ -150,7 +160,7 @@ const WINS: Kind[] = [
     find: (f) => {
       const winner = oneWinner(f);
       return winner && f.second && f.gap === 1
-        ? { score: 91, stars: [winner.entryId], a: f.name(winner.entryId), b: f.name(f.second.entryId), n: pointsOf(winner), m: pointsOf(f.second) }
+        ? { score: 91, duel: weekDuel(winner, f.second), stars: [winner.entryId], a: f.name(winner.entryId), b: f.name(f.second.entryId), n: pointsOf(winner), m: pointsOf(f.second) }
         : null;
     },
     say: [
@@ -165,7 +175,7 @@ const WINS: Kind[] = [
     find: (f) => {
       const winner = oneWinner(f);
       return winner && f.second && (f.gap === 2 || f.gap === 3)
-        ? { score: 62, stars: [winner.entryId], a: f.name(winner.entryId), b: f.name(f.second.entryId), n: f.gap, m: pointsOf(winner) }
+        ? { score: 62, duel: weekDuel(winner, f.second), stars: [winner.entryId], a: f.name(winner.entryId), b: f.name(f.second.entryId), n: f.gap, m: pointsOf(winner) }
         : null;
     },
     say: [
@@ -179,7 +189,7 @@ const WINS: Kind[] = [
     type: "shared-win", theme: "race", when: AFTER, mood: "shared",
     find: (f) =>
       f.week.hasEntries && f.winners.length > 1
-        ? { score: 93, stars: f.winners.map((w) => w.entryId), a: listTeams(f.winners.map((w) => f.name(w.entryId))), n: pointsOf(f.winners[0]), m: f.winners.length }
+        ? { score: 93, duel: f.winners.length === 2 ? weekDuel(...f.winners) : undefined, stars: f.winners.map((w) => w.entryId), a: listTeams(f.winners.map((w) => f.name(w.entryId))), n: pointsOf(f.winners[0]), m: f.winners.length }
         : null,
     say: [
       (t) => [`${t.a} shared the win.`, `${t.n} points each in gameweek ${t.gw}.`],
@@ -330,7 +340,7 @@ const WINS: Kind[] = [
     find: (f) => {
       const winner = oneWinner(f);
       return winner && f.second
-        ? { score: 40, stars: [winner.entryId], a: f.name(winner.entryId), b: f.name(f.second.entryId), n: f.gap, m: pointsOf(winner) }
+        ? { score: 40, duel: weekDuel(winner, f.second), stars: [winner.entryId], a: f.name(winner.entryId), b: f.name(f.second.entryId), n: f.gap, m: pointsOf(winner) }
         : null;
     },
     say: [
@@ -367,7 +377,7 @@ const LIVE: Kind[] = [
     find: (f) => {
       const leader = oneWinner(f);
       return leader && f.second && f.gap >= 15
-        ? { score: 85, stars: [leader.entryId], a: f.name(leader.entryId), b: f.name(f.second.entryId), n: f.gap, m: pointsOf(leader) }
+        ? { score: 85, duel: weekDuel(leader, f.second), stars: [leader.entryId], a: f.name(leader.entryId), b: f.name(f.second.entryId), n: f.gap, m: pointsOf(leader) }
         : null;
     },
     say: [
@@ -382,7 +392,7 @@ const LIVE: Kind[] = [
     find: (f) => {
       const leader = oneWinner(f);
       return leader && f.second && f.gap <= 3
-        ? { score: 82, stars: [leader.entryId], a: f.name(leader.entryId), b: f.name(f.second.entryId), n: f.gap, m: pointsOf(leader) }
+        ? { score: 82, duel: weekDuel(leader, f.second), stars: [leader.entryId], a: f.name(leader.entryId), b: f.name(f.second.entryId), n: f.gap, m: pointsOf(leader) }
         : null;
     },
     say: [
@@ -396,7 +406,7 @@ const LIVE: Kind[] = [
     type: "live-shared", theme: "race", when: DURING, mood: "shared",
     find: (f) =>
       f.week.hasEntries && f.winners.length > 1
-        ? { score: 84, stars: f.winners.map((w) => w.entryId), a: listTeams(f.winners.map((w) => f.name(w.entryId))), n: pointsOf(f.winners[0]), m: f.winners.length }
+        ? { score: 84, duel: f.winners.length === 2 ? weekDuel(...f.winners) : undefined, stars: f.winners.map((w) => w.entryId), a: listTeams(f.winners.map((w) => f.name(w.entryId))), n: pointsOf(f.winners[0]), m: f.winners.length }
         : null,
     say: [
       (t) => [`${t.a} share the lead.`, `${t.n} points each so far. It is not final yet.`],
@@ -410,7 +420,7 @@ const LIVE: Kind[] = [
     find: (f) => {
       const leader = oneWinner(f);
       return leader && f.second
-        ? { score: 40, stars: [leader.entryId], a: f.name(leader.entryId), b: f.name(f.second.entryId), n: f.gap, m: pointsOf(f.second) }
+        ? { score: 40, duel: weekDuel(leader, f.second), stars: [leader.entryId], a: f.name(leader.entryId), b: f.name(f.second.entryId), n: f.gap, m: pointsOf(f.second) }
         : null;
     },
     say: [
@@ -463,7 +473,7 @@ const BEFORE: Kind[] = [
       const [first, second, third] = f.seasonBefore;
       const gap = first && second ? first.points - second.points : 0;
       return gap > 0 && second.points > (third?.points ?? -99) && isInNow(f, first.entryId) && isInNow(f, second.entryId)
-        ? { score: 76, stars: [first.entryId, second.entryId], figure: `${gap}`, unit: `${unitOf(gap)} apart`, a: f.name(first.entryId), b: f.name(second.entryId), n: gap, m: first.points }
+        ? { score: 76, duel: seasonDuel(first, second), stars: [first.entryId, second.entryId], figure: `${gap}`, unit: `${unitOf(gap)} apart`, a: f.name(first.entryId), b: f.name(second.entryId), n: gap, m: first.points }
         : null;
     },
     say: [
@@ -484,7 +494,7 @@ const BEFORE: Kind[] = [
         .filter(({ one, two, gap }) => gap <= 10 && isInNow(f, one.entryId) && isInNow(f, two.entryId))
         .sort((x, y) => x.gap - y.gap || x.place - y.place);
       return pair && f.earlier.length >= 3
-        ? { score: 60, stars: [pair.one.entryId, pair.two.entryId], figure: `${pair.gap}`, unit: `${unitOf(pair.gap)} apart`, a: listTeams([f.name(pair.one.entryId), f.name(pair.two.entryId)]), n: pair.gap }
+        ? { score: 60, duel: seasonDuel(pair.one, pair.two), stars: [pair.one.entryId, pair.two.entryId], figure: `${pair.gap}`, unit: `${unitOf(pair.gap)} apart`, a: listTeams([f.name(pair.one.entryId), f.name(pair.two.entryId)]), n: pair.gap }
         : null;
     },
     say: [
@@ -538,7 +548,7 @@ const BEFORE: Kind[] = [
       const [first, second] = f.seasonBefore;
       const gap = first && second ? first.points - second.points : 99;
       return gap > 0 && gap <= 20
-        ? { score: 74 - gap, stars: [second.entryId, first.entryId], figure: `${gap}`, unit: `${unitOf(gap)} apart`, a: f.name(first.entryId), b: f.name(second.entryId), n: gap, m: first.points }
+        ? { score: 74 - gap, duel: seasonDuel(first, second), stars: [second.entryId, first.entryId], figure: `${gap}`, unit: `${unitOf(gap)} apart`, a: f.name(first.entryId), b: f.name(second.entryId), n: gap, m: first.points }
         : null;
     },
     say: [
@@ -564,7 +574,7 @@ const BEFORE: Kind[] = [
       const [first, second] = addMonth(f, false);
       const gap = first && second ? first.points - second.points : 0;
       return gap > 0 && gap <= 25
-        ? { score: 50, stars: [first.entryId], figure: `+${gap}`, unit: `${unitOf(gap)} ahead`, a: f.name(first.entryId), b: f.name(second.entryId), n: gap, m: 0 }
+        ? { score: 50, duel: pointsDuel([[first.entryId, first.points], [second.entryId, second.points]], " this month"), stars: [first.entryId], figure: `+${gap}`, unit: `${unitOf(gap)} ahead`, a: f.name(first.entryId), b: f.name(second.entryId), n: gap, m: 0 }
         : null;
     },
     say: [
@@ -647,7 +657,7 @@ const RACE: Kind[] = [
         list[index + 1] && pointsOf(list[index + 1]) === pointsOf(entry));
       const group = list.filter((entry) => first && pointsOf(entry) === pointsOf(first));
       return first && group.length === 2
-        ? { score: 48, stars: group.map((entry) => entry.entryId), figure: `${pointsOf(first)}`, unit: `${unitOf(pointsOf(first))} each`, a: f.name(group[0].entryId), b: f.name(group[1].entryId), n: pointsOf(first), m: placeOf(list, first) }
+        ? { score: 48, duel: weekDuel(...group), stars: group.map((entry) => entry.entryId), figure: `${pointsOf(first)}`, unit: `${unitOf(pointsOf(first))} each`, a: f.name(group[0].entryId), b: f.name(group[1].entryId), n: pointsOf(first), m: placeOf(list, first) }
         : null;
     },
     say: [
@@ -664,7 +674,7 @@ const RACE: Kind[] = [
       const old = f.seasonBefore[0];
       return first && old && f.earlier.length >= 2 && first.entryId !== old.entryId &&
         first.points > (second?.points ?? 0) && f.seasonBefore[1]?.points !== old.points
-        ? { score: 80, stars: [first.entryId], figure: "1st", unit: "in the season", a: f.name(first.entryId), b: f.name(old.entryId), n: first.points, m: first.points - second.points }
+        ? { score: 80, duel: seasonDuel(first, f.seasonNow.find((row) => row.entryId === old.entryId)!), stars: [first.entryId], figure: "1st", unit: "in the season", a: f.name(first.entryId), b: f.name(old.entryId), n: first.points, m: first.points - second.points }
         : null;
     },
     say: [
@@ -698,7 +708,7 @@ const RACE: Kind[] = [
       const before = f.seasonBefore[0] && f.seasonBefore[1] ? f.seasonBefore[0].points - f.seasonBefore[1].points : 0;
       const now = first && second ? first.points - second.points : 0;
       return first?.entryId === f.seasonBefore[0]?.entryId && before - now >= 10 && now > 0
-        ? { score: rateGapChange(before - now) + (before - now < 30 ? 3 : 0), stars: [second.entryId], figure: `${now}`, unit: `${unitOf(now)} apart`, a: f.name(second.entryId), b: f.name(first.entryId), n: now, m: before }
+        ? { score: rateGapChange(before - now) + (before - now < 30 ? 3 : 0), duel: seasonDuel(second, first), stars: [second.entryId], figure: `${now}`, unit: `${unitOf(now)} apart`, a: f.name(second.entryId), b: f.name(first.entryId), n: now, m: before }
         : null;
     },
     say: [
@@ -792,7 +802,7 @@ const CHIPS: Kind[] = [
       const other = winner && f.people.find((entry) =>
         pointsOf(entry) < pointsOf(winner) && removed(entry) > 0 && pointsOf(entry) + removed(entry) > pointsOf(winner) + removed(winner));
       return f.week.hasEntries && other
-        ? { score: 78, stars: [other.entryId], figure: `\u2212${removed(other)}`, unit: `chip ${unitOf(removed(other))}`, a: f.name(other.entryId), b: f.name(winner.entryId), n: removed(other), m: pointsOf(other) }
+        ? { score: 78, duel: weekDuel(other, winner), stars: [other.entryId], figure: `\u2212${removed(other)}`, unit: `chip ${unitOf(removed(other))}`, a: f.name(other.entryId), b: f.name(winner.entryId), n: removed(other), m: pointsOf(other) }
         : null;
     },
     say: [
@@ -976,7 +986,7 @@ const GROUP: Kind[] = [
       const before = f.seasonBefore[0] && f.seasonBefore[1] ? f.seasonBefore[0].points - f.seasonBefore[1].points : 0;
       const now = first && second ? first.points - second.points : 0;
       return f.earlier.length >= 2 && first?.entryId === f.seasonBefore[0]?.entryId && now - before >= 10
-        ? { score: rateGapChange(now - before), stars: [first.entryId], figure: `+${now}`, unit: `${unitOf(now)} ahead`, a: f.name(first.entryId), b: f.name(second.entryId), n: now, m: before }
+        ? { score: rateGapChange(now - before), duel: seasonDuel(first, second), stars: [first.entryId], figure: `+${now}`, unit: `${unitOf(now)} ahead`, a: f.name(first.entryId), b: f.name(second.entryId), n: now, m: before }
         : null;
     },
     say: [
@@ -1095,7 +1105,7 @@ const PEOPLE: Kind[] = [
       for (const one of top) {
         for (const two of top) {
           if (one.entryId < two.entryId && Math.abs(pointsOf(one) - pointsOf(two)) <= 3 && near(one.entryId, two.entryId) === 4) {
-            return { score: 57, stars: [one.entryId, two.entryId], figure: `${Math.abs(pointsOf(one) - pointsOf(two))}`, unit: `${unitOf(Math.abs(pointsOf(one) - pointsOf(two)))} apart`, a: f.name(one.entryId), b: f.name(two.entryId), n: near(one.entryId, two.entryId), m: Math.abs(pointsOf(one) - pointsOf(two)) };
+            return { score: 57, duel: weekDuel(one, two), stars: [one.entryId, two.entryId], figure: `${Math.abs(pointsOf(one) - pointsOf(two))}`, unit: `${unitOf(Math.abs(pointsOf(one) - pointsOf(two)))} apart`, a: f.name(one.entryId), b: f.name(two.entryId), n: near(one.entryId, two.entryId), m: Math.abs(pointsOf(one) - pointsOf(two)) };
           }
         }
       }
@@ -1123,7 +1133,7 @@ const PEOPLE: Kind[] = [
           return a && b && pointsOf(a) > pointsOf(b);
         });
         if (lostAll) {
-          return { score: 56, stars: [below.entryId, above.entryId], figure: `+${pointsOf(below) - pointsOf(above)}`, unit: `${unitOf(pointsOf(below) - pointsOf(above))} more`, a: f.name(below.entryId), b: f.name(above.entryId), n: 4, m: pointsOf(below) - pointsOf(above) };
+          return { score: 56, duel: weekDuel(below, above), stars: [below.entryId, above.entryId], figure: `+${pointsOf(below) - pointsOf(above)}`, unit: `${unitOf(pointsOf(below) - pointsOf(above))} more`, a: f.name(below.entryId), b: f.name(above.entryId), n: 4, m: pointsOf(below) - pointsOf(above) };
         }
       }
       return null;

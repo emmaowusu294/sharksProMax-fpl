@@ -1,0 +1,31 @@
+/* 44 by 44 to tap, with a small icon in the middle. */
+.link {
+  position: absolute;
+  top: var(--flyer-top, 0);
+  right: var(--flyer-right, 0);
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: var(--purple);
+}
+
+.link svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.link:active {
+  transform: scale(0.94);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .link:hover {
+    background: rgb(42 12 102 / 10%);
+  }
+}

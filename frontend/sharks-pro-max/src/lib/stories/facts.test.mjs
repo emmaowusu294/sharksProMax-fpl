@@ -363,6 +363,16 @@ test("the second calculation agrees with every story and every wording", () => {
           if (real.m !== undefined) assert.equal(found.m, value(real.m), `${where}: m`);
           if (real.figure) assert.equal(found.figure, real.figure, `${where}: figure`);
 
+          // The two teams and their numbers on a flyer.
+          for (const side of raw.duel ?? []) {
+            const all = moment === "before" ? r.before : r.after;
+            const points = side.unit.startsWith("season") ? all.get(side.entryId)
+              : side.unit.endsWith("this month") ? r.month(r.old).get(side.entryId) : r.score(r.now, side.entryId);
+            assert.equal(side.value, points, `${where}: the flyer has another number`);
+            const text = kind.say.map((say) => plain(read(say, raw, gameweek).join(" "))).join(" ");
+            assert.ok(text.includes(nameOf(side.entryId)), `${where}: ${nameOf(side.entryId)} is not in the story`);
+          }
+
           // Now read every wording. It may only use names and numbers that the
           // second calculation knows.
           const people = [...(real.list ?? real.who ?? []), who, idOf(found.b)].filter(Boolean);

@@ -16,15 +16,17 @@
   story. During matches it shows three live stories. Nothing is said twice.
 - Read every story of the week on the Stories page.
 - See who is in for the next gameweek, before the deadline.
-- Put the site on the Home Screen of a phone.
+- Find a team by typing any part of its name, or of the person.
+- Put the site on the Home Screen of a phone. The app is called "Sharks FPL" there.
 - See a page for each member, with their team on a pitch for any gameweek.
 - Compare two teams in any gameweek, and share the link.
 - See every gameweek and month winner of a season, and who has the most wins.
 - See last season's top 3 while a new season has not started.
 - Ask to join the site.
 - See saved results and pitches when FPL is down.
-- Share a flyer of a gameweek winner or the manager of the month, and a card of
-  any team's week.
+- Turn any story, the gameweek winner, the manager of the month or a team's week
+  into a flyer, on one page with three steps: the story, the design and the size.
+  People choose, but they cannot change the words.
 - Admin can approve and remove members, tick weekly entries, see how scores
   were worked out, save results, copy the results or the entries list for WhatsApp,
   and share a flyer for the next deadline.
@@ -37,6 +39,8 @@
 ## Must always be true
 
 - Works well on a phone that is 360px wide.
+- A flyer only says what the app says, with the same numbers. While scores can
+  change, it says "Not final" with the time.
 - No public page or endpoint shows private details such as emails or phone
   numbers.
 - Admin login attempts are limited.

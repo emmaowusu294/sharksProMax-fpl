@@ -14,6 +14,7 @@ match details.
 - A page for each member: weekly points, rank, captain and chips
 - Fixtures, scores, goals and assists for every gameweek
 - Saved results, so the tables still work when FPL is down
+- Flyers for WhatsApp, made from the real stories and scores
 - Admin pages for members, weekly entries and results
 
 Members do not log in. "This is me" only remembers your team on your phone.

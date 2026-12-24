@@ -6,6 +6,7 @@ import PagePanel from "@/components/layout/PagePanel";
 import EmptyState from "@/components/ui/EmptyState";
 import ErrorState from "@/components/ui/ErrorState";
 import { ListSkeleton } from "@/components/ui/LoadingSkeleton";
+import Picker from "@/components/ui/Picker";
 import MostWins from "@/components/winners/MostWins";
 import WinnerList from "@/components/winners/WinnerList";
 import { ApiError, getWinners } from "@/lib/api";
@@ -37,16 +38,12 @@ export default function WinnersPage() {
       <PageContainer className="flex max-w-3xl flex-col gap-8">
         {/* Only when there is something to choose from. */}
         {winners && winners.seasons.length > 1 && (
-          <select
-            aria-label="Season"
+          <Picker
+            label="Season"
             value={winners.season}
-            onChange={(event) => setSeason(event.target.value)}
-            className="field font-semibold"
-          >
-            {winners.seasons.map((name) => (
-              <option key={name}>{name}</option>
-            ))}
-          </select>
+            options={winners.seasons.map((name) => ({ value: name, title: name }))}
+            onPick={setSeason}
+          />
         )}
 
         {loading && !winners && <ListSkeleton />}

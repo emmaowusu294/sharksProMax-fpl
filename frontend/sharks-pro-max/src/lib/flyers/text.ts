@@ -1,3 +1,5 @@
+import { isolate, splitTeams } from "../stories/you";
+
 // Writing on a canvas. A canvas knows nothing about line breaks, long names or
 // letters that a phone cannot draw, so all of that is here.
 
@@ -71,7 +73,7 @@ export function put(pen: Pen, text: string, x: number, y: number, { size, weight
   pen.ctx.fillText(text, x, y);
 }
 
-interface Room {
+export interface Room {
   size: number;
   // The smallest size before we break a long word.
   min: number;
@@ -162,6 +164,71 @@ export function putFitted(pen: Pen, fitted: Fitted, x: number, y: number, color:
   return top;
 }
 
+// A sentence that starts on the left, also when an Arabic name is in it.
+export interface Sentence {
+  fitted: Fitted;
+  // One for each letter of the whole text: the team name it is part of.
+  teams: (string | null)[];
+  text: string;
+}
+
+export function fitSentence(pen: Pen, raw: string, room: Room): Sentence {
+  const teams: (string | null)[] = [];
+  let text = "";
+
+  for (const part of splitTeams(raw)) {
+    // The spaces around a name must stay, and "safe" takes them away.
+    const [, before, middle, after] = /^(\s*)([\s\S]*?)(\s*)$/.exec(part.text)!;
+    const clean = `${before}${middle && pen.safe(part.isTeam ? isolate(middle) : middle)}${after}`;
+    text += clean;
+    for (let i = 0; i < clean.length; i++) teams.push(part.isTeam ? part.text : null);
+  }
+
+  return { fitted: fit(pen, text, room), teams, text };
+}
+
+// teamColor: the colour of each team name.
+export function putSentence(
+  pen: Pen, { fitted, teams, text }: Sentence, x: number, y: number, color: string, teamColor: (team: string) => string,
+): number {
+  const { ctx } = pen;
+  let top = y;
+  let from = 0;
+
+  for (const line of fitted.lines) {
+    const start = Math.max(0, text.indexOf(line.text, from));
+    from = start + line.text.length;
+    const base = top + line.up;
+
+    setFont(pen, line.text, fitted.size, fitted.weight);
+    ctx.direction = "ltr";
+    ctx.textAlign = "left";
+    ctx.textBaseline = "alphabetic";
+
+    if (RTL.test(line.text)) {
+      // The letters are not in the order of the screen, so it stays one colour.
+      ctx.fillStyle = color;
+      ctx.fillText(line.text, x, base);
+    } else {
+      let left = x;
+      for (let i = 0; i < line.text.length; ) {
+        let end = i + 1;
+        while (end < line.text.length && teams[start + end] === teams[start + i]) end++;
+        const piece = line.text.slice(i, end);
+        const team = teams[start + i];
+        ctx.fillStyle = team === null ? color : teamColor(team);
+        ctx.fillText(piece, left, base);
+        left += ctx.measureText(piece).width;
+        i = end;
+      }
+    }
+
+    top += line.up + line.down;
+  }
+
+  return top;
+}
+
 // Phones draw an empty box for a letter that none of their fonts has. We draw
 // each unusual letter once, very small, and compare it with such a box. If it
 // is one, a plain letter takes its place: 𝐵 becomes B.
@@ -183,7 +250,7 @@ export function makeSafe(family: string): (text: string) => string {
   const box = picture("\u0378");
 
   const canDraw = (letter: string) => {
-    if (PLAIN.test(letter) || /^[\s\u200B-\u200F\uFE0F]*$/.test(letter)) return true;
+    if (PLAIN.test(letter) || /^[\s\u200B-\u200F\u2066-\u2069\uFE0F]*$/.test(letter)) return true;
     if (!known.has(letter)) {
       const drawn = picture(letter);
       known.set(letter, drawn !== box && drawn !== empty);

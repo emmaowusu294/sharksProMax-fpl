@@ -2,13 +2,15 @@
 
 import { useCallback, useState } from "react";
 import Link from "next/link";
-import MonthFlyer from "@/components/flyers/MonthFlyer";
+import MonthFlyerLink from "@/components/flyers/MonthFlyerLink";
 import PageContainer from "@/components/layout/PageContainer";
 import PagePanel from "@/components/layout/PagePanel";
 import GameweekBoard from "@/components/leaderboard/GameweekBoard";
 import PeriodBoard from "@/components/leaderboard/PeriodBoard";
 import ErrorState from "@/components/ui/ErrorState";
 import { ListSkeleton } from "@/components/ui/LoadingSkeleton";
+import GameweekPicker from "@/components/ui/GameweekPicker";
+import MonthPicker from "@/components/ui/MonthPicker";
 import Tabs from "@/components/ui/Tabs";
 import {
   getGameweekLeaderboard,
@@ -66,31 +68,18 @@ function GameweekView() {
     return board;
   }, [gameweek]);
 
-  const { data, setData, error, loading, reload } = useLoad(load);
+  const { data, error, loading, reload } = useLoad(load);
 
   return (
     <>
       {newest && (
-        <select
-          aria-label="Gameweek"
-          value={gameweek ?? newest}
-          onChange={(event) => setGameweek(Number(event.target.value))}
-          className="field font-semibold"
-        >
-          {Array.from({ length: newest }, (_, index) => newest - index).map(
-            (id) => (
-              <option key={id} value={id}>
-                Gameweek {id}
-              </option>
-            ),
-          )}
-        </select>
+        <GameweekPicker value={gameweek ?? newest} max={newest} onChange={setGameweek} />
       )}
 
       {loading ? (
         <ListSkeleton />
       ) : data ? (
-        <GameweekBoard board={data} showWinner onNewer={setData} />
+        <GameweekBoard board={data} showWinner />
       ) : (
         <ErrorState description={error ?? undefined} onRetry={reload} />
       )}
@@ -128,28 +117,19 @@ function MonthView() {
     return newest ? getMonthLeaderboard(newest) : season;
   }, [month]);
 
-  const { data, setData, error, loading, reload } = useLoad(load);
+  const { data, error, loading, reload } = useLoad(load);
 
   return (
     <>
       {data && (
-        <select
-          aria-label="Month"
-          value={data.title}
-          onChange={(event) => setMonth(event.target.value)}
-          className="field font-semibold"
-        >
-          {[...data.months].reverse().map((name) => (
-            <option key={name}>{name}</option>
-          ))}
-        </select>
+        <MonthPicker value={data.title} months={data.months} onChange={setMonth} />
       )}
 
       {loading ? (
         <ListSkeleton />
       ) : data ? (
         <>
-          <MonthFlyer board={data} onNewer={setData} />
+          <MonthFlyerLink board={data} />
           <PeriodBoard board={data} />
         </>
       ) : (

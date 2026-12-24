@@ -8,7 +8,33 @@
   padding: 14px 20px;
 }
 
-.feed > * {
+/* The card, and the small icon for a flyer in its corner. */
+.item {
+  --flyer-top: 2px;
+  --flyer-right: 6px;
+
+  position: relative;
+  min-width: 0;
+}
+
+.item:has(> [data-look="line"]) {
+  --flyer-top: -6px;
+  --flyer-right: -4px;
+}
+
+/* The first line keeps clear of the icon. */
+.card > :first-child:not(.words, .sides) {
+  padding-right: 30px;
+}
+
+.card > .words:first-child b::before {
+  content: "";
+  float: right;
+  width: 30px;
+  height: 1em;
+}
+
+.card {
   display: grid;
   align-content: start;
   width: 100%;
@@ -66,20 +92,20 @@
 
 /* ---- line: only words, with a rule on the left ---- */
 
-.feed > [data-look="line"] {
+.card[data-look="line"] {
   padding: 6px 0 6px 16px;
   border-left: 4px solid #b797f2;
 }
 
 /* ---- number: the figure is the story ---- */
 
-.feed > [data-look="number"] {
+.card[data-look="number"] {
   padding: 16px 20px 18px;
   border-radius: 4px 28px 4px 4px;
   background: var(--lilac-deep);
 }
 
-.feed > [data-look="number"] .figure {
+.card[data-look="number"] .figure {
   display: flex;
   align-items: baseline;
   gap: 8px;
@@ -88,14 +114,14 @@
 }
 
 /* A long label takes two short lines next to the number. */
-.feed > [data-look="number"] .figure small {
+.card[data-look="number"] .figure small {
   min-width: 0;
   line-height: 1.2;
 }
 
 /* ---- player: white, with the points on the right ---- */
 
-.feed > [data-look="player"] {
+.card[data-look="player"] {
   grid-template-columns: 1fr auto;
   column-gap: 16px;
   padding: 14px 18px 16px 20px;
@@ -103,12 +129,12 @@
   background: #fff;
 }
 
-.feed > [data-look="player"] .label {
+.card[data-look="player"] .label {
   grid-column: 1 / -1;
   margin-bottom: 4px;
 }
 
-.feed > [data-look="player"] .figure {
+.card[data-look="player"] .figure {
   grid-column: 2;
   grid-row: 2;
   align-self: start;
@@ -117,21 +143,21 @@
   text-align: right;
 }
 
-.feed > [data-look="player"] .figure small {
+.card[data-look="player"] .figure small {
   display: block;
   margin-top: 3px;
   font-size: 14px;
   line-height: 1.15;
 }
 
-.feed > [data-look="player"] .words {
+.card[data-look="player"] .words {
   grid-column: 1;
   grid-row: 2;
 }
 
 /* ---- versus: two scores side by side ---- */
 
-.feed > [data-look="versus"] {
+.card[data-look="versus"] {
   padding: 14px 20px 18px;
   border-radius: 28px 4px 4px 4px;
   background: #fff;
@@ -187,11 +213,11 @@
 }
 
 /* Cyan always means you. */
-.feed > [data-mine] {
+.card[data-mine] {
   border-color: var(--cyan);
 }
 
-.feed > [data-mine]:is([data-look="number"], [data-look="player"]) {
+.card[data-mine]:is([data-look="number"], [data-look="player"]) {
   background: var(--cyan-pale);
 }
 
@@ -201,7 +227,7 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .feed > button:hover .words b {
+  button.card:hover .words b {
     text-decoration: underline;
     text-underline-offset: 3px;
   }

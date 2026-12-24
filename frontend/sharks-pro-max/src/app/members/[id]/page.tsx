@@ -3,7 +3,6 @@
 import { useCallback, useRef } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import WeekFlyer from "@/components/flyers/WeekFlyer";
 import BoardNotice from "@/components/leaderboard/BoardNotice";
 import ScoreBadges from "@/components/leaderboard/ScoreBadges";
 import PageContainer from "@/components/layout/PageContainer";
@@ -16,10 +15,9 @@ import styles from "@/components/stories/stories.module.css";
 import ErrorState from "@/components/ui/ErrorState";
 import { ListSkeleton } from "@/components/ui/LoadingSkeleton";
 import { getMember, getStoryHistory } from "@/lib/api";
-import { loadWeek } from "@/lib/flyers/week";
+import { flyerAddress } from "@/lib/flyers/address";
 import { explainScore } from "@/lib/scores";
-import { writeMemberStory } from "@/lib/stories/member";
-import { gatherFacts } from "@/lib/stories/week";
+import { findWins, writeMemberStory } from "@/lib/stories/member";
 import type { MemberWeek } from "@/lib/types";
 import { useLoad } from "@/lib/useLoad";
 import { useMyTeam } from "@/lib/useMyTeam";
@@ -58,14 +56,6 @@ export default function MemberPage() {
     [member, entryId, setData],
   );
 
-  // The page then shows the same scores as the card.
-  async function loadCard() {
-    const week = await loadWeek(entryId);
-    setData((now) => now && { ...now, member: week.member });
-
-    return week;
-  }
-
   if (!data || !member) {
     return (
       <main>
@@ -79,7 +69,7 @@ export default function MemberPage() {
 
   const { weeks } = data;
   const isMe = myTeam === member.entryId;
-  const story = writeMemberStory(member, isMe, getWins(member.entryId, weeks));
+  const story = writeMemberStory(member, isMe, findWins(member.entryId, weeks));
 
   return (
     <main>
@@ -101,12 +91,12 @@ export default function MemberPage() {
             >
               Compare
             </Link>
-            <WeekFlyer
-              entryId={member.entryId}
-              isMe={isMe}
-              className="min-h-12 rounded-xl border-2 border-white px-5 font-bold"
-              load={loadCard}
-            />
+            <Link
+              href={flyerAddress({ story: "my-week", team: member.entryId })}
+              className="inline-flex min-h-12 items-center rounded-xl border-2 border-white px-5 font-bold"
+            >
+              {isMe ? "Share my week" : "Share this week"}
+            </Link>
           </div>
         )}
       </PagePanel>
@@ -121,7 +111,7 @@ export default function MemberPage() {
           {story.lines.length > 0 && (
             <div className={`${styles.shorts} -mx-5`}>
               {story.lines.map((line) => (
-                <div key={line.headline}>
+                <div key={line.headline} className={styles.row}>
                   <Figure text={line.figure} unit={line.unit} />
                   <span className={styles.words}>
                     <b>{line.headline}</b>
@@ -161,14 +151,6 @@ export default function MemberPage() {
       </PageContainer>
     </main>
   );
-}
-
-type Weeks = Parameters<typeof gatherFacts>[0];
-
-function getWins(entryId: number, weeks: Weeks): number[] {
-  return weeks
-    .filter((week) => gatherFacts([week], week.gameweek).winners.some((entry) => entry.entryId === entryId))
-    .map((week) => week.gameweek);
 }
 
 function Stat({ label, value }: { label: string; value: number | string }) {
