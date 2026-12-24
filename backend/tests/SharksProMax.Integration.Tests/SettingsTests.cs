@@ -71,5 +71,6 @@ public class SettingsTests
         Assert.Equal(TimeSpan.FromMinutes(6), For(0.1));             // wake up at kick-off
         Assert.Equal(TimeSpan.FromMinutes(15), For(48));
         Assert.Equal(TimeSpan.FromHours(1), For(-5, started: true, finished: true));
+        Assert.Equal(TimeSpan.FromDays(1), For(-100, started: true, finished: true));
     }
 }

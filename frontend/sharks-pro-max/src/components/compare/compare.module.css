@@ -1,0 +1,176 @@
+/* Two teams next to each other. */
+
+.result {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  transition: opacity 160ms ease;
+}
+
+.result[data-busy="true"] {
+  opacity: 0.55;
+}
+
+.scores {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  overflow: hidden;
+  border-radius: 4px 28px 4px 4px;
+  background: #fff;
+}
+
+.side {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 16px 16px 14px;
+}
+
+.side + .side {
+  border-left: 1px solid var(--line);
+  text-align: right;
+}
+
+/* Cyan always means you. */
+.side[data-me="true"] {
+  background: var(--cyan);
+}
+
+.side h2 {
+  font-size: 20px;
+}
+
+.score {
+  margin-top: auto;
+  padding-top: 8px;
+  font-size: 52px;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+.gap {
+  grid-column: 1 / -1;
+  padding: 13px 16px;
+  background: var(--purple);
+  color: #fff;
+  font-weight: 800;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.tag {
+  display: inline-block;
+  margin-left: 10px;
+  padding: 1px 8px;
+  border-radius: 5px;
+  background: #fff;
+  color: var(--purple);
+  font-size: 14px;
+}
+
+.list {
+  margin-top: 10px;
+  overflow: hidden;
+  border-radius: 4px 28px 4px 4px;
+  background: #fff;
+}
+
+.row,
+.total {
+  display: grid;
+  grid-template-columns: 64px 1fr 64px;
+  align-items: center;
+  min-height: 56px;
+  padding: 6px 10px;
+  text-align: center;
+}
+
+.row + .row {
+  border-top: 1px solid var(--line);
+}
+
+.who {
+  display: flex;
+  align-items: center;
+  justify-self: center;
+  gap: 10px;
+  width: 100%;
+  max-width: 230px;
+  text-align: left;
+}
+
+.points {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 23px;
+  font-weight: 900;
+  line-height: 1.05;
+}
+
+.points small {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.none {
+  color: var(--purple-soft);
+}
+
+.live {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--pink);
+  color: var(--purple);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.total {
+  border-top: 3px solid var(--purple);
+  font-weight: 800;
+}
+
+.total b {
+  font-size: 27px;
+  font-weight: 900;
+}
+
+/* These change nothing, so they step back. The words stay dark enough. */
+.faded {
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--purple-soft);
+}
+
+.faded svg {
+  opacity: 0.5;
+}
+
+.faded .points {
+  font-size: 19px;
+  font-weight: 700;
+}
+
+@media (min-width: 640px) {
+  .side {
+    padding: 22px 24px 18px;
+  }
+
+  .side h2 {
+    font-size: 27px;
+  }
+
+  .score {
+    font-size: 72px;
+  }
+
+  .row,
+  .total {
+    grid-template-columns: 110px 1fr 110px;
+  }
+}

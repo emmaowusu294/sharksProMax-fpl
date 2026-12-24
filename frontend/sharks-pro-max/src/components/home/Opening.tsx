@@ -70,15 +70,23 @@ export default function Opening({
           </>
         )}
 
-        {me && me.sharksPoints !== null && me.note === null && !hasNoPoints(board) && (
-          <div className="mt-3">
-            <WeekFlyer
-              entryId={me.entryId}
-              isMe
-              className="min-h-11 rounded-xl border-2 border-white px-4 font-bold"
-              // The same table as on this page.
-              load={() => loadWeek(me.entryId, { board, live })}
-            />
+        {me && (
+          <div className="mt-3 flex flex-wrap gap-3">
+            <Link
+              href={`/members/${me.entryId}`}
+              className="inline-flex min-h-11 items-center rounded-xl bg-white px-4 font-bold text-purple"
+            >
+              My team
+            </Link>
+            {me.sharksPoints !== null && me.note === null && !hasNoPoints(board) && (
+              <WeekFlyer
+                entryId={me.entryId}
+                isMe
+                className="min-h-11 rounded-xl border-2 border-white px-4 font-bold"
+                // The same table as on this page.
+                load={() => loadWeek(me.entryId, { board, live })}
+              />
+            )}
           </div>
         )}
 
@@ -87,7 +95,7 @@ export default function Opening({
             See the table
           </a>
           {me && (
-            <Link href={`/members/${me.entryId}`} className="text-link">
+            <Link href={`/members/${me.entryId}#season`} className="text-link">
               My season
             </Link>
           )}

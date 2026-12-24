@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback } from "react";
+import { useCallback, useEffect, useRef } from "react";
+import Link from "next/link";
 import { useParams } from "next/navigation";
 import WeekFlyer from "@/components/flyers/WeekFlyer";
 import BoardNotice from "@/components/leaderboard/BoardNotice";
@@ -8,6 +9,7 @@ import ScoreBadges from "@/components/leaderboard/ScoreBadges";
 import PageContainer from "@/components/layout/PageContainer";
 import PagePanel from "@/components/layout/PagePanel";
 import PointsChart from "@/components/members/PointsChart";
+import TeamView from "@/components/pitch/TeamView";
 import { Figure } from "@/components/stories/MainStory";
 import StoryText from "@/components/stories/StoryText";
 import styles from "@/components/stories/stories.module.css";
@@ -38,6 +40,30 @@ export default function MemberPage() {
 
   const { data, setData, error, loading, reload } = useLoad(load);
 
+  // The pitch is live. When its score is newer than the one in "Week by week",
+  // we ask for the member again, so one page never shows two scores.
+  const member = data?.member;
+  const askedFor = useRef("");
+  const followScore = useCallback(
+    async (gameweek: number, score: number | null) => {
+      const week = member?.weeks.find((item) => item.gameweekId === gameweek);
+      const question = `${gameweek}/${score}`;
+      // Once for each new score, also when the answer is still the old one.
+      if (!week || week.sharksPoints === score || askedFor.current === question) return;
+      askedFor.current = question;
+
+      const newer = await getMember(entryId).catch(() => null);
+      if (newer) setData((now) => now && { ...now, member: newer });
+    },
+    [member, entryId, setData],
+  );
+
+  // "My season" on Home jumps to a part that was not there yet.
+  const hasData = data !== null;
+  useEffect(() => {
+    if (hasData && window.location.hash === "#season") document.getElementById("season")?.scrollIntoView();
+  }, [hasData]);
+
   // The page then shows the same scores as the card.
   async function loadCard() {
     const week = await loadWeek(entryId);
@@ -46,7 +72,7 @@ export default function MemberPage() {
     return week;
   }
 
-  if (!data) {
+  if (!data || !member) {
     return (
       <main>
         <PagePanel title={loading ? "One moment..." : "Member"} />
@@ -57,7 +83,7 @@ export default function MemberPage() {
     );
   }
 
-  const { member, weeks } = data;
+  const { weeks } = data;
   const isMe = myTeam === member.entryId;
   const story = writeMemberStory(member, isMe, getWins(member.entryId, weeks));
 
@@ -74,7 +100,13 @@ export default function MemberPage() {
           {isMe ? "✓ This is me (tap to undo)" : "This is me"}
         </button>
         {member.weeks.length > 0 && (
-          <div className="mt-3">
+          <div className="mt-3 flex flex-wrap gap-3">
+            <Link
+              href="/compare"
+              className="inline-flex min-h-12 items-center rounded-xl border-2 border-white px-5 font-bold"
+            >
+              Compare
+            </Link>
             <WeekFlyer
               entryId={member.entryId}
               isMe={isMe}
@@ -86,7 +118,9 @@ export default function MemberPage() {
       </PagePanel>
 
       <PageContainer className="flex max-w-3xl flex-col gap-9">
-        <section>
+        {member.weeks.length > 0 && <TeamView key={entryId} entryId={entryId} onScore={followScore} />}
+
+        <section id="season" className="scroll-mt-16">
           <h2 className="text-[30px]">
             <StoryText text={story.opening} />
           </h2>

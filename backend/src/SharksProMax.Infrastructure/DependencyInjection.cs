@@ -4,6 +4,7 @@ using SharksProMax.Infrastructure.Fpl;
 using SharksProMax.Infrastructure.Live;
 using SharksProMax.Infrastructure.Members;
 using SharksProMax.Infrastructure.Results;
+using SharksProMax.Infrastructure.Teams;
 
 namespace SharksProMax.Infrastructure;
 
@@ -32,6 +33,7 @@ public static class DependencyInjection
         services.AddScoped<FplScoreReader>();
         services.AddScoped<LeaderboardService>();
         services.AddScoped<LiveService>();
+        services.AddScoped<TeamService>();
         services.AddScoped<ResultSaver>();
         services.AddScoped<MemberNames>();
         services.AddScoped<MemberService>();

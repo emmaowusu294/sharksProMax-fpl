@@ -161,7 +161,8 @@ public class FplApi
                 return live;
             },
             _ => isFinal
-                ? TimeSpan.FromHours(6)
+                // A final gameweek does not change, and people look back at it.
+                ? TimeSpan.FromDays(7)
                 : FixtureCacheTime.Get(fixtures, _clock.GetUtcNow()));
     }
 

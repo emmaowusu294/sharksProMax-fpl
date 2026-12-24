@@ -12,6 +12,7 @@ import type {
   NextEntries,
   PeriodLeaderboard,
   SavedGameweek,
+  TeamsAnswer,
 } from "./types";
 import { cleanNames } from "./names";
 import type { StoryHistory } from "./stories/weeks";
@@ -127,6 +128,15 @@ export function getMonthLeaderboard(month: string): Promise<PeriodLeaderboard> {
 
 export function getMember(entryId: number): Promise<Member> {
   return request<Member>(`/api/members/${entryId}`);
+}
+
+// The players of one or two teams. Without a gameweek you get the newest one.
+// null means that it is switched off.
+export async function getTeams(entryIds: number[], gameweek?: number | null): Promise<TeamsAnswer | null> {
+  const ids = entryIds.map((id) => `entryIds=${id}`).join("&");
+  const path = gameweek ? `/api/gameweeks/${gameweek}/teams` : "/api/gameweeks/teams";
+
+  return (await request<TeamsAnswer | undefined>(`${path}?${ids}`)) ?? null;
 }
 
 export function askToJoin(entryId: number): Promise<{ message: string }> {

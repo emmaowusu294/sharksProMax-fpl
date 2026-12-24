@@ -14,7 +14,8 @@
 - See the weekly winner among the teams that are in.
 - See who is in for the next gameweek, before the deadline.
 - Put the site on the Home Screen of a phone.
-- See a page for each member.
+- See a page for each member, with their team on a pitch for any gameweek.
+- Compare two teams in any gameweek, and share the link.
 - Ask to join the site.
 - See saved results when FPL is down.
 - Share a flyer of a gameweek winner or the manager of the month, and a card of

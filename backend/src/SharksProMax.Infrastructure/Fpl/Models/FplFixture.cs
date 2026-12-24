@@ -39,4 +39,11 @@ public class FplFixture
 
     [JsonPropertyName("stats")]
     public List<FplFixtureStat> Stats { get; set; } = [];
+
+    // Not from FPL. "waiting", "playing" or "over", in one word.
+    [JsonIgnore]
+    public string State =>
+        Finished || FinishedProvisional ? "over"
+            : Started ? "playing"
+            : "waiting";
 }
