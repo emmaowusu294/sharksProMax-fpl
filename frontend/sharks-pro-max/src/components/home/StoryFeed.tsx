@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import Link from "next/link";
 import ShortStories from "@/components/stories/ShortStories";
+import StoryText from "@/components/stories/StoryText";
 import { pickAll, type Story } from "@/lib/stories/pick";
 import type { StoryWeek } from "@/lib/stories/week";
 import type { LeaderboardEntry } from "@/lib/types";
@@ -59,8 +60,12 @@ export function EarlierWeeks({ weeks, meId }: EarlierWeeksProps) {
                   className="block h-full rounded-[4px_28px_4px_4px] bg-white px-5 py-4"
                 >
                   <span className="text-[15px] font-bold text-purple-soft">Gameweek {gameweek}</span>
-                  <b className="block text-xl font-black leading-tight">{main.headline}</b>
-                  <span className="mt-1 block">{main.detail}</span>
+                  <b className="block text-xl font-black leading-tight">
+                    <StoryText text={main.headline} />
+                  </b>
+                  <span className="mt-1 block">
+                    <StoryText text={main.detail} part="detail" />
+                  </span>
                 </Link>
               </li>
             ),

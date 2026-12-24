@@ -28,6 +28,12 @@ export const metadata: Metadata = {
   description:
     "Sharks Pro Max is a Fantasy Premier League community. Follow the leaderboard, fixtures and every gameweek.",
 
+  applicationName: "Sharks Pro Max",
+
+  // On the iPhone Home Screen: the name, and no browser bars. The icons come
+  // from icon.svg, favicon.ico and apple-icon.png in this folder.
+  appleWebApp: { capable: true, title: "Sharks Pro Max", statusBarStyle: "default" },
+
   keywords: [
     "Sharks Pro Max",
     "FPL",
@@ -74,6 +80,8 @@ export const viewport: Viewport = {
   themeColor: "#2a0c66",
   width: "device-width",
   initialScale: 1,
+  // The menu keeps itself clear of the line at the bottom of an iPhone.
+  viewportFit: "cover",
 };
 
 export default async function RootLayout({

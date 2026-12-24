@@ -30,8 +30,10 @@ export function useScoreSheet() {
 function Sum({ entry }: { entry: LeaderboardEntry }) {
   return (
     <>
-      <h2 className="pr-6 text-[28px]">{entry.managerName}</h2>
-      <p className="text-purple-soft [overflow-wrap:anywhere]">{entry.teamName}</p>
+      <h2 className="pr-6 text-[28px]">
+        <bdi>{entry.teamName}</bdi>
+      </h2>
+      <p className="text-purple-soft [overflow-wrap:anywhere]">{entry.managerName}</p>
 
       <dl className="mb-3 mt-4">
         {getScoreSteps(entry).map((step) => (

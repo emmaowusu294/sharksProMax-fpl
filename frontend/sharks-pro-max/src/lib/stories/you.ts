@@ -1,45 +1,79 @@
-// Turns a story about me into words for me: "Kwame leads by 2" becomes
-// "You lead by 2".
+// How a team is named inside a story.
 //
-// While a story is being written, this mark stands in the place of my name.
-// speak() then changes the mark into "you" and makes the verb fit.
+// While a story is being written, every team name sits between two marks that
+// nobody can see. That way the page knows which words are a team name, and can
+// colour them or make them bold. See components/stories/StoryText.tsx.
+//
+// My own team is only the mark ME. speak() turns it into "you". Teams are
+// plural, like in football commentary: "Red City lead by 2" becomes "You lead by
+// 2", so the verb never has to change.
 export const ME = "\u0001";
+const START = "\u0002";
+const END = "\u0003";
+// Two teams can have the same name. The second one carries this mark.
+const TWIN = "\u0004";
+
+const TEAM = /\u0002([^\u0003\u0004]*)(\u0004*)\u0003/g;
 
 export const isMe = (name: string) => name === ME;
 
-const VERBS: Record<string, string> = {
-  is: "are", was: "were", has: "have", does: "do", goes: "go", passes: "pass", finishes: "finish",
-};
-// These only lose the "s". A new one in a story must be added here, and the
-// test fails until it is.
-for (const verb of ["answers", "beats", "believes", "belongs", "chases", "gets", "holds", "keeps", "leads",
-  "moves", "needs", "plays", "pulls", "raises", "returns", "stays", "stretches", "takes", "turns", "wants", "wins"]) {
-  VERBS[verb] = verb === "stretches" ? "stretch" : verb.slice(0, -1);
+export const markTeam = (name: string, twin = 0) => `${START}${name}${TWIN.repeat(twin)}${END}`;
+
+// "Red City's bench", "Rovers' bench", "your bench"
+export function own(name: string): string {
+  return /s[\u0003\u0004]+$/i.test(name) ? `${name}'` : `${name}'s`;
 }
 
-const fixVerb = (verb: string) => VERBS[verb] ?? verb;
+// "They won with 88", or "You won with 88" when it is my team.
+export function wordsFor(name: string) {
+  const mine = name.includes(ME);
 
-export function speak(text: string): string {
-  if (!text.includes(ME)) return text;
+  return {
+    they: mine ? ME : "they",
+    They: mine ? ME : "They",
+    them: mine ? ME : "them",
+    their: mine ? `${ME}'s` : "their",
+    Their: mine ? `${ME}'s` : "Their",
+  };
+}
 
-  // One sentence at a time, because "and has" only belongs to me when the
-  // sentence starts with me.
+// Finishes the texts of ONE story: "you" for me, and "the other United" when
+// two teams with the same name are in it.
+export function speak(...texts: string[]): string[] {
+  const met = new Map<string, string>();
+
+  return texts.map((text) =>
+    text
+      .replace(TEAM, (_, name: string, twin: string) => {
+        if (!met.has(name)) met.set(name, twin);
+        return `${met.get(name) === twin ? "" : "the other "}${markTeam(name)}`;
+      })
+      // A sentence starts with a capital letter.
+      .replace(/(^|[.!?] )the other \u0002/g, `$1The other ${START}`)
+      .replace(/(^|[.!?] )\u0001's/g, "$1Your")
+      .replace(/(^|[.!?] )\u0001/g, "$1You")
+      .replace(/\u0001's(?=[.!?]|$)/g, "yours")
+      .replace(/\u0001's/g, "your")
+      .replace(/\u0001/g, "you")
+      // "ahead of Blue F.C.." has one dot too many.
+      .replace(/([.!?])\u0003\./g, `$1${END}`),
+  );
+}
+
+// The parts of a text, for the page.
+export function splitTeams(text: string): { text: string; isTeam: boolean }[] {
   return text
-    .split(/(?<=[.!?]) /)
-    .map((sentence) => {
-      const words = sentence
-        .replace(new RegExp(`${ME}'s(?=[.!?]|$)`, "g"), "yours")
-        .replace(new RegExp(`${ME}'s`, "g"), "your")
-        .replace(new RegExp(`${ME} (?:(now|still) )?([a-z]+)`, "g"), (_, extra, verb) =>
-          `${ME} ${extra ? `${extra} ` : ""}${fixVerb(verb)}`);
-
-      const mine = words.startsWith(ME)
-        ? words.replace(/\b(and|but) (?:(now|still) )?(is|was|has|needs)\b/g, (_, link, extra, verb) =>
-            `${link} ${extra ? `${extra} ` : ""}${fixVerb(verb)}`)
-        : words;
-
-      const said = mine.replace(new RegExp(ME, "g"), "you");
-      return /^you/.test(said) ? `Y${said.slice(1)}` : said;
-    })
-    .join(" ");
+    .split(/(\u0002[^\u0003]*\u0003)/)
+    .filter(Boolean)
+    .map((part) =>
+      part.startsWith(START) ? { text: part.slice(1, -1), isTeam: true } : { text: part, isTeam: false });
 }
+
+// Arabic and Hebrew run from right to left. These two invisible characters stop
+// such a name from turning around the words and numbers next to it.
+export const isolate = (name: string) =>
+  /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]/.test(name) ? `\u2068${name}\u2069` : name;
+
+// Without the marks, for WhatsApp and for screen readers.
+export const plain = (text: string) =>
+  splitTeams(text).map((part) => (part.isTeam ? isolate(part.text) : part.text)).join("");

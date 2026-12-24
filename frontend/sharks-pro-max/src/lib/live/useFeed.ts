@@ -13,7 +13,7 @@ export function useFeed(data: HomeData | null, stories: WeekStories | null, meId
     if (!data?.live || !stories) return null;
 
     try {
-      const found = pickLive(data.live, data.weeks, data.history, stories, meId, data.loadedAt);
+      const found = pickLive(data.live, data.weeks, data.history, stories, meId, data.loadedAt, data.next);
 
       // Somebody else picked "This is me", so the old order means nothing.
       const before = order.current.who === meId ? order.current.ids : [];

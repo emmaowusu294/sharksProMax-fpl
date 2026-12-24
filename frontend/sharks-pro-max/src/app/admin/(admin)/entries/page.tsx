@@ -4,9 +4,12 @@ import { useCallback, useEffect, useState } from "react";
 import ErrorState from "@/components/ui/ErrorState";
 import { useGameweek } from "@/context/GameweekContext";
 import { ApiError, getEntries, saveEntries } from "@/lib/api";
+import { makeEntriesText } from "@/lib/entries";
+import { matchesSearch } from "@/lib/names";
 import { formatTime } from "@/lib/scores";
 import type { EntryList } from "@/lib/types";
 import { useLoad } from "@/lib/useLoad";
+import CopyButton from "../components/CopyButton";
 import GameweekSelect from "../components/GameweekSelect";
 
 export default function AdminEntriesPage() {
@@ -120,11 +123,8 @@ export default function AdminEntriesPage() {
     }
   }
 
-  const query = search.trim().toLowerCase();
-  const people = (data?.people ?? []).filter(
-    (person) =>
-      person.managerName.toLowerCase().includes(query) ||
-      person.teamName.toLowerCase().includes(query),
+  const people = (data?.people ?? []).filter((person) =>
+    matchesSearch(search, person.managerName, person.teamName),
   );
 
   return (
@@ -175,6 +175,15 @@ export default function AdminEntriesPage() {
               Copy last week&apos;s list
             </button>
           )}
+
+          {/* Only what is saved, so the list in WhatsApp is always the real one. */}
+          <CopyButton
+            label="Copy entries list"
+            text={makeEntriesText(data)}
+            className="btn-secondary"
+            disabled={busy || (savedTicks.size === 0 && !hasChanges)}
+            stop={hasChanges ? "You have changes that are not saved. Press Save first, then copy." : null}
+          />
 
           <input
             type="search"

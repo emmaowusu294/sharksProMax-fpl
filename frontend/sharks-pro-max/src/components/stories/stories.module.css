@@ -219,7 +219,13 @@
   line-height: 1.2;
 }
 
-.scores small {
+/* The person, small below the team. */
+.scores button > span > small {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.scores b small {
   display: block;
   margin-top: 2px;
   font-size: 14px;

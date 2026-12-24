@@ -2,6 +2,7 @@ import { StoryArt } from "@/components/art/Art";
 import type { MainStory as Main } from "@/lib/stories/pick";
 import { bestFirst, type Moment, type StoryWeek } from "@/lib/stories/week";
 import type { LeaderboardEntry } from "@/lib/types";
+import StoryText from "./StoryText";
 import styles from "./stories.module.css";
 
 interface MainStoryProps {
@@ -27,8 +28,12 @@ export default function MainStory({ main, week, moment, label, meId, onShow }: M
       <StoryArt mood={main.mood} styles={styles} />
       <p className={styles.label}>{label ?? getLabel(main, week, moment)}</p>
       {!main.isWin && main.figure && <Figure text={main.figure} unit={main.unit} />}
-      <h2>{main.headline}</h2>
-      <p className={styles.detail}>{main.detail}</p>
+      <h2>
+        <StoryText text={main.headline} />
+      </h2>
+      <p className={styles.detail}>
+        <StoryText text={main.detail} part="detail" />
+      </p>
       {main.isWin && <Scores main={main} week={week} meId={meId} onShow={onShow} />}
     </article>
   );
@@ -59,7 +64,8 @@ function Scores({ main, week, meId, onShow }: Omit<MainStoryProps, "moment" | "l
             <small>{entry.sharksPoints === 1 ? "point" : "points"}</small>
           </b>
           <span>
-            <span>{entry.entryId === meId ? "You" : entry.managerName}</span>
+            <bdi>{entry.entryId === meId ? "You" : entry.teamName}</bdi>
+            {entry.entryId !== meId && <small>{entry.managerName}</small>}
             <u>See the sum</u>
           </span>
         </button>

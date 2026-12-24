@@ -6,7 +6,7 @@ interface LineupListProps {
   rows: LineupRow[];
   limit?: number;
   meId: number | null;
-  // Mark who is in, when the list also has people who are not.
+  // Mark who is in, when the list also has teams that are not.
   markIn: boolean;
 }
 
@@ -19,7 +19,7 @@ export default function LineupList({ rows, limit, meId, markIn }: LineupListProp
     <div className="overflow-hidden rounded-[4px_28px_4px_4px] bg-white">
       <p className="flex justify-between gap-3 px-5 py-3 text-[15px] text-purple-soft">
         <span>
-          {rows.length} {rows.length === 1 ? "person" : "people"}
+          {rows.length} {rows.length === 1 ? "team" : "teams"}
         </span>
         {hasCaptains && <span>Captain</span>}
       </p>
@@ -35,7 +35,9 @@ export default function LineupList({ rows, limit, meId, markIn }: LineupListProp
             >
               <span className="min-w-0 flex-1">
                 <span className="flex items-center gap-1.5">
-                  <span className="truncate font-bold">{entry.managerName}</span>
+                  <span className="truncate font-bold">
+                    <bdi>{entry.teamName}</bdi>
+                  </span>
                   {entry.entryId === meId && (
                     <span className="shrink-0 rounded bg-cyan px-1.5 text-sm font-bold">You</span>
                   )}
@@ -46,7 +48,9 @@ export default function LineupList({ rows, limit, meId, markIn }: LineupListProp
                       In
                     </span>
                   )}
-                  <span className="truncate text-purple-soft">{entry.teamName}</span>
+                  <span className="truncate text-purple-soft">
+                    <bdi>{entry.managerName}</bdi>
+                  </span>
                 </span>
               </span>
 

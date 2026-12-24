@@ -3,6 +3,7 @@ using SharksProMax.Application.Fpl;
 using SharksProMax.Application.Fpl.DTOs;
 using SharksProMax.Infrastructure.Fpl;
 using SharksProMax.Infrastructure.Live;
+using SharksProMax.Infrastructure.Members;
 using SharksProMax.Infrastructure.Results;
 
 namespace SharksProMax.API.Controllers;
@@ -21,15 +22,18 @@ public class GameweeksController : ControllerBase
     private readonly IFplService _fplService;
     private readonly LeaderboardService _leaderboardService;
     private readonly LiveService _liveService;
+    private readonly EntryService _entryService;
 
     public GameweeksController(
         IFplService fplService,
         LeaderboardService leaderboardService,
-        LiveService liveService)
+        LiveService liveService,
+        EntryService entryService)
     {
         _fplService = fplService;
         _leaderboardService = leaderboardService;
         _liveService = liveService;
+        _entryService = entryService;
     }
 
     [HttpGet]
@@ -55,6 +59,13 @@ public class GameweeksController : ControllerBase
 
         return live is null ? NoContent() : Ok(live);
     }
+
+    // Who is in for the gameweek that comes next. Only for looking: changing
+    // the list still needs an admin.
+    [HttpGet("next/entries")]
+    public async Task<ActionResult<NextEntries>> GetNextEntries(
+        CancellationToken cancellationToken) =>
+        Ok(await _entryService.GetNextAsync(cancellationToken));
 
     [HttpGet("leaderboard")]
     public async Task<ActionResult<GameweekLeaderboardDto>> GetNewestLeaderboard(

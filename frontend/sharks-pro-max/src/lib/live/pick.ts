@@ -1,9 +1,9 @@
 import type { Story, WeekStories } from "../stories/pick";
 import { pickStories } from "../stories/pick";
-import { makeNextWeek, type StoryHistory } from "../stories/weeks";
+import { getTeamsIn, makeNextWeek, type StoryHistory } from "../stories/weeks";
 import type { StoryWeek } from "../stories/week";
-import { isMe, speak } from "../stories/you";
-import type { LivePhase, LiveSnapshot } from "../types";
+import { isMe, plain, speak } from "../stories/you";
+import type { LivePhase, LiveSnapshot, NextEntries } from "../types";
 import { gatherLiveFacts, type LiveFacts } from "./facts";
 import { LIVE_KINDS, type Draft, type LiveKind, type Look } from "./kinds";
 
@@ -16,9 +16,9 @@ export interface LiveStory {
   headline: string;
   detail: string;
   figure: string | null;
-  // What the number counts, like "of 31 teams".
+  // What the number counts, like "of 20 teams".
   unit: string | null;
-  sides: { name: string; value: number; unit: string; isMe: boolean }[] | null;
+  sides: { name: string; person: string | null; value: number; unit: string; isMe: boolean }[] | null;
   star: number | null;
   mine: boolean;
   score: number;
@@ -50,7 +50,7 @@ function chooseWords(id: string, count: number): number {
 
 function tell(kind: LiveKind, draft: Draft, gameweek: number): LiveStory {
   const id = `${gameweek}:${kind.type}:${draft.key}`;
-  const [headline, detail] = draft.say[chooseWords(id, draft.say.length)].map(speak);
+  const [headline, detail] = speak(...draft.say[chooseWords(id, draft.say.length)]);
 
   return {
     id,
@@ -62,8 +62,10 @@ function tell(kind: LiveKind, draft: Draft, gameweek: number): LiveStory {
     figure: draft.figure ?? null,
     unit: draft.unit ?? null,
     sides:
-      draft.sides?.map(({ name, value, unit }) => ({
-        name: speak(name),
+      draft.sides?.map(({ name, person, value, unit }) => ({
+        name: plain(speak(name)[0]),
+        // The person stands small below the team. Nobody needs that for "You".
+        person: isMe(name) ? null : (person ?? null),
         value,
         unit,
         // My own stories already say "You".
@@ -75,7 +77,7 @@ function tell(kind: LiveKind, draft: Draft, gameweek: number): LiveStory {
   };
 }
 
-// A story from the part without live data, such as "Kvng is on a run".
+// A story from the part without live data, such as "Red City are in good form".
 function fromWeek(story: Story, gameweek: number, label: string): LiveStory {
   return {
     id: `${gameweek}:${story.type}:week`,
@@ -100,7 +102,7 @@ interface Candidate {
 }
 
 // The best ones, but never more than two on one theme, one per player and two
-// per person.
+// per team.
 function choose(candidates: Candidate[], most: number): Candidate[] {
   const themes = new Map<string, number>();
   const stars = new Map<number, number>();
@@ -172,6 +174,8 @@ export function pickLive(
   weekStories: WeekStories,
   meId: number | null,
   now: number,
+  // Who is in for the next gameweek, if we know.
+  entries: NextEntries | null = null,
 ): LiveFeed {
   const facts = gatherLiveFacts(live, weeks, meId, now);
 
@@ -199,7 +203,7 @@ export function pickLive(
       player: null,
     })));
 
-    const next = live.nextGameweekId ? makeNextWeek(live.nextGameweekId, history) : null;
+    const next = live.nextGameweekId ? makeNextWeek(live.nextGameweekId, history, getTeamsIn(entries, live.nextGameweekId)) : null;
     if (next) {
       const ahead = pickStories([...weeks, next], next.gameweek, "before", meId);
       league.push(...[ahead.main, ...ahead.shorts]

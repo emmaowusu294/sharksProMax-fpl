@@ -49,14 +49,15 @@
 
 /* Cyan always means you. */
 .score {
-  min-height: 48px;
+  min-height: 44px;
   white-space: nowrap;
   padding: 3px 12px 4px;
   border-radius: 10px 10px 10px 2px;
   background: var(--cyan);
   color: var(--purple);
   font: inherit;
-  letter-spacing: inherit;
+  font-size: 21px;
+  font-weight: 900;
 }
 
 .edge {
@@ -73,6 +74,16 @@
 
 .calm {
   color: var(--lilac-deep);
+}
+
+/* ---- Who is in ---- */
+
+.whoIsIn {
+  padding: 16px 20px 0;
+}
+
+.whoIsIn:empty {
+  display: none;
 }
 
 /* ---- The table ---- */
@@ -129,6 +140,7 @@
     padding: 12px 20px 0;
   }
 
+  .whoIsIn,
   .table {
     padding: 0;
   }

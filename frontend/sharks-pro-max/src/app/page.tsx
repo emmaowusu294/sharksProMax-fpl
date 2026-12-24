@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import HomeStories from "@/components/home/HomeStories";
 import CommunityCTA from "@/components/home/CommunityCTA";
+import WhoIsIn from "@/components/home/WhoIsIn";
 import FixtureList from "@/components/fixtures/FixtureList";
 import GameweekBoard from "@/components/leaderboard/GameweekBoard";
 import { useScoreSheet } from "@/components/leaderboard/ScoreSheet";
@@ -83,14 +84,19 @@ export default function HomePage() {
 
   // The table is the same with and without live stories.
   const table = (
-    <section id="table" data-keep="table" className={styles.table}>
-      <GameweekBoard
-        board={board}
-        live={data.live}
-        title={`Gameweek ${board.gameweekId} table`}
-        limit={7}
-      />
-    </section>
+    <div>
+      <div className={styles.whoIsIn}>
+        <WhoIsIn next={data.next} board={board} meId={meId} />
+      </div>
+      <section id="table" data-keep="table" className={styles.table}>
+        <GameweekBoard
+          board={board}
+          live={data.live}
+          title={`Gameweek ${board.gameweekId} table`}
+          limit={7}
+        />
+      </section>
+    </div>
   );
 
   return (

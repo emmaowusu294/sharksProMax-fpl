@@ -14,17 +14,23 @@ registerHooks({
 const { KINDS } = await import("./kinds.ts");
 const { pickStories, pickAll, tellFor } = await import("./pick.ts");
 const { writeOpening } = await import("./opening.ts");
-const { makeNames, gatherFacts } = await import("./week.ts");
+const { listTeams, makeNames, gatherFacts } = await import("./week.ts");
+const { ME, markTeam, own, plain, speak, wordsFor } = await import("./you.ts");
 
 // ---- Made-up weeks -------------------------------------------------------
 
 const PEOPLE = ["Ama Serwaa", "Kwesi Boateng", "Yaw Darko", "Nii Armah", "Esi Lamptey", "Kofi Badu",
   "Efua Quaye", "Kojo Addo", "Adwoa Sarpong", "Fiifi Quansah", "P Acheampong", "You go cry Best"];
 
+const TEAMS = ["A-Team", "Saints", "Blue FC", "The Blacklist"];
+
+// What a visitor reads.
+const say = (words, told) => speak(...words({ b: "", ...told, ...wordsFor(told.a) })).map(plain);
+
 const person = (index, fpl, extra = {}) => {
   const score = { fplPoints: fpl, transferCost: 0, tripleCaptainExtra: 0, benchBoostPoints: 0, isIn: true, note: null, hasLeft: false, chipUsed: null, ...extra };
   return {
-    entryId: index + 1, managerName: PEOPLE[index] ?? `Person${index} Test`, teamName: `Team ${index}`,
+    entryId: index + 1, managerName: PEOPLE[index] ?? `Person${index} Test`, teamName: TEAMS[index] ?? `Team ${index}`,
     rank: null, entrantRank: null, isProvisional: false,
     sharksPoints: fpl === null ? null : fpl - score.transferCost - score.tripleCaptainExtra - score.benchBoostPoints,
     ...score,
@@ -46,14 +52,14 @@ test("there are at least 25 story types with at least 4 different wordings each"
   assert.equal(new Set(KINDS.map((kind) => kind.type)).size, KINDS.length);
 
   for (const kind of KINDS) {
-    const said = kind.say.map((words) => words({ a: "Ama", b: "Nii", n: 5, m: 7, gw: 9 })[0]);
+    const said = kind.say.map((words) => say(words, { a: "Ama", b: "Nii", n: 5, m: 7, gw: 9 })[0]);
     assert.ok(said.length >= 4, `${kind.type} has ${said.length}`);
     assert.equal(new Set(said).size, said.length, `${kind.type} says the same thing twice`);
   }
 });
 
 test("no wording mentions money or paying", () => {
-  const text = KINDS.flatMap((kind) => kind.say.map((words) => words({ a: "A", b: "B", n: 2, m: 3, gw: 9 }).join(" "))).join("\n");
+  const text = KINDS.flatMap((kind) => kind.say.map((words) => say(words, { a: "A", b: "B", n: 2, m: 3, gw: 9 }).join(" "))).join("\n");
   assert.doesNotMatch(text, /unpaid|\bpaid\b|\bpay\b|money|cash|prize|\bpot\b|gambl|\bbet\b|price|cedi/i);
 });
 
@@ -209,29 +215,48 @@ test("removed chip points can change the order, and the story says so", () => {
 
 // ---- Names and the opening -----------------------------------------------
 
-test("names are shortened only when the first word is a clear first name", () => {
-  const names = ["Nii Armah", "P Acheampong", "FPL ETHAN", "You go cry Best", "Emmanuel Kwao", "Emmanuel Asare", "IG - -lichmondo", "Gabriel Kofi Okyere"];
-  const name = makeNames(names.map((managerName, index) => ({ entryId: index, managerName })));
-  assert.deepEqual(names.map((_, index) => name(index)),
-    ["Nii", "P Acheampong", "FPL ETHAN", "You go cry Best", "Emmanuel Kwao", "Emmanuel Asare", "IG - -lichmondo", "Gabriel"]);
+test("a story has the team name, and tells two equal names apart", () => {
+  const teams = ["United", "Saints", "United"].map((teamName, index) => ({ entryId: index + 1, teamName, managerName: "Somebody" }));
+  const name = makeNames(teams);
+  const text = (...parts) => speak(...parts).map(plain);
+
+  assert.deepEqual(text(`${name(1)} beat ${name(3)}.`, `${name(3)} were second.`), ["United beat the other United.", "The other United were second."]);
+  // Only one of them in the story: then nothing is added.
+  assert.deepEqual(text(`${name(3)} beat ${name(2)}.`), ["United beat Saints."]);
+  assert.deepEqual(text(`${own(name(2))} bench. ${own(name(1))} bench.`), ["Saints' bench. United's bench."]);
+
+  // My own team is always "you", first in a list.
+  const mine = makeNames(teams, 2);
+  assert.equal(mine(2), ME);
+  assert.deepEqual(text(`${listTeams([mine(1), mine(2)])} won.`, `Same bench as ${own(mine(2))}.`), ["You and United won.", "Same bench as yours."]);
+  // A dot at the end of a name is enough for the sentence.
+  assert.deepEqual(text(`Ahead of ${markTeam("Blue F.C.")}.`), ["Ahead of Blue F.C."]);
+  // An Arabic name does not turn around the numbers next to it.
+  assert.deepEqual(text(`${markTeam("\u0627\u0644\u0623\u0633\u0648\u062f")} won 3 times.`), ["\u2068\u0627\u0644\u0623\u0633\u0648\u062f\u2069 won 3 times."]);
 });
 
 test("the opening is right in every situation", () => {
-  const read = (list, me, moment, extra = {}) => {
-    const { start, score, note } = writeOpening(week(9, list, extra), list[me], moment, 3);
-    return `${[start, score].filter(Boolean).join(" ")} ${note ?? ""}`.trim();
+  const read = (list, me, moment, extra = {}, before = [1, 2].map((n) => week(n, list.map((entry, index) => ({ ...entry, sharksPoints: 90 - index * 20 }))))) => {
+    const { title, start, score, note } = writeOpening([...before, week(3, list, extra)], list[me], moment);
+    return [title, start, score, note].filter(Boolean).map(plain);
   };
 
-  assert.equal(read(scores(88, 76, 76), 1, "live"), "Kwesi, you are joint 2nd of 3 with 76 points");
-  assert.equal(read(scores(88, 76, 70), 2, "final"), "Yaw, you finished 3rd of 3 with 70 points Next week starts from zero.");
-  assert.equal(read(scores(88, 76), 0, "live"), "Ama, you are in front by 12, with 88 points");
-  assert.equal(read(scores(88, 76), 0, "final"), "Ama, you won gameweek 9 by 12, with 88 points");
-  assert.equal(read(scores(88, 88, 70), 0, "live"), "Ama, you share the lead with Kwesi, on 88 points");
-  assert.equal(read(scores(88, 88, 70), 1, "final"), "Kwesi, you share the win with Ama, on 88 points");
-  assert.equal(read([person(0, 60), person(1, 1, { isIn: false })], 1, "final"), "Kwesi, you scored 1 point You are not in this week. Among everyone, that is 2nd of 2.");
-  assert.equal(read(scores(60, 50).map((e) => ({ ...e, isIn: false })), 0, "final", { hasEntries: false }), "Ama, you scored 60 points That is 1st of 2 among everyone. This week's entries are not confirmed yet.");
-  assert.equal(read(scores(null, null), 0, "before"), "Ama, your gameweek 9 team is set. You are 3rd in the season.");
-  assert.equal(read([person(0, null), person(1, 40)], 0, "live"), "Ama, FPL has not sent your score yet.");
+  assert.deepEqual(read(scores(88, 76, 76), 1, "live"), ["Saints, you are 2nd in the season.", "You are joint 2nd of 3 with", "76 points"]);
+  assert.deepEqual(read(scores(88, 76, 70), 2, "final"), ["Blue FC, you are 3rd in the season.", "You finished 3rd of 3 in gameweek 3 with", "70 points", "Next week starts from zero."]);
+  assert.deepEqual(read(scores(88, 76), 0, "live"), ["A-Team, you are 1st in the season.", "You are in front by 12, with", "88 points"]);
+  assert.deepEqual(read(scores(88, 76), 0, "final").slice(1), ["You won gameweek 3 by 12, with", "88 points"]);
+  assert.deepEqual(read(scores(88, 88, 70), 0, "live").slice(1), ["You share the lead with Saints, on", "88 points"]);
+  assert.deepEqual(read(scores(88, 88, 70), 1, "final").slice(1), ["You share the gameweek 3 win with A-Team, on", "88 points"]);
+  assert.deepEqual(read([person(0, 60), person(1, 1, { isIn: false })], 1, "final").slice(1), ["You scored", "1 point", "You were not in for gameweek 3. Among everyone, that is 2nd of 2."]);
+  assert.deepEqual(read(scores(60, 50).map((e) => ({ ...e, isIn: false })), 0, "final", { hasEntries: false }).slice(1), ["You scored", "60 points", "That is 1st of 2 among everyone. This week's entries are not confirmed yet."]);
+  assert.deepEqual(read(scores(null, null), 0, "before"), ["A-Team, you are 1st in the season.", "Your gameweek 3 team is set."]);
+  assert.deepEqual(read([person(0, null), person(1, 40)], 0, "live").slice(1), ["FPL has not sent your score yet."]);
+
+  // The same points as somebody else, also with this gameweek counted.
+  const level = [1, 2].map((n) => week(n, scores(50, 40)));
+  assert.equal(read(scores(40, 60), 1, "final", {}, level)[0], "Saints, you are joint 1st in the season.");
+  // An old gameweek is missing: no place rather than a wrong one.
+  assert.equal(read(scores(40, 60), 1, "final", {}, [])[0], "Hello, Saints.");
 });
 
 test("a season-high score beats a climb by the same person", () => {
@@ -253,8 +278,8 @@ test("a winner from the lower half reads clearly, with the real place", () => {
   assert.equal(main.type, "shock");
   assert.match(`${main.headline} ${main.detail}`, /4th in the season/);
 
-  const texts = kindOf("shock").say.map((words) => words({ a: "Theophilus", b: "", n: 93, m: 18, gw: 14 }).join(" "));
-  assert.ok(texts.includes("Theophilus came from the lower half to win. Theophilus was 18th in the season, then won the week with 93."));
+  const texts = kindOf("shock").say.map((words) => say(words, { a: markTeam("Deen_11"), n: 93, m: 18, gw: 14 }).join(" "));
+  assert.ok(texts.includes("Deen_11 came from the lower half to win. They were 18th in the season, then won the week with 93."));
   for (const text of texts) assert.match(text, /18th in the season/);
 });
 
@@ -264,7 +289,7 @@ test("Boxing Day uses the real first kick-off, and looks ahead only before it", 
   const read = (extra) => {
     const facts = gatherFacts([week(16, list), week(17, list, { kickOffs: ["2026-12-26T12:30:00Z", "2026-12-27T14:00:00Z"], ...extra })], 17);
     const found = boxing.find(facts);
-    return [found, boxing.say.map((words) => words({ a: "", b: found.b, n: found.n, m: 0, gw: 17 }).join(" ")).join(" ")];
+    return [found, boxing.say.map((words) => say(words, { a: "", b: found.b, n: found.n, m: 0, gw: 17 }).join(" ")).join(" ")];
   };
   const time = new Date("2026-12-26T12:30:00Z").toTimeString().slice(0, 5);
 

@@ -1,8 +1,11 @@
 using System.Collections.Concurrent;
 using System.Net;
 using System.Text;
+using System.Text.Json;
 
 namespace SharksProMax.Integration.Tests;
+
+public record FakeTeam(int Id, string Person, string Name);
 
 // Pretends to be the FPL website, so tests never use the internet.
 public class FakeFpl : HttpMessageHandler
@@ -21,6 +24,15 @@ public class FakeFpl : HttpMessageHandler
     // Players 1 to 8 played on Tuesday, players 9 to 15 play on Wednesday.
     public bool HasLiveTeams { get; set; }
     public string? MissingPath { get; set; }
+
+    // Everybody in the league table, and the teams that joined since the last
+    // gameweek. Like the real FPL, it sends 50 of each at a time.
+    public List<FakeTeam> League { get; set; } =
+        [.. Enumerable.Range(1, 9).Select(id => new FakeTeam(id, $"Manager {id}", $"Team {id}"))];
+    public List<FakeTeam> Newcomers { get; set; } = [];
+
+    // The newest gameweek. There are 6 in this short season.
+    public int Current { get; set; } = 5;
 
     // Gameweek 5 points for a manager, when a test needs a special number.
     public Dictionary<int, int> Points { get; } = [];
@@ -63,6 +75,20 @@ public class FakeFpl : HttpMessageHandler
         };
     }
 
+    private static int GetPage(string path, string name)
+    {
+        var value = path.Split(name + "=").ElementAtOrDefault(1)?.Split('&')[0];
+
+        return value is null ? 1 : int.Parse(value);
+    }
+
+    private static object MakePage(List<FakeTeam> teams, int page, Func<FakeTeam, object> write) => new
+    {
+        page,
+        has_next = teams.Count > page * 50,
+        results = teams.Skip((page - 1) * 50).Take(50).Select(write)
+    };
+
     private string Answer(string path)
     {
         if (path.Contains("bootstrap"))
@@ -70,10 +96,10 @@ public class FakeFpl : HttpMessageHandler
             // Gameweeks 1 to 4 are final, 5 is the current one, 6 is next.
             var events = Enumerable.Range(1, 6).Select(id =>
             {
-                var isDone = id < 5 || (id == 5 && IsFinal) ? "true" : "false";
+                var isDone = id < Current || (id == Current && IsFinal) ? "true" : "false";
                 var deadline = $"2026-{(id < 5 ? "08" : "09")}-{(id < 5 ? id * 7 - 2 : (id - 5) * 7 + 1):00}T10:00:00Z";
 
-                return $$"""{"id":{{id}},"is_current":{{(id == 5 ? "true" : "false")}},"is_next":{{(id == 6 ? "true" : "false")}},"deadline_time":"{{deadline}}","finished":{{isDone}},"data_checked":{{isDone}}}""";
+                return $$"""{"id":{{id}},"is_current":{{(id == Current ? "true" : "false")}},"is_next":{{(id == Current + 1 ? "true" : "false")}},"deadline_time":"{{deadline}}","finished":{{isDone}},"data_checked":{{isDone}}}""";
             });
 
             var players = Enumerable.Range(1, 15).Select(id =>
@@ -89,10 +115,17 @@ public class FakeFpl : HttpMessageHandler
 
         if (path.Contains("standings"))
         {
-            var people = Enumerable.Range(1, 9).Select(id =>
-                $$"""{"entry":{{id}},"player_name":"Manager {{id}}","entry_name":"Team {{id}}"}""");
-
-            return $$"""{"standings":{"has_next":false,"page":1,"results":[{{string.Join(",", people)}}] } }""";
+            return JsonSerializer.Serialize(new
+            {
+                standings = MakePage(League, GetPage(path, "page_standings"), team => new
+                {
+                    entry = team.Id, player_name = team.Person, entry_name = team.Name
+                }),
+                new_entries = MakePage(Newcomers, GetPage(path, "page_new_entries"), team => new
+                {
+                    entry = team.Id, player_first_name = team.Person, player_last_name = "", entry_name = team.Name
+                })
+            });
         }
 
         if (path.Contains("fixtures") && HasLiveTeams)

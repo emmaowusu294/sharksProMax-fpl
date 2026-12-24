@@ -12,7 +12,7 @@ interface BoardRowProps {
   isLeader?: boolean;
   badges?: React.ReactNode;
   note?: string | null;
-  // People who have left do not have a member page.
+  // Teams that have left do not have a member page.
   hasPage?: boolean;
   // Opens the sum behind the score.
   onShowSum?: () => void;
@@ -44,12 +44,16 @@ export default function BoardRow({
 
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-1.5">
-          <span className="truncate font-bold">{managerName}</span>
+          <span className="truncate font-bold">
+            <bdi>{teamName}</bdi>
+          </span>
           {isMe && <span className="shrink-0 rounded bg-cyan px-1.5 text-sm font-bold">You</span>}
         </span>
         <span className="flex items-center gap-1.5 text-sm">
           {badges}
-          <span className="truncate text-purple-soft">{teamName}</span>
+          <span className="truncate text-purple-soft">
+            <bdi>{managerName}</bdi>
+          </span>
         </span>
         {note && <span className="block text-sm text-purple-soft">{note}</span>}
       </span>
@@ -73,7 +77,7 @@ export default function BoardRow({
         <button
           type="button"
           onClick={onShowSum}
-          aria-label={`${points} points. See the sum for ${managerName}`}
+          aria-label={`${points} points. See the sum for ${teamName}`}
           className={cn(score, "underline decoration-line decoration-2 underline-offset-[6px]")}
         >
           {points}

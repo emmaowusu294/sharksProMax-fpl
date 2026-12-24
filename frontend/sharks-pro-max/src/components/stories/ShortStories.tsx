@@ -2,6 +2,7 @@ import type { Story } from "@/lib/stories/pick";
 import type { StoryWeek } from "@/lib/stories/week";
 import type { LeaderboardEntry } from "@/lib/types";
 import { Figure } from "./MainStory";
+import StoryText from "./StoryText";
 import styles from "./stories.module.css";
 
 interface ShortStoriesProps {
@@ -23,13 +24,15 @@ export default function ShortStories({ stories, week, onShow }: ShortStoriesProp
           <>
             {story.figure && <Figure text={story.figure} unit={story.unit} />}
             <span className={styles.words}>
-              <b>{story.headline}</b>
-              {story.detail}
+              <b>
+                <StoryText text={story.headline} />
+              </b>
+              <StoryText text={story.detail} part="detail" />
             </span>
           </>
         );
 
-        // A story about someone opens the score of that person.
+        // A story about a team opens the score of that team.
         return entry ? (
           <button key={story.type} type="button" onClick={() => onShow(entry)}>
             {body}

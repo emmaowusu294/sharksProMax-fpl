@@ -16,7 +16,9 @@ export default function PagePanel({ title, children, edge }: PagePanelProps) {
       <OpeningArt styles={styles} />
       <div className="container-content relative">
         <Brand />
-        <h1 className="mt-3 max-w-[20ch] text-[34px] sm:text-5xl">{title}</h1>
+        <h1 className="mt-3 max-w-[20ch] text-[34px] sm:text-5xl">
+          <bdi>{title}</bdi>
+        </h1>
         {children && <div className="mt-3">{children}</div>}
       </div>
       <Wave className={`${styles.edge} ${edge ? styles[edge] : ""}`} />

@@ -14,6 +14,7 @@ import { pickStories } from "@/lib/stories/pick";
 import { NO_HISTORY, getMoment, joinWeeks, type StoryHistory } from "@/lib/stories/weeks";
 import type { GameweekLeaderboard } from "@/lib/types";
 import { useLoad } from "@/lib/useLoad";
+import CopyButton from "../components/CopyButton";
 import GameweekSelect from "../components/GameweekSelect";
 
 export default function AdminResultsPage() {
@@ -77,6 +78,7 @@ export default function AdminResultsPage() {
                       <span className="ml-2 rounded border border-purple px-1.5 text-sm">In</span>
                     )}
                   </p>
+                  <p className="text-[15px] text-purple-soft">{entry.teamName}</p>
                   <p className="text-[15px] text-purple-soft">
                     {entry.note ?? explainScore(entry)}
                   </p>
@@ -98,8 +100,6 @@ interface CopyForWhatsAppProps {
 }
 
 function CopyForWhatsApp({ board, history }: CopyForWhatsAppProps) {
-  const [status, setStatus] = useState<"idle" | "copied" | "blocked">("idle");
-
   if (!board.hasEntries) {
     return (
       <p className="mt-4 text-[15px] font-semibold">
@@ -112,34 +112,7 @@ function CopyForWhatsApp({ board, history }: CopyForWhatsAppProps) {
   const { main } = pickStories(joinWeeks(board, history), board.gameweekId, getMoment(board));
   const text = makeWhatsAppText(board, main);
 
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(text);
-      setStatus("copied");
-    } catch {
-      // Some browsers block copying, so show the text to copy by hand.
-      setStatus("blocked");
-    }
-  }
-
-  return (
-    <div className="mt-4">
-      <button type="button" className="btn-primary w-full" onClick={copy}>
-        {status === "copied" ? "Copied ✓" : "Copy results for WhatsApp"}
-      </button>
-
-      {status === "blocked" && (
-        <textarea
-          readOnly
-          value={text}
-          rows={10}
-          aria-label="Results to copy"
-          onFocus={(event) => event.target.select()}
-          className="mt-3 w-full rounded-xl border border-purple-soft bg-white p-3 text-base"
-        />
-      )}
-    </div>
-  );
+  return <CopyButton label="Copy results for WhatsApp" text={text} className="btn-primary" />;
 }
 
 function SaveResults() {

@@ -38,6 +38,9 @@ public class FplNewEntries
 {
     [JsonPropertyName("results")]
     public List<FplNewEntry> Results { get; set; } = [];
+
+    [JsonPropertyName("has_next")]
+    public bool HasNext { get; set; }
 }
 
 public class FplNewEntry

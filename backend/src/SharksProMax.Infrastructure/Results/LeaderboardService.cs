@@ -4,6 +4,7 @@ using SharksProMax.Application.Fpl.DTOs;
 using SharksProMax.Application.Scoring;
 using SharksProMax.Domain.Entities;
 using SharksProMax.Infrastructure.Fpl;
+using SharksProMax.Infrastructure.Members;
 using SharksProMax.Infrastructure.Persistence;
 
 namespace SharksProMax.Infrastructure.Results;
@@ -14,13 +15,16 @@ public class LeaderboardService
 {
     private readonly AppDbContext _database;
     private readonly FplScoreReader _reader;
+    private readonly MemberNames _names;
 
     public LeaderboardService(
         AppDbContext database,
-        FplScoreReader reader)
+        FplScoreReader reader,
+        MemberNames names)
     {
         _database = database;
         _reader = reader;
+        _names = names;
     }
 
     // gameweek = null means "the newest one".
@@ -95,8 +99,10 @@ public class LeaderboardService
                     Note = week.Note
                 };
             })
+            // Teams with the same score are in order of their names.
             .OrderBy(row => row.Rank ?? int.MaxValue)
-            .ThenBy(row => row.ManagerName)
+            .ThenBy(row => row.TeamName)
+            .ThenBy(row => row.EntryId)
             .ToList();
 
         // The winner is final only when every entrant's score is final.
@@ -184,7 +190,8 @@ public class LeaderboardService
                     Note = member.Note
                 })
                 .OrderBy(row => row.Rank ?? int.MaxValue)
-                .ThenBy(row => row.ManagerName)
+                .ThenBy(row => row.TeamName)
+                .ThenBy(row => row.EntryId)
                 .ToList()
         };
     }
@@ -204,6 +211,8 @@ public class LeaderboardService
         {
             return null;
         }
+
+        await _names.UseNewestAsync([member], cancellationToken);
 
         var board = await LoadAsync(
             season => season.Latest >= 1 ? (1, season.Latest) : null,
@@ -406,6 +415,8 @@ public class LeaderboardService
                     && entry.Gameweek <= last
                     && entry.RemovedAt == null))
             .ToListAsync(cancellationToken);
+
+        await _names.UseNewestAsync(members, cancellationToken);
 
         var savedResults = await _database.GameweekResults
             .AsNoTracking()

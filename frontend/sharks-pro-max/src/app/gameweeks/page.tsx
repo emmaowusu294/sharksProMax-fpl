@@ -5,6 +5,7 @@ import Link from "next/link";
 import PageContainer from "@/components/layout/PageContainer";
 import PagePanel from "@/components/layout/PagePanel";
 import Countdown from "@/components/stories/Countdown";
+import StoryText from "@/components/stories/StoryText";
 import ErrorState from "@/components/ui/ErrorState";
 import { ListSkeleton } from "@/components/ui/LoadingSkeleton";
 import { useGameweek } from "@/context/GameweekContext";
@@ -85,7 +86,7 @@ function GameweekGroup({ title, gameweeks, describe }: GameweekGroupProps) {
             <Link href={`/gameweeks/${gameweek.id}`} className="flex min-h-16 items-center gap-4 px-5 py-2.5">
               <span className="w-9 shrink-0 text-2xl font-black">{gameweek.id}</span>
               <span className="min-w-0">
-                <b className="block leading-snug">{describe?.(gameweek.id) ?? gameweek.name}</b>
+                <b className="block leading-snug"><StoryText text={describe?.(gameweek.id) ?? gameweek.name} /></b>
                 <span className="text-sm text-purple-soft">Deadline {formatTime(gameweek.deadlineTime)}</span>
               </span>
             </Link>

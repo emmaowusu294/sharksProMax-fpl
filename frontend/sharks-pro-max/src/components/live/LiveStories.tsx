@@ -1,3 +1,4 @@
+import StoryText from "@/components/stories/StoryText";
 import type { LiveStory } from "@/lib/live/pick";
 import type { StoryWeek } from "@/lib/stories/week";
 import type { LeaderboardEntry } from "@/lib/types";
@@ -30,7 +31,7 @@ export default function LiveStories({ stories, week, unseen, wide = false, onSho
         };
         const body = <Body story={story} isNew={unseen.includes(story.id)} />;
 
-        // A story about someone opens the score of that person.
+        // A story about a team opens the score of that team.
         return entry ? (
           <button key={story.id} type="button" onClick={() => onShow(entry)} {...shared}>
             {body}
@@ -57,12 +58,16 @@ function Body({ story, isNew }: { story: LiveStory; isNew: boolean }) {
 
       {story.sides && (
         <span className={styles.sides}>
-          {story.sides.map((side) => (
-            <span key={side.name} data-me={side.isMe || undefined}>
+          {story.sides.map((side, index) => (
+            // Two teams can have the same name.
+            <span key={index} data-me={side.isMe || undefined}>
               <b>
                 {side.value} <small>{side.unit}</small>
               </b>
-              <span>{side.name}</span>
+              <span>
+                <bdi>{side.name}</bdi>
+                {side.person && <small>{side.person}</small>}
+              </span>
             </span>
           ))}
         </span>
@@ -75,8 +80,10 @@ function Body({ story, isNew }: { story: LiveStory; isNew: boolean }) {
       )}
 
       <span className={styles.words}>
-        <b>{story.headline}</b>
-        {story.detail}
+        <b>
+          <StoryText text={story.headline} />
+        </b>
+        <StoryText text={story.detail} part="detail" />
       </span>
     </>
   );

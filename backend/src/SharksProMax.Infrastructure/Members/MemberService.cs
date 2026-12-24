@@ -32,17 +32,20 @@ public class MemberService
     private readonly AppDbContext _database;
     private readonly FplApi _fplApi;
     private readonly FplScoreReader _reader;
+    private readonly MemberNames _names;
     private readonly TimeProvider _clock;
 
     public MemberService(
         AppDbContext database,
         FplApi fplApi,
         FplScoreReader reader,
+        MemberNames names,
         TimeProvider clock)
     {
         _database = database;
         _fplApi = fplApi;
         _reader = reader;
+        _names = names;
         _clock = clock;
     }
 
@@ -99,8 +102,15 @@ public class MemberService
         return JoinResult.Requested;
     }
 
-    public Task<List<AdminMember>> GetAllAsync(CancellationToken cancellationToken) =>
-        _database.SharksParticipants
+    public async Task<List<AdminMember>> GetAllAsync(CancellationToken cancellationToken)
+    {
+        var members = await _database.SharksParticipants
+            .AsNoTracking()
+            .ToListAsync(cancellationToken);
+
+        await _names.UseNewestAsync(members, cancellationToken);
+
+        return members
             .OrderBy(member => member.Name)
             .Select(member => new AdminMember(
                 member.Id,
@@ -113,7 +123,8 @@ public class MemberService
                 member.RequestedAt,
                 member.ApprovedAt,
                 member.RemovedAt))
-            .ToListAsync(cancellationToken);
+            .ToList();
+    }
 
     // Gives false if the member does not exist.
     //

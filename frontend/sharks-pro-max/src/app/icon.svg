@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Our own shark fin (see components/art/Art.tsx), coming out of a small wave. -->
+  <rect width="64" height="64" rx="14" fill="#2a0c66"/>
+  <path transform="translate(8.500 8) scale(.115)" fill="#fff" d="M0 400C40 250 130 70 340 0C292 118 300 268 392 400Z"/>
+  <!-- The water hides the foot of the fin. -->
+  <path d="M7 49q6.250-7 12.500 0t12.500 0 12.500 0 12.500 0V58H7Z" fill="#2a0c66"/>
+  <path d="M7 50q6.250-7 12.500 0t12.500 0 12.500 0 12.500 0" fill="none" stroke="#7cf043" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

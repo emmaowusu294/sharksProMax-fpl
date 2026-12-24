@@ -8,6 +8,7 @@ import PageContainer from "@/components/layout/PageContainer";
 import PagePanel from "@/components/layout/PagePanel";
 import PointsChart from "@/components/members/PointsChart";
 import { Figure } from "@/components/stories/MainStory";
+import StoryText from "@/components/stories/StoryText";
 import styles from "@/components/stories/stories.module.css";
 import ErrorState from "@/components/ui/ErrorState";
 import { ListSkeleton } from "@/components/ui/LoadingSkeleton";
@@ -26,7 +27,7 @@ export default function MemberPage() {
   const load = useCallback(async () => {
     const [member, history] = await Promise.all([
       getMember(entryId),
-      // Only for the wins and the short name.
+      // Only for the wins.
       getStoryHistory().catch(() => null),
     ]);
 
@@ -48,12 +49,12 @@ export default function MemberPage() {
 
   const { member, weeks } = data;
   const isMe = myTeam === member.entryId;
-  const story = writeMemberStory(member, isMe ? null : getName(member, weeks), getWins(member.entryId, weeks));
+  const story = writeMemberStory(member, isMe, getWins(member.entryId, weeks));
 
   return (
     <main>
-      <PagePanel title={member.managerName}>
-        <p className="[overflow-wrap:anywhere]">{member.teamName}</p>
+      <PagePanel title={member.teamName}>
+        <p className="[overflow-wrap:anywhere]">{member.managerName}</p>
         <button
           type="button"
           // Cyan always means you.
@@ -66,7 +67,9 @@ export default function MemberPage() {
 
       <PageContainer className="flex max-w-3xl flex-col gap-9">
         <section>
-          <h2 className="text-[30px]">{story.opening}</h2>
+          <h2 className="text-[30px]">
+            <StoryText text={story.opening} />
+          </h2>
           {story.lines.length > 0 && (
             <div className={`${styles.shorts} -mx-5`}>
               {story.lines.map((line) => (
@@ -113,13 +116,6 @@ export default function MemberPage() {
 }
 
 type Weeks = Parameters<typeof gatherFacts>[0];
-
-// The short name if we know everybody, otherwise the full one.
-function getName(member: { entryId: number; managerName: string }, weeks: Weeks): string {
-  const last = weeks[weeks.length - 1];
-  const isKnown = last?.entries.some((entry) => entry.entryId === member.entryId);
-  return isKnown ? gatherFacts(weeks, last.gameweek).name(member.entryId) : member.managerName;
-}
 
 function getWins(entryId: number, weeks: Weeks): number[] {
   return weeks

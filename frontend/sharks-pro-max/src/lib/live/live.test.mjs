@@ -16,8 +16,8 @@ const { gatherLiveFacts } = await import("./facts.ts");
 const { pickLive } = await import("./pick.ts");
 const { keepOrder } = await import("./order.ts");
 const { findKickOff, hasNoPoints, makeLineup } = await import("./lineup.ts");
-const { ME, speak } = await import("../stories/you.ts");
-const { checkYou, checkPlain } = await import("../stories/you.check.mjs");
+const { ME, plain: withoutMarks, speak } = await import("../stories/you.ts");
+const { checkTeams, checkYou, checkPlain, withoutTeams } = await import("../stories/you.check.mjs");
 const { pickStories } = await import("../stories/pick.ts");
 
 let seed = 5;
@@ -84,7 +84,7 @@ function makeDay(phase, size, hasEntries) {
   for (const team of teams) team.pointsBeforeToday = hasEarlier ? score(team, (player) => (isEarlier(player) ? player.points : 0)) : null;
 
   const entries = teams.map((team) => ({
-    entryId: team.entryId, managerName: personName(team.entryId), teamName: "Team", rank: null, entrantRank: null, hasLeft: false, note: null, isProvisional: !isFinal,
+    entryId: team.entryId, managerName: `Person ${team.entryId}`, teamName: personName(team.entryId), rank: null, entrantRank: null, hasLeft: false, note: null, isProvisional: !isFinal,
     isIn: hasEntries && random() < 0.6, chipUsed: team.chip, transferCost: team.transferCost, tripleCaptainExtra: 0, benchBoostPoints: 0,
     fplPoints: score(team, (player) => player.points) + team.transferCost, sharksPoints: score(team, (player) => player.points),
   }));
@@ -183,7 +183,7 @@ const RECOUNT = {
 
 // Every player we name: "De Cuyper (Brighton)" the first time.
 function checkClubs(text, live, where) {
-  const members = live.board.entries.flatMap((entry) => [entry.managerName, ...entry.managerName.split(" ")]);
+  const members = live.board.entries.flatMap((entry) => [entry.teamName, ...entry.teamName.split(" ")]);
   for (const { name, club } of live.players) {
     if (members.includes(name) || live.players.some((other) => other.name !== name && other.name.includes(name))) continue;
     const at = text.search(new RegExp(`(?<![\\p{L}.])${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}])`, "u"));
@@ -197,7 +197,7 @@ function checkAll(live, weeks, meId, now, seen) {
   const r = { ...recount(live, weeks, meId), now };
   assert.equal(facts.everyone.length, live.teams.length, "every team agrees with the table");
   // Digits inside names are not numbers.
-  const names = [...live.board.entries.map((entry) => entry.managerName), ...live.players.map((p) => p.name), ...live.matches.flatMap((match) => [match.home, match.away])];
+  const names = [...live.board.entries.map((entry) => entry.teamName), ...live.players.map((p) => p.name), ...live.matches.flatMap((match) => [match.home, match.away])];
 
   for (const kind of LIVE_KINDS) {
     if (!kind.when.includes(live.phase)) continue;
@@ -215,11 +215,15 @@ function checkAll(live, weeks, meId, now, seen) {
       assert.equal(Boolean(draft.figure), Boolean(draft.unit), `${where}: a number without a label`);
       assert.doesNotMatch(`${draft.figure} ${draft.unit}`, /^\D?1 points|\//, where);
       for (const side of draft.sides ?? []) assert.ok(side.unit, where);
-      for (const say of draft.say) checkPlain(say[0], [...names, ...facts.everyone.map((side) => side.name)], where);
-      for (const say of draft.say) checkClubs(say.join(" "), live, where);
+      // A footballer can have the same name as a person in the league.
+      const people = live.board.entries.filter((entry) => !live.players.some((p) => p.name.includes(entry.managerName)));
+      const spoken = draft.say.map((say) => speak(...say));
+      for (const say of spoken) checkTeams(say.join(" "), people, where);
+      for (const say of spoken) checkPlain(withoutMarks(say[0]), names, where);
+      for (const say of spoken) checkClubs(withoutTeams(say.join(" ")), live, where);
 
-      for (const say of draft.say) {
-        let text = `${say.join(" ")} ${draft.unit ?? ""}`;
+      for (const say of spoken) {
+        let text = `${withoutTeams(say.join(" "))} ${draft.unit ?? ""}`;
         assert.doesNotMatch(text, /undefined|\bNaN\b|\bnull\b|(?<!-)\b1 points\b|\b1 players\b|\b1 of us\b|unpaid|\bpaid\b|money|prize|\bwinner\b|\bwins\b|(?<!nobody )\bhas won\b/i, where);
         assert.doesNotMatch(text, /Someone/, where);
         for (const name of names) text = text.replaceAll(name, "~");
@@ -316,11 +320,12 @@ function readAsMe(live, weeks, now, checked) {
         if (!kind.mine && !named(isShared ? draft : others[index], isShared ? ME : name)) return;
 
         draft.say.forEach((say, number) => {
-          const text = say.map(speak).join(" ");
+          const text = speak(...say).join(" ");
+          checkTeams(text, kind.mine ? [] : live.board.entries.filter((item) => !live.players.some((p) => p.name.includes(item.managerName))), kind.type);
           checkYou(text, isShared ? ME : name, kind.type);
-          if (!kind.mine) assert.deepEqual(text.match(/\d+/g), others[index].say[number].join(" ").match(/\d+/g), kind.type);
+          if (!kind.mine) assert.deepEqual(withoutTeams(text).match(/\d+/g), withoutTeams(others[index].say[number].join(" ")).match(/\d+/g), kind.type);
         });
-        for (const side of draft.sides ?? []) assert.ok(isShared || !speak(side.name).includes(name), kind.type);
+        for (const side of draft.sides ?? []) assert.ok(isShared || !speak(side.name)[0].includes(name), kind.type);
         checked.set(kind.type, (checked.get(kind.type) ?? 0) + 1);
       });
     }
@@ -385,7 +390,7 @@ test("before the first kick-off we know who is in, their captain and their chip"
 
   // Live stories off: still who is in and the chips, but no captains.
   assert.ok(makeLineup(live.board, null, null).every((row, index, list) =>
-    row.captain === null && (index === 0 || list[index - 1].entry.managerName <= row.entry.managerName)));
+    row.captain === null && (index === 0 || list[index - 1].entry.teamName <= row.entry.teamName)));
 
   // One point is enough for the normal table, and so is a final gameweek.
   live.board.entries[3].fplPoints = 1;

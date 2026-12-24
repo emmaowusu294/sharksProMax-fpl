@@ -25,6 +25,8 @@
     line-height: 1.45;
     /* Every digit has the same height and the same width. */
     font-variant-numeric: lining-nums tabular-nums;
+    /* An iPhone on its side: keep clear of the camera. */
+    padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
   }
 
   h1,
@@ -68,6 +70,15 @@
 
   .btn-secondary {
     @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border-2 border-purple bg-white px-5 py-2.5 font-bold text-purple disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+  /* A team name in a headline: the same purple, a little lighter. */
+  .team-shade {
+    color: #5a1fc2;
+  }
+
+  .on-purple .team-shade {
+    color: #d5c8f5;
   }
 
   .text-link {

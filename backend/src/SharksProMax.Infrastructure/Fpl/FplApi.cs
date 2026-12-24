@@ -38,7 +38,9 @@ public class FplApi
             cancellationToken);
     }
 
-    // Everyone in our league. FPL sends the list in pages.
+    // Everyone in our league. FPL sends two lists, 50 teams at a time: the
+    // table, and the teams that joined since the last gameweek. Before the
+    // season starts everybody is in the second one, so we read all its pages too.
     public Task<List<FplLeagueStanding>> GetLeagueAsync(
         CancellationToken cancellationToken = default)
     {
@@ -53,22 +55,21 @@ public class FplApi
                 do
                 {
                     var response = await GetAsync<FplLeagueStandingsResponse>(
-                        $"api/leagues-classic/{LeagueId}/standings/?page_standings={page}");
+                        $"api/leagues-classic/{LeagueId}/standings/" +
+                        $"?page_standings={page}&page_new_entries={page}");
 
                     everyone.AddRange(response.Standings.Results);
 
-                    if (page == 1)
-                    {
-                        everyone.AddRange(response.NewEntries.Results.Select(
-                            newcomer => new FplLeagueStanding
-                            {
-                                EntryId = newcomer.EntryId,
-                                EntryName = newcomer.EntryName,
-                                PlayerName = $"{newcomer.FirstName} {newcomer.LastName}".Trim()
-                            }));
-                    }
+                    everyone.AddRange(response.NewEntries.Results.Select(
+                        newcomer => new FplLeagueStanding
+                        {
+                            EntryId = newcomer.EntryId,
+                            EntryName = newcomer.EntryName,
+                            PlayerName = $"{newcomer.FirstName} {newcomer.LastName}".Trim()
+                        }));
 
-                    hasNext = response.Standings.HasNext;
+                    // A page after the last one is simply empty.
+                    hasNext = response.Standings.HasNext || response.NewEntries.HasNext;
                     page++;
                 }
                 while (hasNext);

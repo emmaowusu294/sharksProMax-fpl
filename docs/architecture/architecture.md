@@ -37,6 +37,7 @@ no database or web calls, so it is easy to test.
 | `GET /api/gameweeks`             | Anyone | All gameweeks                        |
 | `GET /api/gameweeks/current`     | Anyone | The active gameweek and its deadline |
 | `GET /api/gameweeks/leaderboard` | Anyone | Newest scores with every deduction   |
+| `GET /api/gameweeks/next/entries` | Anyone | Who is in for the next gameweek     |
 | `GET /api/gameweeks/{n}/leaderboard` | Anyone | The same for one gameweek        |
 | `GET /api/leaderboards/season`   | Anyone | Season table                         |
 | `GET /api/leaderboards/months/{name}` | Anyone | Month table                     |

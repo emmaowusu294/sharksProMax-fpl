@@ -1,4 +1,4 @@
-import type { Gameweek, GameweekLeaderboard } from "../types";
+import type { Gameweek, GameweekLeaderboard, NextEntries, TeamIn } from "../types";
 import type { Moment, StoryWeek } from "./week";
 
 // Turns the answers of our API into the weeks that the story picker reads.
@@ -47,9 +47,25 @@ export function joinWeeks(board: GameweekLeaderboard, history: StoryHistory): St
   ];
 }
 
+const NO_SCORE = {
+  rank: null, hasLeft: false, isIn: true, entrantRank: null, chipUsed: null, isProvisional: true, note: null,
+  fplPoints: null, transferCost: null, tripleCaptainExtra: null, benchBoostPoints: null, sharksPoints: null,
+};
+
+// Who is in for this gameweek, if the list is about this one.
+export const getTeamsIn = (next: NextEntries | null, gameweek: number): TeamIn[] =>
+  next?.gameweekId === gameweek ? next.teams : [];
+
 // A gameweek that has not started, so it can have "looking ahead" stories.
-export function makeNextWeek(gameweek: number, history: StoryHistory): StoryWeek | null {
+// "teams" are the ones that are in already.
+export function makeNextWeek(
+  gameweek: number,
+  history: StoryHistory,
+  teams: TeamIn[] = [],
+): StoryWeek | null {
   const last = history.weeks[history.weeks.length - 1];
+  const isIn = (entryId: number) => teams.some((team) => team.entryId === entryId);
+  const known = last?.entries.filter((entry) => !entry.hasLeft) ?? [];
 
   return last?.gameweek === gameweek - 1
     ? {
@@ -57,10 +73,14 @@ export function makeNextWeek(gameweek: number, history: StoryHistory): StoryWeek
         month: history.months[gameweek] ?? "",
         kickOffs: history.kickOffs[gameweek] ?? [],
         isFinal: false,
-        hasEntries: false,
-        entries: last.entries
-          .filter((entry) => !entry.hasLeft)
-          .map((entry) => ({ ...entry, isIn: false, sharksPoints: null })),
+        hasEntries: teams.length > 0,
+        entries: [
+          ...known.map((entry) => ({ ...entry, isIn: isIn(entry.entryId), sharksPoints: null, note: null })),
+          // Someone who joined after the last gameweek is not in the old table.
+          ...teams
+            .filter((team) => !known.some((entry) => entry.entryId === team.entryId))
+            .map((team) => ({ ...NO_SCORE, ...team })),
+        ],
         zeros: [],
       }
     : null;

@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using SharksProMax.Domain.Entities;
 using SharksProMax.Infrastructure.Fpl;
 using SharksProMax.Infrastructure.Persistence;
@@ -20,6 +21,20 @@ public record EntryList(
     DateTimeOffset? LastLateChangeAt,
     IReadOnlyList<EntryPerson> People);
 
+// One team that is in, for everybody to see.
+public record TeamIn(int EntryId, string TeamName, string ManagerName);
+
+// Who is in for the gameweek that comes next. GameweekId is null after the last
+// gameweek of the season.
+public record NextEntries(
+    int? GameweekId,
+    DateTimeOffset? Deadline,
+
+    // The last time an admin changed any gameweek of this season. When it is
+    // different, the website knows that there is something new to load.
+    DateTimeOffset? ChangedAt,
+    IReadOnlyList<TeamIn> Teams);
+
 public enum SaveEntriesResult
 {
     Saved,
@@ -27,20 +42,32 @@ public enum SaveEntriesResult
     UnknownPerson
 }
 
-// Who is in for each gameweek. Only admins can use this.
+// Who is in for each gameweek. Only admins can change this.
 public class EntryService
 {
+    private const string NextKey = "next-entries";
+
+    // Every open Home page asks for this once a minute. They share one answer,
+    // so the database does not have to work for each of them.
+    private static readonly TimeSpan KeepNextFor = TimeSpan.FromSeconds(10);
+
     private readonly AppDbContext _database;
     private readonly FplScoreReader _reader;
+    private readonly MemberNames _names;
+    private readonly IMemoryCache _cache;
     private readonly TimeProvider _clock;
 
     public EntryService(
         AppDbContext database,
         FplScoreReader reader,
+        MemberNames names,
+        IMemoryCache cache,
         TimeProvider clock)
     {
         _database = database;
         _reader = reader;
+        _names = names;
+        _cache = cache;
         _clock = clock;
     }
 
@@ -71,6 +98,50 @@ public class EntryService
                     person.TeamName,
                     idsIn.Contains(person.Id)))
                 .ToList());
+    }
+
+    // Who is in for the next gameweek. Everybody may see this, so it only says
+    // who is in: not who is missing, and not who was marked first.
+    public async Task<NextEntries> GetNextAsync(CancellationToken cancellationToken)
+    {
+        if (_cache.TryGetValue(NextKey, out NextEntries? kept) && kept is not null)
+        {
+            return kept;
+        }
+
+        var season = await _reader.GetSeasonAsync(cancellationToken);
+
+        // The one after the newest. After a deadline FPL needs a while to move
+        // on, and until then this stays the gameweek that just closed.
+        var next = season.LatestGameweek + 1;
+        var hasNext = season.Deadlines.TryGetValue(next, out var deadline);
+
+        var rows = await _database.GameweekEntries
+            .AsNoTracking()
+            .Include(row => row.Participant)
+            .Where(row => row.Season == season.Season
+                && row.Gameweek == next
+                && row.RemovedAt == null)
+            .ToListAsync(cancellationToken);
+
+        var changedAt = await _database.GameweekEntries
+            .Where(row => row.Season == season.Season)
+            .MaxAsync(row => (DateTimeOffset?)(row.RemovedAt ?? row.MarkedAt), cancellationToken);
+
+        var members = rows.Select(row => row.Participant).ToList();
+        await _names.UseNewestAsync(members, cancellationToken);
+
+        var answer = new NextEntries(
+            hasNext ? next : null,
+            hasNext ? deadline : null,
+            changedAt,
+            members
+                .OrderBy(member => member.TeamName)
+                .ThenBy(member => member.FplEntryId)
+                .Select(member => new TeamIn(member.FplEntryId, member.TeamName, member.Name))
+                .ToList());
+
+        return _cache.Set(NextKey, answer, KeepNextFor);
     }
 
     // idsIn is the full list of who should be in after saving.
@@ -143,6 +214,9 @@ public class EntryService
 
         await _database.SaveChangesAsync(cancellationToken);
 
+        // The next visitor gets the new list at once.
+        _cache.Remove(NextKey);
+
         return SaveEntriesResult.Saved;
     }
 
@@ -171,12 +245,14 @@ public class EntryService
             .AsNoTracking()
             .Where(person => person.Status == ParticipantStatus.Approved
                 || idsIn.Contains(person.Id))
-            .OrderBy(person => person.Name)
             .ToListAsync(cancellationToken);
+
+        await _names.UseNewestAsync(people, cancellationToken);
 
         return people
             .Where(person => person.HasJoinedBy(season, gameweek)
                 || idsIn.Contains(person.Id))
+            .OrderBy(person => person.Name)
             .ToList();
     }
 }
