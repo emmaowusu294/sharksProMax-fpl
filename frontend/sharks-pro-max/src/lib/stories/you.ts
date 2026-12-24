@@ -37,6 +37,32 @@ export function wordsFor(name: string) {
   };
 }
 
+// A story about me, for people who do not know who "you" is: "You need 5 points"
+// becomes "Red City need 5 points". Run it before speak().
+export function forOthers(texts: string[], name: string): string[] {
+  let isNamed = false;
+
+  const change = (word: string, next: string) => {
+    const isStart = word[0] === "Y";
+    const isOwner = word.toLowerCase().startsWith("your");
+    // At the start of a sentence "they" could be the other team, so there we
+    // always write the name.
+    if (isStart || !isNamed) {
+      isNamed = true;
+      return isOwner ? own(name) : name;
+    }
+    if (word === "yours") return "theirs";
+    if (isOwner) return "their";
+    // "so they can still get there", but "far ahead of them".
+    return /^ (are|can|do|gain|go|had|have|lead|need|play|scored|still|were)\b/.test(next) ? "they" : "them";
+  };
+
+  return texts.map((text) =>
+    // "Say thank you" is not about anybody.
+    text.replace(/(?<!thank )\b(yours?|you)\b/gi, (word, _, at: number) => change(word, text.slice(at + word.length))),
+  );
+}
+
 // Finishes the texts of ONE story: "you" for me, and "the other United" when
 // two teams with the same name are in it.
 export function speak(...texts: string[]): string[] {

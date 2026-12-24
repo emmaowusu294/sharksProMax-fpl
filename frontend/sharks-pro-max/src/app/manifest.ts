@@ -1,11 +1,12 @@
 import type { MetadataRoute } from "next";
 
 // Lets people put the site on their Home Screen. "standalone" opens it without
-// the bars of the browser.
+// the bars of the browser. The name under the icon is "Sharks FPL". The site
+// itself is still called Sharks Pro Max.
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Sharks Pro Max",
-    short_name: "Sharks",
+    name: "Sharks FPL",
+    short_name: "Sharks FPL",
     description: "Fantasy Premier League with friends.",
     id: "/",
     start_url: "/",

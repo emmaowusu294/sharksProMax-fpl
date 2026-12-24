@@ -14,6 +14,19 @@
   position: relative;
 }
 
+/* The small icon for a flyer. The label next to it keeps clear. */
+.story > .corner {
+  position: absolute;
+  top: 2px;
+  right: 8px;
+  width: 44px;
+  height: 44px;
+}
+
+.story > .label {
+  padding-right: 40px;
+}
+
 /* Not about a leader or a winner, so it is not green. */
 .story[data-calm] {
   --fin-light: #d0bcf7;
@@ -206,7 +219,7 @@
   padding: 12px 0;
 }
 
-.shorts > * {
+.row {
   display: grid;
   grid-template-columns: 84px 1fr;
   align-items: start;
@@ -271,6 +284,21 @@
   overflow-wrap: anywhere;
 }
 
+.withFlyer {
+  --flyer-top: -1px;
+  --flyer-right: 8px;
+
+  position: relative;
+}
+
+/* Only the first line makes room for the icon. */
+.withFlyer .words b::before {
+  content: "";
+  float: right;
+  width: 30px;
+  height: 1em;
+}
+
 .words b {
   display: block;
   font-size: 18px;
@@ -279,7 +307,7 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .shorts button:hover {
+  button.row:hover {
     background: #ece4fc;
   }
 }
@@ -302,7 +330,7 @@
     height: 190px;
   }
 
-  .shorts > * {
+  .row {
     margin-inline: -12px;
     width: calc(100% + 24px);
     padding-inline: 12px;

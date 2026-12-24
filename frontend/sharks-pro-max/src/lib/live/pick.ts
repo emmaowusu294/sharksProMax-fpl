@@ -1,8 +1,8 @@
 import type { Story, WeekStories } from "../stories/pick";
 import { pickStories } from "../stories/pick";
 import { getTeamsIn, makeNextWeek, type StoryHistory } from "../stories/weeks";
-import type { StoryWeek } from "../stories/week";
-import { isMe, plain, speak } from "../stories/you";
+import type { Duel, StoryWeek } from "../stories/week";
+import { forOthers, isMe, plain, speak } from "../stories/you";
 import type { LivePhase, LiveSnapshot, NextEntries } from "../types";
 import { gatherLiveFacts, type LiveFacts } from "./facts";
 import { LIVE_KINDS, type Draft, type LiveKind, type Look } from "./kinds";
@@ -20,6 +20,8 @@ export interface LiveStory {
   unit: string | null;
   sides: { name: string; person: string | null; value: number; unit: string; isMe: boolean }[] | null;
   star: number | null;
+  // The two teams, when it is about two.
+  duel: Duel | null;
   mine: boolean;
   score: number;
 }
@@ -48,9 +50,11 @@ function chooseWords(id: string, count: number): number {
   return number % count;
 }
 
-function tell(kind: LiveKind, draft: Draft, gameweek: number): LiveStory {
+// myName: only when others will read it. My own stories then name my team.
+export function tell(kind: LiveKind, draft: Draft, gameweek: number, myName: string | null): LiveStory {
   const id = `${gameweek}:${kind.type}:${draft.key}`;
-  const [headline, detail] = speak(...draft.say[chooseWords(id, draft.say.length)]);
+  const words = draft.say[chooseWords(id, draft.say.length)];
+  const [headline, detail] = speak(...(kind.mine && myName ? forOthers(words, myName) : words));
 
   return {
     id,
@@ -60,7 +64,7 @@ function tell(kind: LiveKind, draft: Draft, gameweek: number): LiveStory {
     headline,
     detail,
     figure: draft.figure ?? null,
-    unit: draft.unit ?? null,
+    unit: (myName ? draft.unit?.replace(/\byour\b/, "their") : draft.unit) ?? null,
     sides:
       draft.sides?.map(({ name, person, value, unit }) => ({
         name: plain(speak(name)[0]),
@@ -72,15 +76,16 @@ function tell(kind: LiveKind, draft: Draft, gameweek: number): LiveStory {
         isMe: isMe(name) || (kind.mine === true && name === "You"),
       })) ?? null,
     star: draft.star ?? null,
+    duel: draft.duel ?? null,
     mine: kind.mine ?? false,
     score: draft.score,
   };
 }
 
 // A story from the part without live data, such as "Red City are in good form".
-function fromWeek(story: Story, gameweek: number, label: string): LiveStory {
+function fromWeek(story: Story, label: string): LiveStory {
   return {
-    id: `${gameweek}:${story.type}:week`,
+    id: story.id,
     type: story.type,
     look: story.figure ? "number" : "line",
     label,
@@ -90,6 +95,7 @@ function fromWeek(story: Story, gameweek: number, label: string): LiveStory {
     unit: story.unit,
     sides: null,
     star: story.stars[0] ?? null,
+    duel: story.duel,
     mine: false,
     score: story.score,
   };
@@ -154,12 +160,14 @@ export interface LiveFeed {
   league: LiveStory[];
 }
 
-function findAll(facts: LiveFacts, mine: boolean): Candidate[] {
+function findAll(facts: LiveFacts, mine: boolean, saysYou: boolean): Candidate[] {
+  const myName = !saysYou && facts.me ? facts.me.name : null;
+
   return LIVE_KINDS.filter(
     (kind) => kind.when.includes(facts.live.phase) && (kind.mine ?? false) === mine,
   ).flatMap((kind) =>
     kind.find(facts).map((draft) => ({
-      story: tell(kind, draft, facts.live.gameweekId),
+      story: tell(kind, draft, facts.live.gameweekId, myName),
       theme: kind.theme,
       player: draft.player ?? null,
     })),
@@ -176,8 +184,10 @@ export function pickLive(
   now: number,
   // Who is in for the next gameweek, if we know.
   entries: NextEntries | null = null,
+  // false: the same stories, with the name of my team where it says "you".
+  saysYou = true,
 ): LiveFeed {
-  const facts = gatherLiveFacts(live, weeks, meId, now);
+  const facts = gatherLiveFacts(live, weeks, meId, now, saysYou);
 
   // Most teams must agree with the table. If not, something is wrong with the
   // live data, and the page goes back to its other stories.
@@ -185,12 +195,12 @@ export function pickLive(
     throw new Error("The live teams do not match the table");
   }
 
-  const mine = mix(choose(findAll(facts, true), 6));
+  const mine = mix(choose(findAll(facts, true, saysYou), 6));
 
   // "Your bench" and "The strongest bench is yours" are one story, not two.
   const isTold = ({ story }: Candidate) =>
     story.star === meId && mine.some((other) => other.type === SAME_FOR_ME[story.type]);
-  const league = findAll(facts, false).filter((item) => !isTold(item));
+  const league = findAll(facts, false, saysYou).filter((item) => !isTold(item));
 
   if (live.phase === "after" || live.phase === "before") {
     const result = weekStories.main
@@ -198,17 +208,17 @@ export function pickLive(
       : weekStories.shorts;
     league.push(...result.map((story) => ({
       // Close to the deadline, last week is older news.
-      story: { ...fromWeek(story, live.gameweekId, `Gameweek ${live.gameweekId}`), score: story.score - (live.phase === "before" ? 12 : 0) },
+      story: { ...fromWeek(story, `Gameweek ${live.gameweekId}`), score: story.score - (live.phase === "before" ? 12 : 0) },
       theme: `week-${story.type}`,
       player: null,
     })));
 
     const next = live.nextGameweekId ? makeNextWeek(live.nextGameweekId, history, getTeamsIn(entries, live.nextGameweekId)) : null;
     if (next) {
-      const ahead = pickStories([...weeks, next], next.gameweek, "before", meId);
+      const ahead = pickStories([...weeks, next], next.gameweek, "before", saysYou ? meId : null);
       league.push(...[ahead.main, ...ahead.shorts]
         .filter((story): story is Story => story !== null && story.type !== "fresh-start")
-        .map((story) => ({ story: fromWeek(story, next.gameweek, `Before gameweek ${next.gameweek}`), theme: `next-${story.type}`, player: null })));
+        .map((story) => ({ story: fromWeek(story, `Before gameweek ${next.gameweek}`), theme: `next-${story.type}`, player: null })));
     }
   }
 

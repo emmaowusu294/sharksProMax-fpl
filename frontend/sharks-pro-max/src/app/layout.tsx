@@ -28,11 +28,12 @@ export const metadata: Metadata = {
   description:
     "Sharks Pro Max is a Fantasy Premier League community. Follow the leaderboard, fixtures and every gameweek.",
 
-  applicationName: "Sharks Pro Max",
+  // The name of the installed app, as in manifest.ts.
+  applicationName: "Sharks FPL",
 
   // On the iPhone Home Screen: the name, and no browser bars. The icons come
   // from icon.svg, favicon.ico and apple-icon.png in this folder.
-  appleWebApp: { capable: true, title: "Sharks Pro Max", statusBarStyle: "default" },
+  appleWebApp: { capable: true, title: "Sharks FPL", statusBarStyle: "default" },
 
   keywords: [
     "Sharks Pro Max",

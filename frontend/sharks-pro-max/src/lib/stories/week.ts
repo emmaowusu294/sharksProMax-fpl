@@ -162,6 +162,17 @@ export const pts = (count: number) => `${count} point${count === 1 ? "" : "s"}`;
 // Under a big number: "point" or "points".
 export const unitOf = (count: number) => (count === 1 ? "point" : "points");
 
+// The two teams of a story and their numbers. Only the flyers use it.
+export type Duel = { entryId: number; value: number; unit: string }[];
+
+// kind: "season " or " this month", when the points are not of one gameweek.
+export const pointsDuel = (rows: [entryId: number, points: number][], kind = ""): Duel =>
+  rows.map(([entryId, value]) => ({
+    entryId,
+    value,
+    unit: kind.startsWith(" ") ? `${unitOf(value)}${kind}` : `${kind}${unitOf(value)}`,
+  }));
+
 // "Salah", "Salah and Saka", "Salah, Saka and Palmer"
 export function listNames(names: string[]): string {
   return names.length < 2

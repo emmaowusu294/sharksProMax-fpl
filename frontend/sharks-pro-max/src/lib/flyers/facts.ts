@@ -68,10 +68,51 @@ export interface WeekFlyer extends Team {
   fact: string;
 }
 
-export type Flyer = ResultFlyer | DeadlineFlyer | WeekFlyer;
+export type Design = "number" | "headline" | "versus";
+
+export interface StorySide extends Team {
+  value: string;
+  unit: string;
+  // Where it stands: 1 is higher than 2. Both 1 when they are level.
+  step: 1 | 2;
+  isMe: boolean;
+}
+
+// Any story of the app. The words can still have the marks around team names,
+// see stories/you.ts.
+export interface StoryFlyer {
+  kind: "story";
+  design: Design;
+  label: string;
+  // "Not final, Sun 16:30"
+  warning: string | null;
+  // The small line above the story: a person, a match or a day.
+  tag: string | null;
+  headline: string;
+  detail: string;
+  figure: string | null;
+  unit: string | null;
+  sides: StorySide[] | null;
+  // Green for a win, cyan for one team's own story, pink for points taken off.
+  tone: "win" | "mine" | "off" | "calm";
+  // The teams that get the bright colour in the headline: the winners, or the
+  // team that shares it.
+  heroes: string[];
+}
+
+export type Flyer = ResultFlyer | DeadlineFlyer | WeekFlyer | StoryFlyer;
 
 // Either a flyer, or the reason why we cannot make one.
 export type FlyerAnswer = { flyer: Flyer; why?: undefined } | { flyer?: undefined; why: string };
+
+// "Not final, Sun 16:30". The time tells how old the numbers are, long after the
+// flyer was shared.
+export function notFinal(time: string | null): string {
+  if (!time) return "Not final";
+  const date = new Date(time);
+  const day = date.toLocaleDateString("en-GB", { weekday: "short" });
+  return `Not final, ${day} ${date.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}`;
+}
 
 const teams = (count: number) => `${count} team${count === 1 ? "" : "s"}`;
 const nameOf = ({ teamName, managerName }: { teamName: string; managerName: string }): Team => ({
@@ -252,7 +293,7 @@ export function makeWeekFlyer({ board, live, member }: WeekData, isMe: boolean):
       kind: "week",
       ...nameOf(entry),
       label: `Gameweek ${gameweek}`,
-      warning: isFinal ? null : "Not final",
+      warning: isFinal ? null : notFinal(live?.updatedAt ?? board.lastUpdated),
       points: signed(entry.sharksPoints),
       unit: unitOf(entry.sharksPoints),
       place: `${isShared ? "Joint " : ""}${ordinal(place)}`,
@@ -357,7 +398,12 @@ function findGoodFact(data: FactData): string {
     return `${pts(points - last.sharksPoints!)} more than last week`;
   }
   if (captainPoints !== null && captainPoints >= 8) return `${My} captain scored ${captainPoints}`;
-  if (isSame && (member.seasonPoints ?? 0) > 0) return `${pts(member.seasonPoints!)} this season`;
+  if (isSame && (member.seasonPoints ?? 0) > 0) {
+    // A flyer of an old gameweek does not count the weeks after it.
+    const isNewest = member.weeks.every((item) => item.gameweekId <= gameweek);
+    const total = isNewest ? member.seasonPoints! : scores.reduce((sum, score) => sum + score, points);
+    return isNewest ? `${pts(total)} this season` : `${pts(total)} after gameweek ${gameweek}`;
+  }
 
   return "Every gameweek starts from zero";
 }

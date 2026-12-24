@@ -1,8 +1,10 @@
 import { KINDS, type Found, type Kind, type Mood } from "./kinds";
-import { gatherFacts, type Moment, type StoryWeek } from "./week";
+import { gatherFacts, type Duel, type Moment, type StoryWeek } from "./week";
 import { speak, wordsFor } from "./you";
 
 export interface Story {
+  // The same story keeps the same id, so a flyer can find it again.
+  id: string;
   type: string;
   headline: string;
   detail: string;
@@ -11,6 +13,8 @@ export interface Story {
   // What the number counts, like "points ahead".
   unit: string | null;
   stars: number[];
+  // The two teams, when it is about two.
+  duel: Duel | null;
   score: number;
   // It says more than who won, such as a record.
   tellsMore: boolean;
@@ -34,7 +38,9 @@ const LEAST_SCORE = 45;
 // Only something this big may repeat a story type from last week.
 const TRULY_BIG = 95;
 
-function tell(kind: Kind, found: Found, gameweek: number): Story {
+const makeStoryId = (gameweek: number, type: string) => `${gameweek}:${type}:week`;
+
+export function tell(kind: Kind, found: Found, gameweek: number): Story {
   // The gameweek number chooses the words, so everyone sees the same ones and
   // a refresh changes nothing. The extra step stops a story that comes back
   // every second or fourth week from using the same words each time.
@@ -44,12 +50,14 @@ function tell(kind: Kind, found: Found, gameweek: number): Story {
   const [headline, detail] = speak(...words(told));
 
   return {
+    id: makeStoryId(gameweek, kind.type),
     type: kind.type,
     headline,
     detail,
     figure: found.figure ?? null,
     unit: found.unit ?? null,
     stars: found.stars,
+    duel: found.duel ?? null,
     score: found.score,
     tellsMore: kind.tellsMore ?? false,
   };

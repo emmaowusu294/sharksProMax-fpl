@@ -1,10 +1,11 @@
+import { useMemo } from "react";
 import { OpeningArt, Wave } from "@/components/art/Art";
 import { Brand } from "@/components/layout/PagePanel";
+import TeamPicker from "@/components/ui/TeamPicker";
 import StoryText from "@/components/stories/StoryText";
 import { formatTime } from "@/lib/scores";
 import { writeOpening } from "@/lib/stories/opening";
 import type { Moment, StoryWeek } from "@/lib/stories/week";
-import { isolate } from "@/lib/stories/you";
 import type { HomeData } from "@/lib/live/useHome";
 import type { Gameweek, LeaderboardEntry } from "@/lib/types";
 import DeadlineRow from "./DeadlineRow";
@@ -22,6 +23,7 @@ interface MyWeekProps {
 // The purple panel at the top of Home: how is my week going?
 export default function MyWeek({ data, moment, me, gameweeks, onPickMe, onShow }: MyWeekProps) {
   const { board, live, weeks, next } = data;
+  const people = useMemo(() => board.entries.filter((person) => !person.hasLeft), [board]);
   const oldFrom = board.isSavedCopy ? board.lastUpdated : live?.isOld ? live.updatedAt : null;
 
   return (
@@ -45,7 +47,13 @@ export default function MyWeek({ data, moment, me, gameweeks, onPickMe, onShow }
         ) : (
           <>
             <h1>Which team is yours?</h1>
-            <TeamPicker people={board.entries} onPick={onPickMe} />
+            <TeamPicker
+              label="Pick your team"
+              people={people}
+              value={null}
+              onPick={onPickMe}
+              className="mt-3 max-w-[440px]"
+            />
           </>
         )}
 
@@ -87,34 +95,5 @@ function Mine({ weeks, moment, me, onShow }: MineProps) {
         </div>
       )}
     </>
-  );
-}
-
-interface TeamPickerProps {
-  people: LeaderboardEntry[];
-  onPick: (entryId: number) => void;
-}
-
-function TeamPicker({ people, onPick }: TeamPickerProps) {
-  const sorted = people
-    .filter((person) => !person.hasLeft)
-    .sort((a, b) => a.teamName.localeCompare(b.teamName));
-
-  return (
-    <select
-      aria-label="Pick your team"
-      className="field mt-3 max-w-[440px] font-semibold"
-      value=""
-      onChange={(event) => onPick(Number(event.target.value))}
-    >
-      <option value="" disabled>
-        Pick your team
-      </option>
-      {sorted.map((person) => (
-        <option key={person.entryId} value={person.entryId}>
-          {isolate(person.teamName)} ({isolate(person.managerName)})
-        </option>
-      ))}
-    </select>
   );
 }

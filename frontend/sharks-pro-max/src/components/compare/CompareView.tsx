@@ -8,11 +8,10 @@ import GameweekSteps from "@/components/pitch/GameweekSteps";
 import TeamsMessage from "@/components/pitch/TeamsMessage";
 import ErrorState from "@/components/ui/ErrorState";
 import { ListSkeleton } from "@/components/ui/LoadingSkeleton";
+import TeamPicker from "@/components/ui/TeamPicker";
 import { getSeasonLeaderboard } from "@/lib/api";
 import { findRival } from "@/lib/pitch/compare";
 import { useTeams } from "@/lib/pitch/useTeams";
-import { isolate } from "@/lib/stories/you";
-import type { PeriodEntry } from "@/lib/types";
 import { useLoad } from "@/lib/useLoad";
 import { useMyTeam } from "@/lib/useMyTeam";
 import CompareResult from "./CompareResult";
@@ -79,8 +78,8 @@ export default function CompareView() {
       <PagePanel title="Compare two teams">
         {season && (
           <div className="grid max-w-2xl gap-3 sm:grid-cols-2">
-            <TeamSelect label="First team" people={season.entries} value={a} onPick={(id) => pick("a", id)} />
-            <TeamSelect label="Second team" people={season.entries} value={b} onPick={(id) => pick("b", id)} />
+            <TeamPicker label="First team" people={season.entries} value={a} onPick={(id) => pick("a", id)} />
+            <TeamPicker label="Second team" people={season.entries} value={b} onPick={(id) => pick("b", id)} />
           </div>
         )}
       </PagePanel>
@@ -106,34 +105,5 @@ export default function CompareView() {
         )}
       </PageContainer>
     </main>
-  );
-}
-
-interface TeamSelectProps {
-  label: string;
-  people: PeriodEntry[];
-  value: number | null;
-  onPick: (entryId: number) => void;
-}
-
-function TeamSelect({ label, people, value, onPick }: TeamSelectProps) {
-  const sorted = [...people].sort((x, y) => x.teamName.localeCompare(y.teamName));
-
-  return (
-    <select
-      aria-label={label}
-      className="field font-semibold"
-      value={value ?? ""}
-      onChange={(event) => onPick(Number(event.target.value))}
-    >
-      <option value="" disabled>
-        {label}
-      </option>
-      {sorted.map((person) => (
-        <option key={person.entryId} value={person.entryId}>
-          {isolate(person.teamName)} ({isolate(person.managerName)})
-        </option>
-      ))}
-    </select>
   );
 }

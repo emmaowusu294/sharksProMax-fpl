@@ -1,45 +1,18 @@
-import { FIN, WAVE } from "../shapes";
+import { drawStory } from "./drawStory";
 import type { DeadlineFlyer, Flyer, ResultFlyer, Team, WeekFlyer } from "./facts";
-import { fit, makeSafe, put, putFitted, widthOf, type Fitted, type Pen } from "./text";
+import {
+  BOTTOM, CYAN, CYAN_LIGHT, EDGE, FIN_BACK, FIN_FRONT, GREEN, GREEN_DEEP, GREEN_LIGHT, PURPLE, SITE, SIZES, SOFT, TOP,
+  VIOLET, W, WHITE, WIDE, box, drawFoot, drawHead, drawWarning, fin, heightOf, putBase, sea, type Shape,
+} from "./pieces";
+import { fit, makeSafe, put, putFitted, widthOf, type Pen } from "./text";
 
 // Paints a flyer. All words and numbers come from facts.ts. Everything here is
 // about size, colour and place.
 
-export type Shape = "normal" | "tall";
-
-export const SIZES: Record<Shape, { width: number; height: number }> = {
-  // For the group.
-  normal: { width: 1080, height: 1350 },
-  // For WhatsApp Status.
-  tall: { width: 1080, height: 1920 },
-};
-
-const W = 1080;
-const EDGE = 72;
-const WIDE = W - 2 * EDGE;
-
-// WhatsApp puts its own things over the top and the bottom of a Status, so the
-// words stay away from there.
-const TOP: Record<Shape, number> = { normal: 64, tall: 260 };
-const BOTTOM: Record<Shape, number> = { normal: 64, tall: 330 };
-
-const SITE = "sharkspromax.vercel.app";
-
-// The colours of the website. Green = the winner, cyan = you.
-const PURPLE = "#2a0c66";
-const VIOLET = "#7f4bf0";
-const FIN_BACK = "#4a1fa8";
-const FIN_FRONT = "#6a35dc";
-const SOFT = "#d5c8f5";
-const GREEN = "#7cf043";
-const GREEN_LIGHT = "#b0ff74";
-const GREEN_DEEP = "#4fd62a";
-const CYAN = "#35e3f7";
-const CYAN_LIGHT = "#8ff1fc";
-const WHITE = "#fff";
-
 // WhatsApp and slow phones like small pictures.
 const MOST_BYTES = 1_000_000;
+
+let safe: ((text: string) => string) | null = null;
 
 export async function drawFlyer(flyer: Flyer, shape: Shape): Promise<Blob> {
   const { width, height } = SIZES[shape];
@@ -52,14 +25,17 @@ export async function drawFlyer(flyer: Flyer, shape: Shape): Promise<Blob> {
 
   const family = getComputedStyle(document.body).fontFamily;
   await loadFonts(family, flyer);
-  const pen: Pen = { ctx, family, safe: makeSafe(family), widths: new Map() };
+  // It remembers which letters this phone can draw, so we make it once.
+  safe ??= makeSafe(family);
+  const pen: Pen = { ctx, family, safe, widths: new Map() };
 
   ctx.fillStyle = PURPLE;
   ctx.fillRect(0, 0, W, height);
 
   if (flyer.kind === "result") drawResult(pen, flyer, shape);
   else if (flyer.kind === "deadline") drawDeadline(pen, flyer, shape);
-  else drawWeek(pen, flyer, shape);
+  else if (flyer.kind === "week") drawWeek(pen, flyer, shape);
+  else drawStory(pen, flyer, shape);
 
   return toBlob(canvas);
 }
@@ -84,50 +60,6 @@ async function toBlob(canvas: HTMLCanvasElement): Promise<Blob> {
 
   return png.size < MOST_BYTES ? png : save("image/jpeg");
 }
-
-// ------------------------------------------------------------- Small pieces
-
-function shape(pen: Pen, path: string, x: number, y: number, scaleX: number, scaleY: number, color: string) {
-  pen.ctx.save();
-  pen.ctx.translate(x, y);
-  pen.ctx.scale(scaleX, scaleY);
-  pen.ctx.fillStyle = color;
-  pen.ctx.fill(new Path2D(path));
-  pen.ctx.restore();
-}
-
-// "bottom" is where the fin leaves the water.
-const fin = (pen: Pen, x: number, bottom: number, size: number, color: string) =>
-  shape(pen, FIN, x, bottom - size, size / 400, size / 400, color);
-
-// A wave with everything below it, down to "end".
-function sea(pen: Pen, top: number, end: number, height: number, color: string) {
-  shape(pen, WAVE, 0, top, W / 520, height / 60, color);
-  pen.ctx.fillStyle = color;
-  pen.ctx.fillRect(0, top + height - 1, W, end - top - height + 1);
-}
-
-function box(pen: Pen, x: number, y: number, width: number, height: number, corners: number[], color: string) {
-  const { ctx } = pen;
-  const [a, b, c, d] = corners;
-  ctx.beginPath();
-  ctx.moveTo(x + a, y);
-  ctx.arcTo(x + width, y, x + width, y + height, b);
-  ctx.arcTo(x + width, y + height, x, y + height, c);
-  ctx.arcTo(x, y + height, x, y, d);
-  ctx.arcTo(x, y, x + width, y, a);
-  ctx.closePath();
-  ctx.fillStyle = color;
-  ctx.fill();
-}
-
-function drawHead(pen: Pen, y: number, label: string) {
-  put(pen, "Sharks Pro Max", EDGE, y + 36, { size: 44, weight: 900, color: WHITE });
-  put(pen, label, W - EDGE, y + 36, { size: 40, weight: 700, color: WHITE, align: "right" });
-}
-
-const heightOf = (parts: Fitted[], gap: number) =>
-  parts.reduce((sum, part) => sum + part.height, 0) + gap * (parts.length - 1);
 
 // ------------------------------------------- The winner, and the month
 
@@ -181,18 +113,6 @@ function drawResult(pen: Pen, flyer: ResultFlyer, size: Shape) {
   });
 
   drawFoot(pen, flyer.foot, footY, WHITE);
-}
-
-function drawFoot(pen: Pen, text: string, y: number, color: string) {
-  put(pen, SITE, W - EDGE, y, { size: 36, weight: 800, color, align: "right" });
-  putBase(pen, text, EDGE, y, 34, WIDE - widthOf(pen, SITE, 36, 800) - 30, color);
-}
-
-// One line that gets smaller when it is too long.
-function putBase(pen: Pen, text: string, x: number, y: number, size: number, width: number, color: string, weight = 600) {
-  let now = size;
-  while (now > 20 && widthOf(pen, text, now, weight) > width) now -= 1;
-  put(pen, text, x, y, { size: now, weight, color });
 }
 
 function drawRow(pen: Pen, row: ResultFlyer["rows"][number], y: number, height: number) {
@@ -392,12 +312,7 @@ function drawWeek(pen: Pen, flyer: WeekFlyer, size: Shape) {
 
   // The names get all the room between the top and the wave.
   let y = top + (isTall ? 120 : 90);
-  if (flyer.warning) {
-    const width = widthOf(pen, flyer.warning, 52, 900);
-    box(pen, EDGE, y, width + 56, 84, [8, 28, 8, 8], WHITE);
-    put(pen, flyer.warning, EDGE + 28, y + 60, { size: 52, weight: 900, color: PURPLE });
-    y += 84 + 26;
-  }
+  if (flyer.warning) y = drawWarning(pen, flyer.warning, y) + 26;
 
   const room = waveTop - 20 - y;
   let person = fit(pen, flyer.person, { size: 46, min: 34, weight: 600, width: WIDE, lines: 2 });

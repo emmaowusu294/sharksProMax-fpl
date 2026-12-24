@@ -63,11 +63,7 @@ function GameweekView({ gameweek }: { gameweek: number }) {
     return { board: null, history, weeks: next ? [...history.weeks, next] : [], moment: "before" as const };
   }, [gameweek]);
 
-  const { data, setData, error, loading, reload } = useLoad(load);
-
-  // The stories and the table change together.
-  const showNewer = (board: GameweekLeaderboard) =>
-    setData((now) => now && { ...now, board, weeks: joinWeeks(board, now.history), moment: getMoment(board) });
+  const { data, error, loading, reload } = useLoad(load);
 
   const stories = useMemo(
     () => (data && data.weeks.length > 0 ? pickStories(data.weeks, gameweek, data.moment, myTeam) : null),
@@ -104,9 +100,9 @@ function GameweekView({ gameweek }: { gameweek: number }) {
         {stories && week && (
           <section aria-label="Stories of this gameweek">
             {stories.main && (
-              <MainStory main={stories.main} week={week} moment={data!.moment} meId={myTeam} onShow={show} />
+              <MainStory main={stories.main} week={week} moment={data!.moment} meId={myTeam} flyers={data!.board ? gameweek : null} onShow={show} />
             )}
-            <ShortStories stories={stories.shorts} week={week} onShow={show} />
+            <ShortStories stories={stories.shorts} week={week} flyers={data!.board ? gameweek : null} onShow={show} />
           </section>
         )}
       </div>
@@ -124,7 +120,7 @@ function GameweekView({ gameweek }: { gameweek: number }) {
 
         {data?.board && (
           <section>
-            <GameweekBoard board={data.board} title="Table" onNewer={showNewer} />
+            <GameweekBoard board={data.board} title="Table" />
           </section>
         )}
 

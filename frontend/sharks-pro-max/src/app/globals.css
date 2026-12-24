@@ -89,17 +89,6 @@
     @apply h-[52px] w-full rounded-xl border border-purple-soft bg-white px-4 text-base text-purple placeholder:text-purple-soft;
   }
 
-  /* Our own arrow. The browser's one sits right against the edge. */
-  select.field {
-    appearance: none;
-    padding-right: 48px;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%232a0c66' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 6 5 5 5-5'/%3E%3C/svg%3E");
-    background-position: right 18px center;
-    background-repeat: no-repeat;
-    background-size: 16px;
-    text-overflow: ellipsis;
-  }
-
   .skeleton {
     @apply rounded-2xl bg-lilac-deep;
     animation: breathe 1.4s ease-in-out infinite alternate;

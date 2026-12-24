@@ -1,28 +1,199 @@
-/* The same height for both sizes, so the buttons below never jump. */
+/* ---- The bar on top. Low, because the flyer needs the room ---- */
+
+.bar {
+  background: var(--purple);
+  color: #fff;
+}
+
+.bar > div {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  max-width: 1000px;
+  min-height: 56px;
+  margin-inline: auto;
+  padding-inline: 12px 20px;
+}
+
+.bar button {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 44px;
+  min-height: 44px;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.bar svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.bar h1 {
+  font-size: 21px;
+}
+
+/* ---- The preview. It stays in view while you choose ---- */
+
+.maker {
+  min-height: 100dvh;
+  /* What the three steps and the buttons need on one screen. */
+  --high: clamp(210px, calc(100dvh - 490px), 440px);
+}
+
 .stage {
+  position: sticky;
+  top: 0;
+  z-index: 5;
   display: grid;
   place-items: center;
-  height: min(42dvh, 460px);
-  margin-top: 12px;
+  height: calc(var(--high) + 24px);
+  background: var(--lilac-deep);
 }
 
-.picture {
-  height: min(42dvh, 460px);
+.stage img,
+.waiting {
+  height: var(--high);
   aspect-ratio: 1080 / 1350;
-  border-radius: 10px;
-  box-shadow: 0 6px 22px rgb(26 6 71 / 28%);
-  transition:
-    opacity 200ms var(--ease-out),
-    transform 200ms var(--ease-out);
+  border-radius: 8px;
+  box-shadow: 0 4px 18px rgb(26 6 71 / 26%);
+  transition: opacity 160ms var(--ease-out);
 }
 
-.picture[data-shape="tall"] {
+.waiting {
+  background: #fff;
+}
+
+.stage [data-shape="tall"] {
   aspect-ratio: 1080 / 1920;
 }
 
-@starting-style {
-  img.picture {
-    opacity: 0;
-    transform: scale(0.97);
+/* Waits a moment first, so a quick change does not flicker. */
+.stage img[data-old] {
+  opacity: 0.55;
+  transition-delay: 250ms;
+}
+
+.none {
+  max-width: 34ch;
+  padding-inline: 20px;
+  text-align: center;
+}
+
+.none h2 {
+  font-size: 24px;
+}
+
+.none p {
+  margin-top: 6px;
+}
+
+/* ---- The three steps ---- */
+
+.steps {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  padding: 6px 20px 16px;
+}
+
+.steps h2 {
+  margin-bottom: 4px;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0;
+}
+
+/* The gameweek stands next to the title of the first step, to save room. */
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 48px;
+}
+
+.steps .top h2 {
+  margin: 0;
+}
+
+.top button.when {
+  width: auto;
+  height: 44px;
+  padding-inline: 14px 12px;
+  border-color: transparent;
+  background: var(--lilac-deep);
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+
+.only {
+  display: flex;
+  align-items: center;
+  min-height: 52px;
+  color: var(--purple-soft);
+  font-size: 15px;
+}
+
+.note {
+  margin-top: 6px;
+  color: var(--purple-soft);
+  font-size: 15px;
+}
+
+.send,
+.question > div {
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  gap: 8px;
+}
+
+.send {
+  margin-top: 2px;
+}
+
+.question p {
+  margin-bottom: 8px;
+  font-weight: 700;
+  text-align: center;
+}
+
+@media (min-width: 900px) {
+  .maker {
+    --high: min(calc(100dvh - 220px), 620px);
+
+    display: grid;
+    grid-template-columns: 1fr 400px;
+    gap: 48px;
+    max-width: 1000px;
+    min-height: 0;
+    margin-inline: auto;
+    padding: 32px 20px 48px;
+  }
+
+  .stage {
+    /* Below the menu, which is on top here. */
+    top: 98px;
+    height: calc(var(--high) + 48px);
+    border-radius: 4px 48px 4px 4px;
+  }
+
+  .steps {
+    align-content: start;
+    gap: 24px;
+    padding: 0;
+  }
+
+  .steps h2 {
+    margin-bottom: 8px;
+    font-size: 18px;
   }
 }

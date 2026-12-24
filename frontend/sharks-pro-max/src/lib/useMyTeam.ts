@@ -5,6 +5,8 @@ const KEY = "sharks-my-team";
 // Remembers "This is me" on this phone only. Nothing is sent to our server.
 export function useMyTeam() {
   const [myTeam, setMyTeam] = useState<number | null>(null);
+  // false until we have looked, for a page that wants to load only once.
+  const [hasLooked, setHasLooked] = useState(false);
 
   useEffect(() => {
     try {
@@ -12,6 +14,7 @@ export function useMyTeam() {
     } catch {
       // Some private browsing modes block this. The site works without it.
     }
+    setHasLooked(true);
   }, []);
 
   const saveMyTeam = useCallback((entryId: number | null) => {
@@ -28,5 +31,5 @@ export function useMyTeam() {
     }
   }, []);
 
-  return { myTeam, saveMyTeam };
+  return { myTeam, hasLooked, saveMyTeam };
 }

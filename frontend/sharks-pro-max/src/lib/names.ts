@@ -28,11 +28,28 @@ export function cleanNames(this: unknown, key: string, value: unknown): unknown 
   return cleanName(value, key === "teamName" && id ? `Team ${id}` : undefined);
 }
 
-// For every search box: finds a person or a team. Capitals, accents and fancy
-// letters do not matter, so "black" also finds a name in curly letters.
-export function matchesSearch(search: string, ...names: string[]): boolean {
-  const simple = (text: string) =>
-    text.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().trim();
+// Letters that only look like normal ones, so the computer does not know that
+// they are the same: "ø" is an o, and "ʙ" is a small capital B.
+const LOOKS_LIKE: Record<string, string> = {
+  ø: "o", đ: "d", ð: "d", ł: "l", ħ: "h", ı: "i", ß: "ss", æ: "ae", œ: "oe", þ: "th", "\u2019": "'", "\u2018": "'",
+  ᴀ: "a", ʙ: "b", ᴄ: "c", ᴅ: "d", ᴇ: "e", ꜰ: "f", ɢ: "g", ʜ: "h", ɪ: "i", ᴊ: "j", ᴋ: "k", ʟ: "l", ᴍ: "m", ɴ: "n",
+  ᴏ: "o", ᴘ: "p", ʀ: "r", ꜱ: "s", ᴛ: "t", ᴜ: "u", ᴠ: "v", ᴡ: "w", ʏ: "y", ᴢ: "z",
+};
 
-  return names.some((name) => simple(name).includes(simple(search)));
+// "𝐵𝓁𝒶𝒸𝓀" and "Bláck" both become "black".
+const simple = (text: string) =>
+  text
+    .normalize("NFKD")
+    // Accents, and characters that nobody can see.
+    .replace(/[\p{M}\p{Cf}]/gu, "")
+    .toLowerCase()
+    .replace(/[^\x20-\x7e]/g, (letter) => LOOKS_LIKE[letter] ?? letter)
+    .replace(/\s+/g, " ")
+    .trim();
+
+// For every search box: finds a person or a team. Any part of a name will do,
+// and with more words each of them must be in one of the names.
+export function matchesSearch(search: string, ...names: string[]): boolean {
+  const all = simple(names.join(" "));
+  return simple(search).split(" ").every((word) => all.includes(word));
 }

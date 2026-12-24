@@ -27,7 +27,7 @@ export default function SiteMenu() {
       {TABS.map((tab) => {
         const isHere =
           tab.href === "/"
-            ? pathname === "/" || pathname === "/stories"
+            ? pathname === "/" || ["/stories", "/flyer"].includes(pathname)
             : pathname.startsWith(tab.href) || (tab.href === "/table" && pathname === "/winners");
 
         return (

@@ -1,8 +1,9 @@
 import type { Member, MemberWeek } from "../types";
-import { ordinal, pts, unitOf } from "./week";
+import { gatherFacts, ordinal, pts, unitOf, type StoryWeek } from "./week";
 import { markTeam, ME, speak } from "./you";
 
 export interface MemberLine {
+  type: string;
   figure: string;
   // What the number counts.
   unit: string;
@@ -42,6 +43,12 @@ export function writeMemberStory(member: Member, isMe: boolean, wins: number[]):
   };
 }
 
+// The gameweeks a team won, as far as we know who was in.
+export const findWins = (entryId: number, weeks: StoryWeek[]): number[] =>
+  weeks
+    .filter((week) => gatherFacts([week], week.gameweek).winners.some((entry) => entry.entryId === entryId))
+    .map((week) => week.gameweek);
+
 function writeOpening(member: Member, name: string): string {
   const points = pts(member.seasonPoints ?? 0);
   const rank = member.seasonRank;
@@ -58,6 +65,7 @@ function tellWins(wins: number[]): MemberLine | null {
   if (wins.length === 0) return null;
 
   return {
+    type: "wins",
     figure: `${wins.length}`,
     unit: wins.length === 1 ? "win" : "wins",
     headline: wins.length === 1 ? "One gameweek win on record." : `${wins.length} gameweek wins on record.`,
@@ -75,6 +83,7 @@ function tellClimb(weeks: MemberWeek[]): MemberLine | null {
 
   return before && now && before - now >= 3
     ? {
+        type: "climb",
         figure: `+${before - now}`,
         unit: "places up",
         headline: `Up ${before - now} places in the season.`,
@@ -91,6 +100,7 @@ function tellBestWeek(weeks: MemberWeek[]): MemberLine | null {
   const week = weeks.filter((item) => item.sharksPoints === best).pop()!;
 
   return {
+    type: "best-week",
     figure: `${best}`,
     unit: unitOf(best),
     headline: `The best week was gameweek ${week.gameweekId}.`,
@@ -110,6 +120,7 @@ function tellHighestPlace(weeks: MemberWeek[]): MemberLine | null {
   const isNow = last === settled[settled.length - 1];
 
   return {
+    type: "best-place",
     figure: ordinal(highest),
     unit: "in the season",
     headline: isNow ? `${ordinal(highest)} is the best place so far.` : `The best place so far was ${ordinal(highest)}.`,
@@ -129,6 +140,7 @@ function tellCaptain(weeks: MemberWeek[]): MemberLine | null {
 
   return first && first[1] >= 3 && first[1] > (second?.[1] ?? 0)
     ? {
+        type: "captain",
         figure: `${first[1]}`,
         unit: "times captain",
         headline: `${first[0]} is the favourite captain.`,
@@ -145,6 +157,7 @@ function tellChips(weeks: MemberWeek[]): MemberLine | null {
 
   return total > 0
     ? {
+        type: "chips",
         figure: `\u2212${total}`,
         unit: `chip ${unitOf(total)}`,
         headline: `We took off ${pts(total)} from chips.`,

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { rememberAdmin } from "@/lib/adminHint";
 import { logoutAdmin } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
@@ -23,6 +24,7 @@ export default function AdminMenu() {
 
     try {
       await logoutAdmin();
+      rememberAdmin(false);
       router.replace("/admin");
     } catch {
       setIsLoggingOut(false);

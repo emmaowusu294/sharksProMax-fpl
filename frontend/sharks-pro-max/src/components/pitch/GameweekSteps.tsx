@@ -1,3 +1,4 @@
+import GameweekPicker from "@/components/ui/GameweekPicker";
 import { formatTime } from "@/lib/scores";
 import { formatKickOff } from "@/lib/pitch/team";
 
@@ -14,18 +15,7 @@ export default function GameweekSteps({ value, latest, nextDeadline, onChange }:
     <div>
       <div className="flex gap-2">
         <Arrow label="Earlier gameweek" path="m15 5-7 7 7 7" disabled={value <= 1} onClick={() => onChange(value - 1)} />
-        <select
-          aria-label="Gameweek"
-          className="field min-w-0 flex-1 font-semibold"
-          value={value}
-          onChange={(event) => onChange(Number(event.target.value))}
-        >
-          {Array.from({ length: latest }, (_, index) => latest - index).map((id) => (
-            <option key={id} value={id}>
-              Gameweek {id}
-            </option>
-          ))}
-        </select>
+        <GameweekPicker value={value} max={latest} onChange={onChange} className="min-w-0 flex-1" />
         <Arrow label="Later gameweek" path="m9 5 7 7-7 7" disabled={value >= latest} onClick={() => onChange(value + 1)} />
       </div>
       {value >= latest && nextDeadline && (
