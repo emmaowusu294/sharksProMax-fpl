@@ -12,8 +12,8 @@ export interface Story {
   unit: string | null;
   stars: number[];
   score: number;
-  // The same fact, said to the winner.
-  mine: string | null;
+  // It has a fact that the top of Home does not have, such as a record.
+  tellsMore: boolean;
 }
 
 export interface MainStory extends Story {
@@ -51,7 +51,7 @@ function tell(kind: Kind, found: Found, gameweek: number): Story {
     unit: found.unit ?? null,
     stars: found.stars,
     score: found.score,
-    mine: kind.mine?.(told) ?? null,
+    tellsMore: kind.tellsMore ?? false,
   };
 }
 
@@ -163,10 +163,11 @@ export function tellFor(stories: WeekStories, meId: number | null) {
     main !== null &&
     meId !== null &&
     main.stars.includes(meId) &&
-    (main.isWin || main.type === "top-score" || main.type === "season-high");
+    !main.tellsMore &&
+    (main.isWin || main.type === "top-score");
 
   if (!isMine) {
-    return { main, shorts, note: null };
+    return { main, shorts };
   }
 
   const [next, ...rest] = shorts;
@@ -174,6 +175,5 @@ export function tellFor(stories: WeekStories, meId: number | null) {
   return {
     main: next ? { ...next, mood: "steady" as const, isWin: false } : null,
     shorts: rest,
-    note: main.mine,
   };
 }

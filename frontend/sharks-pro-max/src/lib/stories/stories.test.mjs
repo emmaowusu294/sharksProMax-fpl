@@ -185,6 +185,11 @@ test("the winner does not read the same fact twice", () => {
   const mine = tellFor(stories, 1);
   assert.ok(!mine.main?.isWin);
   assert.ok(!mine.main?.stars.includes(1));
+
+  // A record is something that the top of the page does not say.
+  const record = pickStories([1, 2, 3, 4, 5].map((n) => week(n, scores(n === 5 ? 90 : 40, 60, 50))), 5, "final");
+  assert.ok(record.main.tellsMore, record.main.type);
+  assert.equal(tellFor(record, 1).main, record.main);
 });
 
 test("someone who started fresh has 0 in the season, but keeps the old win", () => {
@@ -242,13 +247,13 @@ test("the opening is right in every situation", () => {
   };
 
   assert.deepEqual(read(scores(88, 76, 76), 1, "live"), ["Saints, you are 2nd in the season.", "You are joint 2nd of 3 with", "76 points"]);
-  assert.deepEqual(read(scores(88, 76, 70), 2, "final"), ["Blue FC, you are 3rd in the season.", "You finished 3rd of 3 in gameweek 3 with", "70 points", "Next week starts from zero."]);
+  assert.deepEqual(read(scores(88, 76, 70), 2, "final"), ["Blue FC, you are 3rd in the season.", "You finished 3rd of 3 in gameweek 3 with", "70 points"]);
   assert.deepEqual(read(scores(88, 76), 0, "live"), ["A-Team, you are 1st in the season.", "You are in front by 12, with", "88 points"]);
   assert.deepEqual(read(scores(88, 76), 0, "final").slice(1), ["You won gameweek 3 by 12, with", "88 points"]);
   assert.deepEqual(read(scores(88, 88, 70), 0, "live").slice(1), ["You share the lead with Saints, on", "88 points"]);
   assert.deepEqual(read(scores(88, 88, 70), 1, "final").slice(1), ["You share the gameweek 3 win with A-Team, on", "88 points"]);
-  assert.deepEqual(read([person(0, 60), person(1, 1, { isIn: false })], 1, "final").slice(1), ["You scored", "1 point", "You were not in for gameweek 3. Among everyone, that is 2nd of 2."]);
-  assert.deepEqual(read(scores(60, 50).map((e) => ({ ...e, isIn: false })), 0, "final", { hasEntries: false }).slice(1), ["You scored", "60 points", "That is 1st of 2 among everyone. This week's entries are not confirmed yet."]);
+  assert.deepEqual(read([person(0, 60), person(1, 1, { isIn: false })], 1, "final").slice(1), ["You scored", "1 point", "You were not in. That is 2nd of 2 among everyone."]);
+  assert.deepEqual(read(scores(60, 50).map((e) => ({ ...e, isIn: false })), 0, "final", { hasEntries: false }).slice(1), ["You scored", "60 points", "That is 1st of 2 among everyone."]);
   assert.deepEqual(read(scores(null, null), 0, "before"), ["A-Team, you are 1st in the season.", "Your gameweek 3 team is set."]);
   assert.deepEqual(read([person(0, null), person(1, 40)], 0, "live").slice(1), ["FPL has not sent your score yet."]);
 

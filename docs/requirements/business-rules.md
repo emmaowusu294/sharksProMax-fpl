@@ -67,7 +67,8 @@ from FPL's own total, because FPL has already taken transfer costs off it.
 
 ## Saved results
 
-A gameweek is saved after FPL marks it final. A saved score never changes.
+A gameweek is saved after FPL marks it final. A saved score never changes by
+itself. If FPL corrects the gameweek later, an admin sees it and can save it again.
 
 ## Provisional scores
 

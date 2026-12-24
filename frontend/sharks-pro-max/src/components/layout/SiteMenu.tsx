@@ -25,7 +25,10 @@ export default function SiteMenu() {
   return (
     <nav className={styles.menu} aria-label="Main menu">
       {TABS.map((tab) => {
-        const isHere = tab.href === "/" ? pathname === "/" : pathname.startsWith(tab.href);
+        const isHere =
+          tab.href === "/"
+            ? pathname === "/"
+            : pathname.startsWith(tab.href) || (tab.href === "/table" && pathname === "/winners");
 
         return (
           <Link

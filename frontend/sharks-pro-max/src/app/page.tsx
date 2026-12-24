@@ -11,6 +11,7 @@ import PageContainer from "@/components/layout/PageContainer";
 import PagePanel from "@/components/layout/PagePanel";
 import ErrorState from "@/components/ui/ErrorState";
 import { ListSkeleton } from "@/components/ui/LoadingSkeleton";
+import NoTable from "@/components/home/NoTable";
 import { useGameweek } from "@/context/GameweekContext";
 import { getGameweeks } from "@/lib/api";
 import { useFeed } from "@/lib/live/useFeed";
@@ -64,21 +65,15 @@ export default function HomePage() {
   const { feed, unseen } = useFeed(data, stories, meId);
 
   if (!data || !board || !stories) {
-    return (
+    return home.loading ? (
       <main>
-        <PagePanel title={home.loading ? "One moment..." : "Sorry about this."} />
+        <PagePanel title="One moment..." />
         <PageContainer>
-          {home.loading ? (
-            <ListSkeleton />
-          ) : (
-            <ErrorState
-              title="We couldn't load the leaderboard."
-              description={home.error ?? undefined}
-              onRetry={tryAgain}
-            />
-          )}
+          <ListSkeleton />
         </PageContainer>
       </main>
+    ) : (
+      <NoTable error={home.error} onRetry={tryAgain} />
     );
   }
 

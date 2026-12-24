@@ -210,8 +210,62 @@ export interface EntryList {
 
 export interface SavedGameweek {
   gameweekId: number;
+  // Scores.
   saved: number;
   missing: number;
+  pitchesMissing: number;
+}
+
+// What FPL changed in a gameweek after we saved it.
+export interface Correction {
+  gameweekId: number;
+  lines: { name: string; saved: number; now: number }[];
+}
+
+// The winners page. See WinnersDto in the API.
+
+export interface Winners {
+  season: string;
+  // false for older seasons, which have no gameweek pages any more.
+  isCurrent: boolean;
+  seasons: string[];
+  gameweeks: GameweekWinner[];
+  // Only finished months.
+  months: MonthWinner[];
+  mostWins: WinnerTeam[];
+  mostWinsCount: number;
+}
+
+export interface WinnerTeam extends TeamIn {
+  hasLeft: boolean;
+}
+
+export interface GameweekWinner {
+  gameweekId: number;
+  month: string;
+  // 0 means that nobody wrote down who was in.
+  teamsIn: number;
+  // Empty when we do not know. More than one is a shared win.
+  winners: WinnerTeam[];
+  points: number | null;
+  gap: number | null;
+}
+
+export interface MonthWinner {
+  name: string;
+  firstGameweek: number;
+  lastGameweek: number;
+  winners: WinnerTeam[];
+  points: number;
+  gap: number | null;
+}
+
+// Between two seasons, when there is no table yet.
+export interface SeasonBreak {
+  lastSeason: string;
+  newSeason: string;
+  firstDeadline: string | null;
+  top: (WinnerTeam & { rank: number; points: number })[];
 }
 
 // Live stories: everything from one moment. See LiveDto in the API.

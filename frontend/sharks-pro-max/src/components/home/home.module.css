@@ -47,6 +47,75 @@
   color: #7f4bf0;
 }
 
+/* ---- The deadline box ---- */
+
+/* Solid, so the words never sit on the curves. */
+.deadline {
+  display: block;
+  width: 100%;
+  max-width: 440px;
+  margin-top: 10px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--purple-dark);
+  text-align: left;
+}
+
+.when {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 14px;
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.when small {
+  display: block;
+  color: #d5c8f5;
+  font-size: 13px;
+}
+
+.when b {
+  font-size: 18px;
+  font-weight: 800;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  padding: 6px 12px 6px 14px;
+  background: #fff;
+  color: var(--purple);
+  font-size: 16px;
+  line-height: 1.25;
+}
+
+.status b {
+  font-size: 15px;
+  font-weight: 800;
+}
+
+/* Cyan always means you. */
+.status[data-in] {
+  background: var(--cyan);
+}
+
+.status > span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
 /* Cyan always means you. */
 .score {
   min-height: 44px;

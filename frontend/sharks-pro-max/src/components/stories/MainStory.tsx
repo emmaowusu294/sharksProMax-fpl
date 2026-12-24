@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { StoryArt } from "@/components/art/Art";
 import type { MainStory as Main } from "@/lib/stories/pick";
 import { bestFirst, type Moment, type StoryWeek } from "@/lib/stories/week";
@@ -26,7 +27,15 @@ export default function MainStory({ main, week, moment, label, meId, onShow }: M
       data-calm={!main.isWin || undefined}
     >
       <StoryArt mood={main.mood} styles={styles} />
-      <p className={styles.label}>{label ?? getLabel(main, week, moment)}</p>
+      <div className={styles.top}>
+        <p className={styles.label}>{label ?? getLabel(main, week, moment)}</p>
+        {/* Only a gameweek with entries has a winner. */}
+        {moment === "final" && week.hasEntries && (
+          <Link href="/winners" className={styles.allWinners}>
+            All winners
+          </Link>
+        )}
+      </div>
       {!main.isWin && main.figure && <Figure text={main.figure} unit={main.unit} />}
       <h2>
         <StoryText text={main.headline} />

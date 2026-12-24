@@ -42,6 +42,8 @@ no database or web calls, so it is easy to test.
 | `GET /api/gameweeks/{n}/teams?entryIds=1` | Anyone | The players of one or two teams. Without `{n}`: the newest gameweek |
 | `GET /api/leaderboards/season`   | Anyone | Season table                         |
 | `GET /api/leaderboards/months/{name}` | Anyone | Month table                     |
+| `GET /api/seasons/winners?season=2026/27` | Anyone | Every winner of a season. Without a season: the newest |
+| `GET /api/seasons/break`         | Anyone | Last season's top 3, only while no season is being played |
 | `GET /api/members/{entryId}`     | Anyone | One member's page                    |
 | `POST /api/members/join`         | Anyone | Asks to join                         |
 | `GET /api/gameweeks/{n}/fixtures`| Anyone | Fixtures for gameweek 1 to 38        |
@@ -52,6 +54,8 @@ no database or web calls, so it is easy to test.
 | `/api/admin/members`             | Admin  | List, approve and remove members     |
 | `/api/admin/entries/{n}`         | Admin  | Read and save who is in              |
 | `/api/admin/results`             | Admin  | See and save finished gameweeks      |
+| `GET /api/admin/results/corrections` | Admin | What FPL changed after we saved it |
+| `POST /api/admin/results/{n}/again` | Admin | Replaces the saved copy of one gameweek |
 
 ## Remembering FPL answers
 
@@ -70,7 +74,15 @@ FPL is down we leave it alone for 30 seconds.
 ## Saving results
 
 While the API is running, it checks every 15 minutes if FPL has marked a new
-gameweek final, and saves it. The admin can also do it with a button.
+gameweek final, and saves the scores and the pitches. The admin can also do it
+with a button. Saving again changes nothing.
+
+A pitch is saved only when its players add up to the saved score. Finished
+gameweeks open from this copy, and from FPL when a team is missing in it. Both go
+through the same code, `TeamService`, so they look the same.
+
+If FPL corrects a finished gameweek later, Admin > Results shows what changed. We
+never replace saved scores by ourselves, because the winner can change with them.
 
 ## Admin login
 

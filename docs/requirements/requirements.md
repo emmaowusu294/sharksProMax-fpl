@@ -16,8 +16,10 @@
 - Put the site on the Home Screen of a phone.
 - See a page for each member, with their team on a pitch for any gameweek.
 - Compare two teams in any gameweek, and share the link.
+- See every gameweek and month winner of a season, and who has the most wins.
+- See last season's top 3 while a new season has not started.
 - Ask to join the site.
-- See saved results when FPL is down.
+- See saved results and pitches when FPL is down.
 - Share a flyer of a gameweek winner or the manager of the month, and a card of
   any team's week.
 - Admin can approve and remove members, tick weekly entries, see how scores
@@ -26,7 +28,8 @@
 
 ## Planned next
 
-- A full redesign, phones first
+- Follow a member from one season to the next, see
+  [the design](../decisions/linking-seasons.md)
 
 ## Must always be true
 

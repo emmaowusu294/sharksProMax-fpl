@@ -6,13 +6,16 @@ import type {
   AdminLoginPayload,
   AdminAuthResponse,
   AdminMember,
+  Correction,
   EntryList,
   LiveSnapshot,
   Member,
   NextEntries,
   PeriodLeaderboard,
   SavedGameweek,
+  SeasonBreak,
   TeamsAnswer,
+  Winners,
 } from "./types";
 import { cleanNames } from "./names";
 import type { StoryHistory } from "./stories/weeks";
@@ -139,6 +142,16 @@ export async function getTeams(entryIds: number[], gameweek?: number | null): Pr
   return (await request<TeamsAnswer | undefined>(`${path}?${ids}`)) ?? null;
 }
 
+// Without a season you get the newest one.
+export function getWinners(season?: string | null): Promise<Winners> {
+  return request<Winners>(`/api/seasons/winners${season ? `?season=${encodeURIComponent(season)}` : ""}`);
+}
+
+// null while a season is being played.
+export async function getSeasonBreak(): Promise<SeasonBreak | null> {
+  return (await request<SeasonBreak | undefined>("/api/seasons/break")) ?? null;
+}
+
 export function askToJoin(entryId: number): Promise<{ message: string }> {
   return request<{ message: string }>("/api/members/join", {
     method: "POST",
@@ -221,6 +234,15 @@ export function saveGameweek(gameweek: number): Promise<SavedGameweek> {
   return request<SavedGameweek>(`/api/admin/results/${gameweek}`, {
     method: "POST",
   });
+}
+
+export function getCorrections(): Promise<Correction[]> {
+  return request<Correction[]>("/api/admin/results/corrections");
+}
+
+// Replaces the saved scores and pitches with what FPL says now.
+export function saveGameweekAgain(gameweek: number): Promise<{ message: string }> {
+  return request<{ message: string }>(`/api/admin/results/${gameweek}/again`, { method: "POST" });
 }
 
 export { ApiError };
