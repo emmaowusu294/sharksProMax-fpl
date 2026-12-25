@@ -1,4 +1,5 @@
 import Link from "next/link";
+import TeamName from "@/components/ui/TeamName";
 import { formatDeadline } from "@/lib/scores";
 import type { SeasonBreak as Break } from "@/lib/types";
 import { useMyTeam } from "@/lib/useMyTeam";
@@ -35,7 +36,7 @@ export default function SeasonBreak({ pause }: { pause: Break }) {
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className={cn("block font-extrabold leading-tight [overflow-wrap:anywhere]", team.rank === 1 && "text-2xl font-black")}>
-                    <bdi>{team.teamName}</bdi>
+                    <TeamName name={team.teamName} />
                     {team.entryId === myTeam && <span className="ml-1.5 rounded bg-cyan px-1.5 text-sm font-bold">You</span>}
                   </span>
                   <span className={cn("block text-[15px]", team.rank !== 1 && "text-purple-soft")}>

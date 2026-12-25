@@ -1,3 +1,4 @@
+import TeamName from "@/components/ui/TeamName";
 import type { WinnerTeam } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -19,7 +20,7 @@ export default function WinnerNames({ teams, meId, isBig = false }: WinnerNamesP
               isBig ? "text-2xl font-black" : "text-[18px] font-extrabold",
             )}
           >
-            <bdi>{team.teamName}</bdi>
+            <TeamName name={team.teamName} />
             {/* Cyan always means you. */}
             {team.entryId === meId && (
               <span className="ml-1.5 inline-block rounded bg-cyan px-1.5 align-middle text-sm font-bold leading-normal">

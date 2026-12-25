@@ -71,6 +71,11 @@
   line-height: 1.02;
 }
 
+.story[data-long] h2 {
+  font-size: 27px;
+  line-height: 1.08;
+}
+
 .detail {
   max-width: 34ch;
   margin-top: 8px;
@@ -209,6 +214,23 @@
 .group h2 {
   padding-inline: 20px;
   font-size: 28px;
+}
+
+/* ---- The tabs on the Stories page ---- */
+
+.tabs {
+  max-width: 520px;
+  padding: 20px 20px 0;
+}
+
+.empty {
+  max-width: 420px;
+  padding: 20px;
+}
+
+.more {
+  max-width: 420px;
+  padding: 4px 20px 0;
 }
 
 /* ---- The short stories ---- */

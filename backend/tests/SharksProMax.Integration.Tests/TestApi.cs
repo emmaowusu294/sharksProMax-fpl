@@ -34,6 +34,9 @@ public class TestApi : WebApplicationFactory<Program>
     // What the Azure setting Live__Enabled says. Null means it is not there.
     public string? LiveSetting { get; init; }
 
+    // What the Azure setting SeasonStories__Enabled says.
+    public string? SeasonStoriesSetting { get; init; }
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
@@ -44,6 +47,11 @@ public class TestApi : WebApplicationFactory<Program>
         if (LiveSetting is not null)
         {
             builder.UseSetting("Live:Enabled", LiveSetting);
+        }
+
+        if (SeasonStoriesSetting is not null)
+        {
+            builder.UseSetting("SeasonStories:Enabled", SeasonStoriesSetting);
         }
 
         if (LeagueSetting is not null)

@@ -392,3 +392,41 @@ export interface TeamPlayerMatch {
   minutes: number;
   reasons: { name: string; count: number; points: number }[];
 }
+
+// Every saved team of the season, for the season stories. See SeasonMemoryDto
+// in the API.
+
+export interface SeasonMemoryVersion {
+  season: string;
+  gameweekId: number;
+  version: string;
+}
+
+export interface SeasonMemory {
+  season: string;
+  version: string;
+  weeks: {
+    gameweekId: number;
+    // Everybody that at least one of us had.
+    players: MemoryPlayer[];
+    // A pick: player ID, position, multiplier, armband (1 captain, 2 vice) and
+    // the ID of the player whose place he took.
+    teams: { entryId: number; chip: string | null; picks: number[][] }[];
+  }[];
+  // Empty when FPL did not tell us.
+  chips: { name: string; firstGameweek: number; lastGameweek: number }[];
+  // The best player of the newest gameweek that none of us had.
+  ignored: MemoryPlayer | null;
+}
+
+export interface MemoryPlayer {
+  id: number;
+  name: string;
+  club: string;
+  // 1 goalkeeper, 2 defender, 3 midfielder, 4 forward.
+  role: number;
+  points: number;
+  // Counts with FPL's names, such as goals_scored.
+  stats: Record<string, number>;
+  matches: { home: string; away: string; kickoffTime: string | null; points: number }[];
+}

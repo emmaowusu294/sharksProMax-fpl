@@ -6,7 +6,7 @@ import {
   type Design, type Flyer, type FlyerAnswer,
 } from "./facts";
 import { makeCompareFlyer, makePitchFlyer, type PitchData } from "./pitch";
-import { findPitchChoices, findSeasonChoices, findStoryChoices, type Group, type StoryChoice, type StoryData } from "./stories";
+import { findPitchChoices, findSeasonChoices, findSeasonStories, findStoryChoices, type Group, type StoryChoice, type StoryData } from "./stories";
 
 // Everything you can choose on the page "Create a flyer".
 
@@ -85,6 +85,15 @@ export function listChoices(data: FlyerData, isMe: boolean, wanted: string | nul
   ];
 
   const stories = findStoryChoices(data, teamId);
+  // The stories about the whole season belong to the newest gameweek too.
+  if (gameweek === data.newest || gameweek === data.season?.gameweek) {
+    try {
+      stories.push(...findSeasonStories(data, teamId, now));
+    } catch (problem) {
+      console.warn("The season stories are not possible now.", problem);
+    }
+  }
+
   // The season of a team is about now, so it does not belong to an old week.
   const season =
     member && gameweek === data.newest

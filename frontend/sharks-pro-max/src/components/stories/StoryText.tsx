@@ -1,3 +1,4 @@
+import TeamName from "@/components/ui/TeamName";
 import { splitTeams } from "@/lib/stories/you";
 
 interface StoryTextProps {
@@ -6,16 +7,15 @@ interface StoryTextProps {
   part?: "headline" | "detail";
 }
 
-// The words of a story, with the team names standing out. <bdi> keeps an
-// Arabic name from turning around the words next to it.
+// The words of a story, with the team names standing out.
 export default function StoryText({ text, part = "headline" }: StoryTextProps) {
   return (
     <>
       {splitTeams(text).map((piece, index) =>
         piece.isTeam ? (
-          <bdi key={index} className={part === "headline" ? "team-shade" : "font-extrabold"}>
-            {piece.text}
-          </bdi>
+          <span key={index} className={part === "headline" ? "team-shade" : "font-extrabold"}>
+            <TeamName name={piece.text} />
+          </span>
         ) : (
           piece.text
         ),

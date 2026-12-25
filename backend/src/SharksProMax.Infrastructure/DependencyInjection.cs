@@ -4,6 +4,7 @@ using SharksProMax.Infrastructure.Fpl;
 using SharksProMax.Infrastructure.Live;
 using SharksProMax.Infrastructure.Members;
 using SharksProMax.Infrastructure.Results;
+using SharksProMax.Infrastructure.Stories;
 using SharksProMax.Infrastructure.Teams;
 
 namespace SharksProMax.Infrastructure;
@@ -19,6 +20,7 @@ public static class DependencyInjection
         services.AddSingleton<FplCache>();
         services.AddSingleton<FplHealth>();
         services.AddSingleton<LiveSettings>();
+        services.AddSingleton<SeasonStorySettings>();
         services.AddSingleton<FplSettings>();
         services.AddSingleton<LastLiveAnswer>();
 
@@ -37,6 +39,7 @@ public static class DependencyInjection
         services.AddScoped<TeamService>();
         services.AddScoped<SavedPitches>();
         services.AddScoped<PitchSaver>();
+        services.AddScoped<SeasonMemory>();
         services.AddScoped<CorrectionFinder>();
         services.AddScoped<SeasonArchive>();
         services.AddScoped<ResultSaver>();

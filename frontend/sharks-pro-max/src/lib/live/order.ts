@@ -1,7 +1,7 @@
 import type { LiveStory } from "./pick";
 
 const KEY = "sharks-seen-stories";
-const MOST_TO_REMEMBER = 300;
+const MOST_TO_REMEMBER = 400;
 
 // After a refresh the stories you already have keep their place, and new ones
 // come on top. A story that is no longer true disappears.

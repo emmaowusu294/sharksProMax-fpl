@@ -54,7 +54,8 @@ public class GameweekApiTests : IDisposable
             "/api/gameweeks/{gameweek}/teams",
             "/api/leaderboards/months/{month}", "/api/leaderboards/season",
             "/api/members/join", "/api/members/{entryId}",
-            "/api/seasons/break", "/api/seasons/winners"
+            "/api/seasons/break", "/api/seasons/memory", "/api/seasons/memory/version",
+            "/api/seasons/winners"
         ], paths);
     }
 

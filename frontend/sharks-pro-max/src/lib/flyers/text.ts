@@ -1,3 +1,4 @@
+import { splitLetters, splitWord } from "../teamName";
 import { isolate, splitTeams } from "../stories/you";
 
 // Writing on a canvas. A canvas knows nothing about line breaks, long names or
@@ -33,14 +34,6 @@ export interface Fitted {
 const RTL = /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]/;
 // Letters, numbers and signs that our own font surely has.
 const PLAIN = /^[\u0020-\u007e\u00a0-\u00ff]*$/;
-
-// What a reader sees as one letter. An emoji can be 7 characters long.
-export function splitLetters(text: string): string[] {
-  if (typeof Intl !== "undefined" && "Segmenter" in Intl) {
-    return Array.from(new Intl.Segmenter("en", { granularity: "grapheme" }).segment(text), (part) => part.segment);
-  }
-  return Array.from(text);
-}
 
 export function setFont({ ctx, family }: Pen, text: string, size: number, weight: number, stretch?: Stretch) {
   ctx.font = `${stretch ? `${stretch} ` : ""}${weight} ${size}px ${family}`;
@@ -86,34 +79,49 @@ export interface Room {
   lines: number;
 }
 
+// Where a word that is too long may break: nowhere, only after a "_" or a "-",
+// or between any two letters.
+type Breaks = "none" | "parts" | "letters";
+// "ingrams_bro1_fc" gets this much smaller before "ingrams" breaks.
+const SMALLER = 0.7;
+
 // Finds the biggest size at which the whole text fits. First it makes the text
-// smaller, then it breaks long words, and then it makes it smaller again. It
-// never cuts anything off.
+// smaller, then it breaks long words in a good place, then anywhere, and then it
+// makes it smaller again. It never cuts anything off.
 export function fit(pen: Pen, raw: string, { size, min, weight, width, lines }: Room): Fitted {
   const text = pen.safe(raw);
   const step = Math.max(1, Math.round(size / 40));
 
   for (let now = size; now >= min; now -= step) {
-    const found = wrap(pen, text, now, weight, width, false);
+    const found = wrap(pen, text, now, weight, width, "none");
     if (found && found.length <= lines) return measure(pen, found, now, weight);
   }
 
   // Joined Arabic letters must stay together, so that only gets smaller.
   const canBreak = !RTL.test(text);
+  for (let now = size; canBreak && now >= Math.max(28, min * SMALLER); now -= step) {
+    const found = wrap(pen, text, now, weight, width, "parts");
+    if (found && found.length <= lines) return measure(pen, found, now, weight);
+  }
+
   for (let now = canBreak ? size : min; now > 8; now -= step) {
-    const found = wrap(pen, text, now, weight, width, canBreak);
+    const found = wrap(pen, text, now, weight, width, canBreak ? "letters" : "none");
     if (found && found.length <= lines) return measure(pen, found, now, weight);
   }
 
   return measure(pen, [text], 8, weight);
 }
 
-function wrap(pen: Pen, text: string, size: number, weight: number, width: number, breakWords: boolean): string[] | null {
+function wrap(pen: Pen, text: string, size: number, weight: number, width: number, breaks: Breaks): string[] | null {
   const fits = (part: string) => widthOf(pen, part, size, weight) <= width;
   const lines: string[] = [];
   let line = "";
 
-  for (const word of text.split(" ")) {
+  // "Team M": a short last word stays with the word before it.
+  const words = text.split(" ");
+  if (words.length > 1 && splitLetters(words[words.length - 1]).length < 3) words.push(words.splice(-2).join(" "));
+
+  for (const word of words) {
     const longer = line ? `${line} ${word}` : word;
 
     if (fits(longer)) {
@@ -124,11 +132,33 @@ function wrap(pen: Pen, text: string, size: number, weight: number, width: numbe
     if (line) lines.push(line);
     line = word;
     if (fits(word)) continue;
-    if (!breakWords) return null;
+    if (breaks === "none") return null;
 
     // One word that is wider than the picture.
+    const pieces = breakWord(word, fits, breaks);
+    if (!pieces) return null;
+    lines.push(...pieces.slice(0, -1));
+    line = pieces[pieces.length - 1];
+  }
+
+  return [...lines, line];
+}
+
+// "ingrams_bro1_fc" is "ingrams_" and "bro1_fc". A word without a good place to
+// break is cut between two letters, but never with 1 or 2 letters alone.
+function breakWord(word: string, fits: (part: string) => boolean, breaks: Breaks): string[] | null {
+  const lines: string[] = [];
+  let line = "";
+
+  for (const part of splitWord(word)) {
+    if (fits(line + part)) {
+      line += part;
+      continue;
+    }
+    if (line) lines.push(line);
     line = "";
-    for (const letter of splitLetters(word)) {
+    if (breaks === "parts" && !fits(part)) return null;
+    for (const letter of splitLetters(part)) {
       if (line && !fits(line + letter)) {
         lines.push(line);
         line = "";
@@ -136,8 +166,16 @@ function wrap(pen: Pen, text: string, size: number, weight: number, width: numbe
       line += letter;
     }
     if (!fits(line)) return null;
-  }
 
+    // The last line takes letters from the line before it.
+    const [before, last] = [splitLetters(lines[lines.length - 1] ?? ""), splitLetters(line)];
+    const missing = 3 - last.length;
+    if (missing > 0 && last.length < splitLetters(part).length && before.length > missing + 3) {
+      lines[lines.length - 1] = before.slice(0, -missing).join("");
+      line = before.slice(-missing).join("") + line;
+      if (!fits(line)) return null;
+    }
+  }
   return [...lines, line];
 }
 

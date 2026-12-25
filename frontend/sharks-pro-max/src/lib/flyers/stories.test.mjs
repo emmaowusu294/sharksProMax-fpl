@@ -9,7 +9,8 @@ registerHooks({
   },
 });
 
-const { findStoryChoices, findSeasonChoices, canBeFlyer } = await import("./stories.ts");
+const { findStoryChoices, findSeasonChoices } = await import("./stories.ts");
+const { canBeFlyer } = await import("./allowed.ts");
 const { pickStories } = await import("../stories/pick.ts");
 const { writeMemberStory } = await import("../stories/member.ts");
 const { plain } = await import("../stories/you.ts");

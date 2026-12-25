@@ -1,3 +1,4 @@
+import TeamName from "@/components/ui/TeamName";
 import type { NextEntries } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -28,7 +29,7 @@ export default function TeamsIn({ next, meId }: { next: NextEntries; meId: numbe
                   team.entryId === meId ? "bg-cyan" : "bg-lilac",
                 )}
               >
-                <bdi>{team.teamName}</bdi>
+                <TeamName name={team.teamName} />
                 {team.entryId === meId && " (you)"}
               </li>
             ))}

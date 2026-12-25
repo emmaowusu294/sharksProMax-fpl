@@ -1,6 +1,7 @@
 import type { LiveFeed, LiveStory } from "../live/pick";
 import type { MainStory, Story, WeekStories } from "../stories/pick";
 import { splitTeams } from "../stories/you";
+import type { SeasonStory } from "../season/pick";
 import type { LivePhase } from "../types";
 
 // Home never says the same thing twice. These stories tell something that is
@@ -29,9 +30,11 @@ interface Situation {
   phase: LivePhase | null;
   // Me, or the team on the pitch when nobody picked "This is me".
   shownId: number | null;
+  // The season story of today, on a day without a result.
+  today?: SeasonStory | null;
 }
 
-export function pickForHome(stories: WeekStories, feed: LiveFeed | null, { phase, shownId }: Situation): HomeStories {
+export function pickForHome(stories: WeekStories, feed: LiveFeed | null, { phase, shownId, today = null }: Situation): HomeStories {
   const { main, shorts } = stories;
 
   const isNew = (story: Story | LiveStory) => {
@@ -47,6 +50,11 @@ export function pickForHome(stories: WeekStories, feed: LiveFeed | null, { phase
   if (phase === "live" || phase === "between") {
     if (live.length > 0) return { main: null, label: null, live: live.slice(0, MOST_LIVE) };
   }
+
+  // Between two gameweeks there is something new every day. Only real news, such
+  // as an injury close to the deadline, is bigger.
+  const news = live.find((story) => story.type === "my-doubts" && phase === "before");
+  if (today && !news) return { main: sayOnce(makeMain(today)), label: `The season after gameweek ${today.id.split(":")[0]}`, live: [] };
 
   if (main && isNew(main) && phase !== "before") return { main: sayOnce(main), label: null, live: [] };
 

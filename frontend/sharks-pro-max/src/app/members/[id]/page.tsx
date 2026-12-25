@@ -9,6 +9,7 @@ import PageContainer from "@/components/layout/PageContainer";
 import PagePanel from "@/components/layout/PagePanel";
 import PointsChart from "@/components/members/PointsChart";
 import TeamView from "@/components/pitch/TeamView";
+import SeasonStories from "@/components/stories/SeasonStories";
 import { Figure } from "@/components/stories/MainStory";
 import StoryText from "@/components/stories/StoryText";
 import styles from "@/components/stories/stories.module.css";
@@ -122,6 +123,14 @@ export default function MemberPage() {
             </div>
           )}
         </section>
+
+        {member.weeks.length > 0 && (
+          <SeasonStories
+            title={isMe ? "Your season stories" : "Season stories"}
+            about={member.entryId}
+            meId={myTeam}
+          />
+        )}
 
         {member.weeks.length > 0 && (
           <>

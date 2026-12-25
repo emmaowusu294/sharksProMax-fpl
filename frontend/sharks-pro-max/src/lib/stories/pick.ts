@@ -35,8 +35,9 @@ export interface WeekStories {
 const MOST_SHORTS = 5;
 // Anything below this is not worth telling. A quiet week shows fewer stories.
 const LEAST_SCORE = 45;
-// Only something this big may repeat a story type from last week.
+// Only something this big may repeat a story type within three gameweeks.
 const TRULY_BIG = 95;
+const REST = 3;
 
 const makeStoryId = (gameweek: number, type: string) => `${gameweek}:${type}:week`;
 
@@ -67,7 +68,8 @@ function pickOne(
   weeks: StoryWeek[],
   gameweek: number,
   moment: Moment,
-  lastWeek: Set<string>,
+  // The types of the last gameweeks, the newest one last.
+  seen: Set<string>[],
   meId: number | null,
 ): WeekStories {
   const facts = gatherFacts(weeks, gameweek, meId);
@@ -82,17 +84,17 @@ function pickOne(
     // 2. The most unusual first.
     .sort((a, b) => b.found.score - a.found.score);
 
-  const isFresh = (item: { kind: Kind; found: Found }) =>
-    !lastWeek.has(item.kind.type) || item.found.score >= TRULY_BIG;
+  const isFresh = (item: { kind: Kind; found: Found }, weeksAgo = REST) =>
+    !seen.slice(-weeksAgo).some((types) => types.has(item.kind.type)) || item.found.score >= TRULY_BIG;
 
-  // 3. The main story is about the win. If everything was used last week, the
-  // best one is used again, because the winner must always be named.
+  // 3. The main story is about the win. If every type is still resting, we
+  // take one from longer ago, because the winner must always be named.
   // Without entries there is no winner, so the best other story leads.
   const wins = found.filter((item) => item.kind.mood);
   const mains = wins.length > 0 ? wins : found.filter((item) => item.found.score >= LEAST_SCORE);
-  const main = mains.find(isFresh) ?? mains[0];
+  const main = [3, 2, 1].flatMap((weeksAgo) => mains.find((item) => isFresh(item, weeksAgo)) ?? [])[0] ?? mains[0];
 
-  // 4. The short ones: new since last week, never two on one theme, and no
+  // 4. The short ones: new for three gameweeks, never two on one theme, and no
   // team is the star of two stories.
   const themes = new Set(main ? [main.kind.theme] : []);
   const stars = new Set(main?.found.stars ?? []);
@@ -130,17 +132,17 @@ function pickOne(
 }
 
 // The stories of every finished gameweek. We go in order, because each week
-// avoids the story types of the week before it. Everybody gets the same stories.
+// avoids the story types of the three weeks before it. Everybody gets the same stories.
 // With meId, the ones about me say "you".
 export function pickAll(weeks: StoryWeek[], meId: number | null = null): Map<number, WeekStories> {
   const all = new Map<number, WeekStories>();
-  let lastWeek = new Set<string>();
+  const seen: Set<string>[] = [];
 
   for (const week of [...weeks].sort((a, b) => a.gameweek - b.gameweek)) {
     if (week.isFinal) {
-      const stories = pickOne(weeks, week.gameweek, "final", lastWeek, meId);
+      const stories = pickOne(weeks, week.gameweek, "final", seen, meId);
       all.set(week.gameweek, stories);
-      lastWeek = getTypes(stories);
+      seen.push(getTypes(stories));
     }
   }
 
@@ -158,7 +160,7 @@ export function pickStories(
   moment: Moment,
   meId: number | null = null,
 ): WeekStories {
-  const before = Array.from(pickAll(weeks.filter((week) => week.gameweek < gameweek)).values()).pop();
+  const before = Array.from(pickAll(weeks.filter((week) => week.gameweek < gameweek)).values());
 
-  return pickOne(weeks, gameweek, moment, before ? getTypes(before) : new Set(), meId);
+  return pickOne(weeks, gameweek, moment, before.map(getTypes), meId);
 }

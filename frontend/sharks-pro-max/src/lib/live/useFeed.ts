@@ -1,20 +1,19 @@
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef } from "react";
 import type { WeekStories } from "../stories/pick";
-import { findUnseen, keepOrder } from "./order";
+import { keepOrder } from "./order";
 import { pickLive, type LiveFeed } from "./pick";
 import type { HomeData } from "./useHome";
 
 // The live stories for this visitor. null means: use the other stories.
-// marksNew: remember which ones this phone has shown, and mark the others.
-export function useFeed(data: HomeData | null, stories: WeekStories | null, meId: number | null, marksNew: boolean) {
+// hasDrama: also the new kinds of match days.
+export function useFeed(data: HomeData | null, stories: WeekStories | null, meId: number | null, hasDrama: boolean): LiveFeed | null {
   const order = useRef<{ who: number | null; ids: string[] }>({ who: null, ids: [] });
-  const [unseen, setUnseen] = useState<string[]>([]);
 
   const feed = useMemo((): LiveFeed | null => {
     if (!data?.live || !stories) return null;
 
     try {
-      const found = pickLive(data.live, data.weeks, data.history, stories, meId, data.loadedAt, data.next);
+      const found = pickLive(data.live, data.weeks, data.history, stories, meId, data.loadedAt, data.next, true, hasDrama);
 
       // Somebody else picked "This is me", so the old order means nothing.
       const before = order.current.who === meId ? order.current.ids : [];
@@ -27,19 +26,13 @@ export function useFeed(data: HomeData | null, stories: WeekStories | null, meId
       console.warn("Live stories are not possible now.", problem);
       return null;
     }
-  }, [data, stories, meId]);
+  }, [data, stories, meId, hasDrama]);
 
-  // Before the browser draws, so the marks do not push the page down later.
   useLayoutEffect(() => {
     if (!feed) return;
 
-    const ids = [...feed.mine, ...feed.league].map((story) => story.id);
-    order.current = { who: meId, ids };
+    order.current = { who: meId, ids: [...feed.mine, ...feed.league].map((story) => story.id) };
+  }, [feed, meId]);
 
-    if (!marksNew) return;
-    const fresh = findUnseen(ids);
-    if (fresh.length > 0) setUnseen((before) => [...before, ...fresh]);
-  }, [feed, meId, marksNew]);
-
-  return { feed, unseen };
+  return feed;
 }

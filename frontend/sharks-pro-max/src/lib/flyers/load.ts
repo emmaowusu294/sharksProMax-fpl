@@ -1,5 +1,5 @@
 import { mayBeAdmin, rememberAdmin } from "../adminHint";
-import { ApiError, checkAdminAuth, getEntries, getGameweekLeaderboard, getMember, getMonthLeaderboard, getOwners, getStoryHistory, getTeams } from "../api";
+import { ApiError, checkAdminAuth, getEntries, getGameweekLeaderboard, getMember, getMonthLeaderboard, getOwners, getSeasonStories, getStoryHistory, getTeams } from "../api";
 import { loadHome } from "../live/useHome";
 import { NO_HISTORY, joinWeeks, type StoryHistory } from "../stories/weeks";
 import type { PeriodLeaderboard } from "../types";
@@ -16,17 +16,19 @@ interface Wish {
   // The gameweek of the deadline. null is the next one.
   deadline: number | null;
   wantsDeadline: boolean;
+  // The id of the story in the link.
+  story: string | null;
 }
 
 // Everything for the page "Create a flyer", from the same answers of the API as
 // the other pages. Only the table must be there. Without another part there are
 // simply fewer flyers to choose from.
-export async function loadFlyers({ gameweek, teamId, other, month, deadline, wantsDeadline }: Wish): Promise<FlyerData> {
+export async function loadFlyers({ gameweek, teamId, other, month, deadline, wantsDeadline, story }: Wish): Promise<FlyerData> {
   const history = getStoryHistory().catch(() => NO_HISTORY);
 
   const coming = loadGameweek(gameweek, history);
 
-  const [first, isAdmin, member, monthBoard, firstTeam, compared, owners] = await Promise.all([
+  const [first, isAdmin, member, monthBoard, firstTeam, compared, owners, season] = await Promise.all([
     coming,
     wantsDeadline || mayBeAdmin() ? askAdmin() : false,
     teamId ? getMember(teamId).catch(() => null) : null,
@@ -34,6 +36,7 @@ export async function loadFlyers({ gameweek, teamId, other, month, deadline, wan
     teamId ? getTeams([teamId], gameweek).catch(() => null) : null,
     teamId && other ? getTeams([teamId, other], gameweek).catch(() => null) : null,
     teamId ? coming.then(({ board }) => getOwners(board.gameweekId)).catch(() => null) : null,
+    getSeasonStories({ me: teamId, wanted: story, named: true }).catch(() => null),
   ]);
 
   // The two answers can be from just before and just after a goal. Then we ask
@@ -48,7 +51,7 @@ export async function loadFlyers({ gameweek, teamId, other, month, deadline, wan
   const closing = deadline ?? next?.gameweekId ?? Math.min(week.newest + 1, 38);
   const entries = isAdmin ? await getEntries(closing).catch(() => null) : null;
 
-  return { ...week, board, isAdmin, member, month: monthBoard, months: listMonths(week.history), entries, team, compared, owners };
+  return { ...week, board, isAdmin, member, month: monthBoard, months: listMonths(week.history), entries, team, compared, owners, season };
 }
 
 async function askAdmin(): Promise<boolean> {
