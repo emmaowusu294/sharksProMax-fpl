@@ -11,7 +11,9 @@ registerHooks({
   },
 });
 
-const { LIVE_KINDS } = await import("./kinds.ts");
+const { LIVE_KINDS: CALM_KINDS } = await import("./kinds.ts");
+const { DRAMA_KINDS } = await import("./drama.ts");
+const LIVE_KINDS = [...CALM_KINDS, ...DRAMA_KINDS];
 const { gatherLiveFacts } = await import("./facts.ts");
 const { pickLive } = await import("./pick.ts");
 const { keepOrder } = await import("./order.ts");
@@ -36,7 +38,9 @@ const STATES = {
 };
 const POINTS = { goals_scored: 5, assists: 3, clean_sheets: 4, red_cards: -3, penalties_saved: 5, penalties_missed: -2 };
 
-function makeDay(phase, size, hasEntries) {
+// armbands: "late" gives most of them to a player who still has to play, and
+// "same" to the same few players.
+function makeDay(phase, size, hasEntries, armbands = null) {
   const isFinal = phase === "after" || phase === "before";
   const matches = Array.from({ length: 8 }, (_, index) => {
     const day = 19 + Math.floor(index / 3);
@@ -69,7 +73,12 @@ function makeDay(phase, size, hasEntries) {
     const ids = new Set();
     while (ids.size < 15) ids.add(draw());
     const chip = random() < 0.2 ? ["3xc", "bboost", "wildcard", "freehit"][upTo(4)] : null;
-    const captain = 1 + upTo(11);
+    let captain = 1 + upTo(11);
+    if (armbands && random() < 0.8) {
+      const eleven = Array.from(ids).slice(0, 11);
+      const good = eleven.findIndex((id) => (armbands === "same" ? id < 5 : matchOf(players[id - 1].club).state === "waiting"));
+      if (good >= 0) captain = good + 1;
+    }
     const picks = Array.from(ids, (playerId, place) => ({
       playerId, position: place + 1, isCaptain: place + 1 === captain, isViceCaptain: place + 1 === (captain % 11) + 1,
       multiplier: place + 1 === captain ? (chip === "3xc" ? 3 : 2) : place < 11 || chip === "bboost" ? 1 : 0,
@@ -156,7 +165,7 @@ const RECOUNT = {
   "best-captain": (r, d) => { const p = r.player(d.player); return { ok: p.points === max(r.ids.map((id) => r.player(r.captain(id)).points)), numbers: [p.points, p.points * 2, r.captains(p.id).length], figure: `${p.points * 2}` }; },
   "quiet-captain": (r, d) => { const p = r.player(d.player); return { ok: r.over(p), numbers: [p.points, p.points * 2, r.captains(p.id).length] }; },
   chips: (r) => { const chips = r.live.teams.map((team) => team.chip).filter(Boolean); return { ok: chips.length > 0, numbers: [chips.length, ...["3xc", "bboost", "wildcard", "freehit"].map((chip) => chips.filter((item) => item === chip).length)], figure: `${chips.length}` }; },
-  "only-one": (r, d) => ({ ok: r.has(d.player).length === 1 && r.has(d.player)[0] === d.star && r.plays(d.player).length === 1, numbers: [r.player(d.player).points, r.ids.length - 1] }),
+  "only-one": (r, d) => ({ ok: r.has(d.player).length === 1 && r.has(d.player)[0] === d.star && r.plays(d.player).length === 1, numbers: [r.player(d.player).points * (r.captain(d.star) === d.player ? 2 : 1), r.ids.length - 1] }),
   "top-two-teams": (r, d) => { const [a, b] = d.key.split("-").map(Number); const mine = r.eleven(a).map((pick) => pick.playerId); const theirs = r.eleven(b).map((pick) => pick.playerId); const same = mine.filter((id) => theirs.includes(id)).length; const isTop = r.live.phase === "locked" ? r.season.get(a) === max([...r.season.values()]) : r.score(a) === max(r.race.map(r.score)); return { ok: isTop, numbers: [same, 11 - same, 11], figure: `${same}` }; },
   bench: (r, d) => ({ ok: r.benchPoints(d.star) === max(r.live.teams.filter((team) => team.chip !== "bboost").map((team) => r.benchPoints(team.entryId))), numbers: [r.benchPoints(d.star), max(r.bench(d.star).map((pick) => r.player(pick.playerId).points))], figure: `${r.benchPoints(d.star)}` }),
   "benches-together": (r) => { const all = total(r.live.teams.filter((team) => team.chip !== "bboost").map((team) => r.benchPoints(team.entryId))); return { ok: true, numbers: [all], figure: `${all}` }; },
@@ -176,10 +185,49 @@ const RECOUNT = {
   "my-bench": (r) => ({ ok: true, numbers: [r.benchPoints(r.meId), max(r.bench(r.meId).map((pick) => r.player(pick.playerId).points))], figure: `${r.benchPoints(r.meId)}` }),
   "my-day": (r) => { const gained = r.score(r.meId) - r.before(r.meId); return { ok: gained > 0, numbers: [gained, r.place(r.ids, r.before(r.meId), r.before), r.place(r.ids, r.score(r.meId), r.score)], figure: `+${gained}` }; },
   "my-only": (r) => ({ ok: true, numbers: [r.eleven(r.meId).filter((pick) => r.has(pick.playerId).length === 1).length] }),
-  "my-doubts": (r) => ({ ok: [...r.eleven(r.meId), ...r.bench(r.meId)].some((pick) => r.player(pick.playerId).status !== "a"), numbers: [...r.eleven(r.meId), ...r.bench(r.meId)].map((pick) => r.player(pick.playerId).chance) }),
+  "my-doubts": (r) => ({ ok: [...r.eleven(r.meId), ...r.bench(r.meId)].some((pick) => r.player(pick.playerId).status !== "a"), numbers: [[...r.eleven(r.meId), ...r.bench(r.meId)].filter((pick) => r.player(pick.playerId).status !== "a").length - 3, ...[...r.eleven(r.meId), ...r.bench(r.meId)].map((pick) => r.player(pick.playerId).chance)] }),
   "my-season-chase": (r, d) => { const mine = r.season.get(r.meId); const other = r.season.get(d.key); const values = [...r.season.values()]; const above = values.filter((value) => value > mine); return { ok: other === (above.length ? Math.min(...above) : max(values.filter((value) => value < mine))), numbers: [Math.abs(other - mine), 1 + above.length, 1 + values.filter((value) => value > other).length] }; },
   "my-form": (r) => { const old = r.weeks.filter((week) => week.gameweek < r.live.gameweekId).map((week) => week.entries.find((item) => item.entryId === r.meId)).filter((item) => item && item.note === null).map((item) => item.sharksPoints); const average = Math.round(total(old) / old.length); return { ok: true, numbers: [r.score(r.meId), average, Math.abs(r.score(r.meId) - average)] }; },
 };
+
+// The drama. Again from the raw answer: what each team had this morning, who
+// still has to play, and the rules of FPL for a substitution.
+const morning = (r, list) => [...list].sort((a, b) => r.before(b) - r.before(a));
+const placeNow = (r, list, id) => r.place(list, r.score(id), r.score);
+const leftIds = (r, id) => r.eleven(id).map((pick) => pick.playerId).filter((x) => r.matchesOf(r.player(x)).some((match) => match.state === "waiting"));
+const minutesOf = (r, id) => r.stat(r.player(id), "minutes");
+
+function comesIn(r, id) {
+  const absent = r.eleven(id).filter((pick) => r.over(r.player(pick.playerId)) && !minutesOf(r, pick.playerId));
+  if (absent.length !== 1 || absent[0].isCaptain || r.live.teams.find((team) => team.entryId === id).chip === "bboost") return null;
+  const out = r.player(absent[0].playerId);
+  const roles = [0, 0, 0, 0, 0];
+  for (const pick of r.eleven(id)) if (pick !== absent[0]) roles[r.player(pick.playerId).role]++;
+  for (const position of [12, 13, 14, 15]) {
+    const next = r.player(r.bench(id).find((pick) => pick.position === position).playerId);
+    const all = roles.map((count, role) => count + (role === next.role ? 1 : 0));
+    if (all[1] !== 1 || all[2] < 3 || all[3] < 2 || all[4] < 1) continue;
+    if (minutesOf(r, next.id)) return { out, in: next };
+    if (!r.over(next)) return null;
+  }
+  return null;
+}
+
+Object.assign(RECOUNT, {
+  "lead-change": (r, d) => { const [first] = r.down; const old = morning(r, r.race)[0]; const gap = r.score(first) - r.score(old); return { ok: first !== old && d.key === `${first}-${old}` && gap > 0, numbers: [gap, r.score(first), r.score(old)], figure: `+${gap}` }; },
+  "fallen-leader": (r, d) => { const old = morning(r, r.race)[0]; const place = placeNow(r, r.race, old); return { ok: d.star === old && place > 2, numbers: [1, place, r.score(r.down[0]) - r.score(old)] }; },
+  "last-man": (r, d) => { const [a, b] = r.down; const [last] = leftIds(r, b); const gap = r.score(a) - r.score(b); return { ok: r.left(a) === 0 && r.left(b) === 1 && last === d.player && d.say.every((say) => /count twice/.test(say.join()) === (r.captain(b) === last && r.eleven(b).some((pick) => pick.playerId === last && pick.multiplier > 1))), numbers: [gap], figure: `${gap}` }; },
+  "captain-v-captain": (r, d) => { const [a, b] = r.down; return { ok: r.captain(a) !== r.captain(b) && [a, b].every((id) => leftIds(r, id).includes(r.captain(id))) && d.players[0] === r.captain(a), numbers: [r.score(a) - r.score(b)] }; },
+  "only-theirs": (r, d) => { const [a, b] = r.down; const plays = r.eleven(a).map((pick) => pick.playerId); const extra = leftIds(r, b).filter((id) => !plays.includes(id)); const others = r.eleven(b).map((pick) => pick.playerId); assert.deepEqual([...d.players].sort(), [...extra].sort()); return { ok: leftIds(r, a).every((id) => others.includes(id)), numbers: [r.score(a) - r.score(b)] }; },
+  "leader-waits": (r, d) => { const [a] = r.down; const near = r.race.filter((id) => id !== a && r.left(id) > 0 && r.score(a) - r.score(id) <= r.left(id) * 6); const next = d.duel.find((side) => side.entryId !== a).entryId; return { ok: r.left(a) === 0 && r.score(next) === max(near.map(r.score)), numbers: [near.length, r.score(a) - r.score(next), r.left(next), 11], figure: `${near.length}` }; },
+  "same-captain-top": (r, d) => { const same = r.race.filter((id) => r.captain(id) === d.player); return { ok: r.down.slice(0, 2).every((id) => same.includes(id)) && d.key.split("-").slice(1).every((id) => same.includes(Number(id)) && placeNow(r, r.race, Number(id)) < 4), numbers: [same.length, 10] }; },
+  "pack-at-top": (r) => { const top = r.score(r.down[0]); const pack = r.race.filter((id) => top - r.score(id) < 7); const low = Math.min(...pack.map(r.score)); return { ok: pack.length > 3, numbers: [pack.length, top - low, top, low], figure: `${pack.length}` }; },
+  "captains-to-come": (r, d) => { const wait = r.race.filter((id) => leftIds(r, id).includes(r.captain(id))); return { ok: wait.includes(d.star) && r.score(d.star) === max(wait.map(r.score)), numbers: [wait.length, placeNow(r, r.race, d.star), r.race.length - wait.length], figure: `${wait.length}` }; },
+  "bench-coming": (r, d) => { const change = comesIn(r, d.star); const best = max(r.race.map((id) => comesIn(r, id)?.in.points ?? 0)); const more = r.score(d.star) + change.in.points; return { ok: change.in.id === d.player && change.in.points === best && d.players[1] === change.out.id, numbers: [best, placeNow(r, r.race, d.star), 1 + r.race.filter((id) => id !== d.star && r.score(id) > more).length], figure: `+${best}` }; },
+  "my-bench-coming": (r, d) => { const change = comesIn(r, r.meId); assert.deepEqual(d.players, [change.in.id, change.out.id]); return { ok: true, numbers: [change.in.points], figure: `+${change.in.points}` }; },
+  "my-passed": (r, d) => { const was = (id) => r.place(r.ids, r.before(id), r.before) - r.place(r.ids, r.before(r.meId), r.before); const is = (id) => r.score(id) - r.score(r.meId); const up = r.ids.filter((id) => was(id) < 0 && is(id) < 0); const down = r.ids.filter((id) => was(id) > 0 && is(id) > 0); const list = up.length >= down.length ? up : down; return { ok: list.includes(d.star) && list.every((id) => Math.abs(is(id)) >= Math.abs(is(d.star))) && d.key.startsWith(`${list === up}`), numbers: [list.length, list.length - 1, Math.abs(is(d.star))], figure: `${list.length}` }; },
+  "my-next-day": (r, d) => { const waiting = r.live.matches.filter((match) => match.state === "waiting"); const day = waiting.map((match) => match.kickoffTime.slice(0, 10)).sort()[0]; const count = (id) => r.eleven(id).filter((pick) => waiting.some((match) => match.kickoffTime.startsWith(day) && [match.home, match.away].includes(r.player(pick.playerId).club))).length; const mine = count(r.meId); return { ok: d.key === day, numbers: [mine, 11, r.ids.filter((id) => count(id) > mine).length], figure: `${mine}` }; },
+});
 
 // Every player we name: "De Cuyper (Brighton)" the first time.
 function checkClubs(text, live, where) {
@@ -192,14 +240,14 @@ function checkClubs(text, live, where) {
   }
 }
 
-function checkAll(live, weeks, meId, now, seen) {
+function checkAll(live, weeks, meId, now, seen, kinds = LIVE_KINDS) {
   const facts = gatherLiveFacts(live, weeks, meId, now);
   const r = { ...recount(live, weeks, meId), now };
   assert.equal(facts.everyone.length, live.teams.length, "every team agrees with the table");
   // Digits inside names are not numbers.
   const names = [...live.board.entries.map((entry) => entry.teamName), ...live.players.map((p) => p.name), ...live.matches.flatMap((match) => [match.home, match.away])];
 
-  for (const kind of LIVE_KINDS) {
+  for (const kind of kinds) {
     if (!kind.when.includes(live.phase)) continue;
 
     for (const draft of kind.find(facts)) {
@@ -260,12 +308,13 @@ function checkAll(live, weeks, meId, now, seen) {
 test("every fact in every live story is right", () => {
   const seen = new Map();
 
-  for (let day = 0; day < 240; day++) {
+  for (let day = 0; day < 480; day++) {
     const phase = Object.keys(STATES)[day % 6];
-    const live = makeDay(phase, 8 + upTo(24), random() < 0.6);
+    const live = makeDay(phase, 8 + upTo(24), random() < 0.6, [null, "late", "same"][Math.floor(day / 6) % 3]);
     const weeks = makeWeeks(live);
     for (const meId of [null, 1 + upTo(live.teams.length), 1 + upTo(live.teams.length)]) {
-      checkAll(live, weeks, meId, Date.parse("2026-12-21T16:00:00Z"), seen);
+      // The drama is rare, so it gets twice as many days.
+      checkAll(live, weeks, meId, Date.parse("2026-12-21T16:00:00Z"), seen, day < 240 ? LIVE_KINDS : DRAMA_KINDS);
     }
   }
 

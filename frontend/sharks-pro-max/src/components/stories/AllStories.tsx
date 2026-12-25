@@ -1,16 +1,17 @@
 import PagePanel from "@/components/layout/PagePanel";
 import LiveGuard from "@/components/live/LiveGuard";
 import LiveStatus from "@/components/live/LiveStatus";
-import LiveStories from "@/components/live/LiveStories";
 import { makeMain } from "@/lib/home/stories";
-import type { LiveFeed, LiveStory } from "@/lib/live/pick";
+import { fromWeek, type LiveFeed, type LiveStory } from "@/lib/live/pick";
 import type { HomeData } from "@/lib/live/useHome";
+import type { SeasonAnswer } from "@/lib/season/answer";
+import { areMatchesOn, fillTabs } from "@/lib/season/tabs";
 import type { MainStory as Main, WeekStories } from "@/lib/stories/pick";
 import type { Moment } from "@/lib/stories/week";
 import type { LeaderboardEntry, LiveSnapshot } from "@/lib/types";
 import MainStory from "./MainStory";
 import ShortStories from "./ShortStories";
-import styles from "./stories.module.css";
+import StoryTabs from "./StoryTabs";
 
 interface AllStoriesProps {
   data: HomeData;
@@ -18,40 +19,48 @@ interface AllStoriesProps {
   stories: WeekStories;
   // null when live stories are off or did not work.
   feed: LiveFeed | null;
-  unseen: string[];
+  // The stories about the whole season. null when they are off.
+  season: SeasonAnswer | null;
   moment: Moment;
   meId: number | null;
+  onPickMe: (entryId: number) => void;
   onShow: (entry: LeaderboardEntry) => void;
 }
 
-// The main story, then the ones about me, then everybody else.
+// The main story, and below it the tabs with all the others.
 export default function AllStories(props: AllStoriesProps) {
-  const other = <WithoutLive {...props} />;
+  // The old stories need nothing of the new ones, so they always work.
+  const old = <WithoutLive {...props} season={null} />;
+  const { feed, data: { live } } = props;
 
-  return props.feed && props.data.live ? (
-    <LiveGuard fallback={other}>
-      <WithLive {...props} feed={props.feed} live={props.data.live} />
+  return (
+    <LiveGuard fallback={old}>
+      {feed && live ? <WithLive {...props} feed={feed} live={live} /> : <WithoutLive {...props} />}
     </LiveGuard>
-  ) : (
-    other
   );
 }
 
-function WithoutLive({ data, stories: { main, shorts }, moment, meId, onShow }: AllStoriesProps) {
+function WithoutLive({ data, stories: { main, shorts }, season, moment, meId, onPickMe, onShow }: AllStoriesProps) {
   const week = data.weeks[data.weeks.length - 1];
+  const isOn = moment !== "final";
+  const tabs = season && fillTabs({ mine: [], league: shorts.map((story) => fromWeek(story, `Gameweek ${week.gameweek}`)) }, season, isOn ? "live" : null, data.loadedAt, main);
 
   return (
     <>
       <Top gameweek={week.gameweek} main={main} />
       <div className="mx-auto w-full max-w-3xl pb-8">
         {main && <MainStory main={main} week={week} moment={moment} meId={meId} onShow={onShow} />}
-        <ShortStories stories={shorts} week={week} onShow={onShow} />
+        {tabs ? (
+          <StoryTabs tabs={tabs} week={week} meId={meId} onPickMe={onPickMe} onShow={onShow} />
+        ) : (
+          <ShortStories stories={shorts} week={week} onShow={onShow} />
+        )}
       </div>
     </>
   );
 }
 
-function WithLive({ data, stories, feed, live, unseen, moment, meId, onShow }: AllStoriesProps & { feed: LiveFeed; live: LiveSnapshot }) {
+function WithLive({ data, stories, feed, live, season, moment, meId, onPickMe, onShow }: AllStoriesProps & { feed: LiveFeed; live: LiveSnapshot }) {
   const { board, weeks } = data;
   const week = weeks[weeks.length - 1];
 
@@ -60,7 +69,7 @@ function WithLive({ data, stories, feed, live, unseen, moment, meId, onShow }: A
   const keepsWin = live.phase !== "before" && stories.main !== null && stories.main.isWin;
   const lead = keepsWin ? null : findLead(feed.league, live.phase === "after" ? stories.main?.type : undefined);
   const main = lead ? makeMain(lead) : stories.main;
-  const isOpen = live.phase !== "after" && live.phase !== "before";
+  const isOpen = areMatchesOn(live.phase);
 
   // The main story is told already.
   const league = feed.league.filter(
@@ -85,18 +94,7 @@ function WithLive({ data, stories, feed, live, unseen, moment, meId, onShow }: A
         )}
         {(isOpen || live.isOld) && <LiveStatus live={live} />}
 
-        {feed.mine.length > 0 && (
-          <section className={styles.group}>
-            <h2>About you</h2>
-            <LiveStories wide stories={feed.mine} week={week} unseen={unseen} onShow={onShow} />
-          </section>
-        )}
-        {league.length > 0 && (
-          <section className={styles.group}>
-            <h2>{live.phase === "live" ? "Happening now" : "Around the league"}</h2>
-            <LiveStories wide stories={league} week={week} unseen={unseen} onShow={onShow} />
-          </section>
-        )}
+        <StoryTabs tabs={fillTabs({ mine: feed.mine, league }, season, live.phase, data.loadedAt, main)} week={week} meId={meId} onPickMe={onPickMe} onShow={onShow} />
       </div>
     </>
   );

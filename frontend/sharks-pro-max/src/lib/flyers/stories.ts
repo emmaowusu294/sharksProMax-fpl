@@ -1,11 +1,14 @@
 import { pickLive, type LiveStory } from "../live/pick";
 import { signed } from "../scores";
+import { findDay, showUntil, staysTrue, type SeasonAnswer } from "../season/answer";
+import type { SeasonStory } from "../season/pick";
 import type { MemberStory } from "../stories/member";
 import { pickStories, type MainStory, type Story } from "../stories/pick";
 import { unitOf, type StoryWeek } from "../stories/week";
 import { getMoment, type StoryHistory } from "../stories/weeks";
 import { plain } from "../stories/you";
 import type { GameweekLeaderboard, LiveSnapshot, NextEntries, Owners, TeamsAnswer } from "../types";
+import { canBeFlyer } from "./allowed";
 import { findPitchStories } from "../pitch/stories";
 import { findStars, type PitchWish } from "./pitch";
 import { notFinal, type Design, type StoryFlyer, type Team } from "./facts";
@@ -21,6 +24,8 @@ export interface StoryData {
   live: LiveSnapshot | null;
   next: NextEntries | null;
   loadedAt: number;
+  // The stories about the whole season. null when they are off.
+  season: SeasonAnswer | null;
 }
 
 export type Group = "mine" | "week" | "league";
@@ -38,11 +43,6 @@ export interface StoryChoice {
   // null: only a pitch, without a story.
   flyer: Omit<StoryFlyer, "design"> | null;
 }
-
-// "About 5 hours to the deadline" is not true any more when somebody reads it
-// later. The deadline flyer has the day and the time.
-const NO_FLYER = new Set(["deadline"]);
-export const canBeFlyer = (story: { type: string }) => !NO_FLYER.has(story.type);
 
 // About the season, the month or the next gameweek, and not about this week.
 const LEAGUE = new Set([
@@ -78,7 +78,7 @@ export function findStoryChoices(data: StoryData, teamId: number | null): StoryC
   if (live) {
     try {
       const pageStories = pickStories(weeks, board.gameweekId, moment, teamId);
-      const feed = pickLive(live, weeks, history, pageStories, teamId, loadedAt, next, false);
+      const feed = pickLive(live, weeks, history, pageStories, teamId, loadedAt, next, false, data.season !== null);
       found.push(...[...feed.mine, ...feed.league].map(fromLive));
     } catch (problem) {
       // The other stories are still there.
@@ -147,6 +147,41 @@ export function makeChoice(story: AnyStory, { board, live, weeks }: StoryData, t
       heroes: isMine ? [nameOf(teamId!).team] : story.isWin ? story.stars.map((id) => nameOf(id).team) : [],
       tone: isMine ? "mine" : story.isWin ? "win" : figure?.startsWith("\u2212") ? "off" : "calm",
     },
+  };
+}
+
+// What fits on a pitch best: a player who stayed, sat on the bench, or came from
+// a favourite club.
+const PITCH_FIRST = new Set(["loyalty", "regret", "bold", "clubs"]);
+
+// The stories about the whole season that are out already, and the one of the
+// link, which can come from the page of a team or from Compare.
+export function findSeasonStories(data: StoryData, teamId: number | null, now: number): StoryChoice[] {
+  const { season, board } = data;
+  if (!season) return [];
+
+  const out = showUntil(season.stories, Math.max(1, findDay(season, now)));
+  const shown = board.gameweekId === season.gameweek ? out : out.filter(staysTrue);
+  const { wanted } = season;
+  const stories = wanted && !shown.some((story) => story.id === wanted.id) ? [wanted, ...shown] : shown;
+  return stories.map((story) => makeSeasonChoice(story, data, teamId));
+}
+
+function makeSeasonChoice(story: SeasonStory, data: StoryData, teamId: number | null): StoryChoice {
+  const choice = makeChoice(fromLive(story), data, teamId);
+  // Two teams stand side by side. One team can show its whole pitch, always of a
+  // finished gameweek.
+  const pitch = story.about.length === 1
+    ? { entryId: story.about[0], gameweek: story.gameweek, stars: () => story.players }
+    : null;
+  const others = choice.designs.filter((design) => design !== "pitch");
+  const isBest = pitch && story.players.length > 0 && PITCH_FIRST.has(story.family);
+
+  return {
+    ...choice,
+    group: story.mine ? "mine" : "league",
+    pitch,
+    designs: isBest ? ["pitch", ...others] : pitch ? [...others, "pitch"] : others,
   };
 }
 

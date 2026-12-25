@@ -80,14 +80,15 @@ function best({ name, soFar, counted }: Facts): Draft | null {
 
   if (group.length > 1) {
     const names = listNames(group.map(full));
+    const each = `${points(most)} each${group.some((player) => player.times === 2) ? " with the captain doubled" : ""}`;
     return {
       ...base,
       unit: `${unitOf(most)} each`,
       say: [
-        [`${names} were the best players of ${name}.`, `${points(most)} each${soFar}.`],
-        [`The best players of ${name}${soFar}: ${names}.`, `${points(most)} each. They had to share the big chair.`],
-        [`${names} had ${points(most)} each for ${name}.`, `No teammate had more${soFar}.`],
-        [`${name} had ${group.length} best players: ${names}.`, `${points(most)} each${soFar}. Good friends share.`],
+        [`${names} were the best players of ${name}.`, `${each}${soFar}.`],
+        [`The best players of ${name}${soFar}: ${names}.`, `${each}. They had to share the big chair.`],
+        [`${names} had ${each} for ${name}.`, `No teammate had more${soFar}.`],
+        [`${name} had ${group.length} best players: ${names}.`, `${each}${soFar}. Good friends share.`],
       ],
     };
   }
@@ -152,16 +153,19 @@ function only({ name, isFinal, soFar, counted, owners }: Facts): Draft | null {
   if (!owners || owners.teamCount < 3) return null;
   const player = counted.find((item) => owners.owners[item.id] === 1);
   if (!player || player.points < 4) return null;
+  // A captain counts twice, on the pitch and here.
+  const worth = countPoints(player);
+  const got = `${points(worth)}${player.times === 2 ? " as captain" : ""}`;
 
   const [have, has] = isFinal ? ["had", "had"] : ["have", "has"];
   const others = owners.teamCount - 1;
   return {
-    figure: `${player.points}`, unit: unitOf(player.points), players: [player],
+    figure: `${worth}`, unit: unitOf(worth), players: [player],
     say: [
-      [`Only ${name} ${have} ${full(player)}.`, `${points(player.points)}${soFar}, and the other ${others} teams got none of them.`],
-      [`${full(player)} ${has} ${points(player.points)}, and only ${name} ${have} this player.`, `None of the other ${others} teams ${isFinal ? "did" : "do"}. A good secret.`],
-      [`Nobody else ${have === "had" ? "had" : "has"} ${full(player)}, only ${name}.`, `${points(player.points)}${soFar}. Secret recipe.`],
-      [`${name} ${have} a player that no other team ${has}: ${full(player)}.`, `${points(player.points)}${soFar}. They kept very quiet about it.`],
+      [`Only ${name} ${have} ${full(player)}.`, `${got}${soFar}, and the other ${others} teams got none of them.`],
+      [`${full(player)} ${has} ${got}, and only ${name} ${have} this player.`, `None of the other ${others} teams ${isFinal ? "did" : "do"}. A good secret.`],
+      [`Nobody else ${have === "had" ? "had" : "has"} ${full(player)}, only ${name}.`, `${got}${soFar}. Secret recipe.`],
+      [`${name} ${have} a player that no other team ${has}: ${full(player)}.`, `${got}${soFar}. They kept very quiet about it.`],
     ],
   };
 }
@@ -191,10 +195,11 @@ function defence({ name, soFar, counted }: Facts): Draft | null {
 
 // All 11 who started brought points. A substitute who came in did not start.
 function everyone({ name, isFinal, team, counted }: Facts): Draft | null {
-  const lowest = Math.min(...counted.map((player) => player.points));
+  // As the pitch shows them, with the captain counted twice.
+  const lowest = Math.min(...counted.map(countPoints));
   if (!isFinal || team.subs.length > 0 || counted.length !== 11 || lowest < 1) return null;
 
-  const highest = counted[0].points;
+  const highest = Math.max(...counted.map(countPoints));
   return {
     figure: "11", unit: "of 11 players got points", players: [],
     say: [

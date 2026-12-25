@@ -11,16 +11,16 @@ import styles from "@/components/home/home.module.css";
 
 // Every story of this week. Home shows only the biggest.
 export default function StoriesPage() {
-  const { home, moment, meId, stories, feed, unseen } = useWeek(true);
+  const { home, moment, meId, saveMyTeam, stories, feed, season, isReady } = useWeek();
   const { show, sheet } = useScoreSheet();
   const { data } = home;
 
-  if (!data || !stories) {
+  if (!data || !stories || !isReady) {
     return (
       <main>
         <PagePanel title="Stories" />
         <PageContainer>
-          {home.loading ? <ListSkeleton /> : <ErrorState description={home.error ?? undefined} onRetry={home.reload} />}
+          {home.loading || data ? <ListSkeleton /> : <ErrorState description={home.error ?? undefined} onRetry={home.reload} />}
         </PageContainer>
       </main>
     );
@@ -32,9 +32,10 @@ export default function StoriesPage() {
         data={data}
         stories={stories}
         feed={feed}
-        unseen={unseen}
+        season={season}
         moment={moment}
         meId={meId}
+        onPickMe={saveMyTeam}
         onShow={show}
       />
       {sheet}

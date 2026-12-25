@@ -19,6 +19,7 @@ import type {
   Winners,
 } from "./types";
 import { cleanNames } from "./names";
+import { seasonAddress, type SeasonAnswer, type SeasonQuestion } from "./season/answer";
 import type { StoryHistory } from "./stories/weeks";
 
 // These calls go to our own website, for example /api/gameweeks.
@@ -96,6 +97,12 @@ export function getGameweeks(): Promise<Gameweek[]> {
 // website, see app/story-weeks/route.ts.
 export function getStoryHistory(): Promise<StoryHistory> {
   return request<StoryHistory>("/story-weeks");
+}
+
+// The stories about the whole season. null means that they are switched off or
+// not possible. Also from our own website, see app/season-stories/route.ts.
+export async function getSeasonStories(question: SeasonQuestion): Promise<SeasonAnswer | null> {
+  return (await request<SeasonAnswer | undefined>(seasonAddress(question))) ?? null;
 }
 
 // What is happening right now. null means that live stories are switched off or

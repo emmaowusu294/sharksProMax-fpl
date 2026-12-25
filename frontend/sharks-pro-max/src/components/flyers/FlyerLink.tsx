@@ -1,4 +1,4 @@
-import { canBeFlyer } from "@/lib/flyers/stories";
+import { canBeFlyer } from "@/lib/flyers/allowed";
 import { plain } from "@/lib/stories/you";
 import FlyerIcon from "./FlyerIcon";
 

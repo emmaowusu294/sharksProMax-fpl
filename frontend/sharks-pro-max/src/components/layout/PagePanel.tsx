@@ -1,4 +1,5 @@
 import Link from "next/link";
+import TeamName from "@/components/ui/TeamName";
 import { OpeningArt, Wave } from "@/components/art/Art";
 import styles from "./panel.module.css";
 
@@ -17,7 +18,7 @@ export default function PagePanel({ title, children, edge }: PagePanelProps) {
       <div className="container-content relative">
         <Brand />
         <h1 className="mt-3 max-w-[20ch] text-[34px] sm:text-5xl">
-          <bdi>{title}</bdi>
+          <TeamName name={title} />
         </h1>
         {children && <div className="mt-3">{children}</div>}
       </div>

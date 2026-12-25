@@ -1,4 +1,5 @@
 import Link from "next/link";
+import TeamName from "@/components/ui/TeamName";
 import { getRace } from "@/lib/home/race";
 import { getEntrants } from "@/lib/scores";
 import type { Moment } from "@/lib/stories/week";
@@ -75,7 +76,7 @@ function Row({ entry, board, isMe, isApart, onShow }: RowProps) {
           {entry.entrantRank}
         </span>
         <span className="min-w-0 flex-1 font-bold leading-snug [overflow-wrap:anywhere]">
-          <bdi>{entry.teamName}</bdi>
+          <TeamName name={entry.teamName} />
           {isMe && <span className="ml-1.5 rounded bg-cyan px-1.5 text-sm">You</span>}
           {isDouble && <small className="block text-sm font-normal text-purple-soft">{entry.managerName}</small>}
         </span>

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import TeamName from "@/components/ui/TeamName";
 import FlyerIcon from "@/components/flyers/FlyerIcon";
 import Pitch from "@/components/pitch/Pitch";
 import { usePlayerSheet } from "@/components/pitch/PlayerSheet";
@@ -28,7 +29,7 @@ export default function HomePitch({ entryId, title, reason, teams, isFplDown }: 
       {reason && <p className="pt-1 text-[15px] font-bold text-purple-soft">{reason}</p>}
       <div className={styles.head} data-other={reason !== null || undefined}>
         <h2>
-          <bdi>{title}</bdi>
+          <TeamName name={title} />
         </h2>
         <Link href={`/members/${entryId}`} className="text-link shrink-0">
           {reason ? "Open this team" : "Open my team"}

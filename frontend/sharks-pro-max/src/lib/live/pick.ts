@@ -4,6 +4,7 @@ import { getTeamsIn, makeNextWeek, type StoryHistory } from "../stories/weeks";
 import type { Duel, StoryWeek } from "../stories/week";
 import { forOthers, isMe, plain, speak } from "../stories/you";
 import type { LivePhase, LiveSnapshot, NextEntries } from "../types";
+import { DRAMA_KINDS } from "./drama";
 import { gatherLiveFacts, type LiveFacts } from "./facts";
 import { LIVE_KINDS, type Draft, type LiveKind, type Look } from "./kinds";
 
@@ -35,9 +36,19 @@ const MOST: Record<LivePhase, number> = {
   after: 8, before: 10, locked: 10, live: 15, between: 13, done: 13,
 };
 
+// On quiet days these are nearly always true. Each has its own gameweek out of
+// four, so nobody reads the same kind again within three gameweeks.
+const TAKE_TURNS = ["my-form", "split", "my-season-chase", "most-owned"];
+
+const isResting = (type: string, { phase, gameweekId }: LiveSnapshot) =>
+  (phase === "after" || phase === "before" || phase === "locked") &&
+  TAKE_TURNS.includes(type) &&
+  TAKE_TURNS.indexOf(type) !== gameweekId % TAKE_TURNS.length;
+
 // A story for everyone, and the one that tells me the same about myself.
 const SAME_FOR_ME: Record<string, string> = {
   bench: "my-bench",
+  "bench-coming": "my-bench-coming",
   "best-day": "my-day",
   mover: "my-day",
   "only-one": "my-only",
@@ -86,7 +97,7 @@ export function tell(kind: LiveKind, draft: Draft, gameweek: number, myName: str
 }
 
 // A story from the part without live data, such as "Red City are in good form".
-function fromWeek(story: Story, label: string): LiveStory {
+export function fromWeek(story: Story, label: string): LiveStory {
   return {
     id: story.id,
     type: story.type,
@@ -164,11 +175,11 @@ export interface LiveFeed {
   league: LiveStory[];
 }
 
-function findAll(facts: LiveFacts, mine: boolean, saysYou: boolean): Candidate[] {
+function findAll(facts: LiveFacts, kinds: LiveKind[], mine: boolean, saysYou: boolean): Candidate[] {
   const myName = !saysYou && facts.me ? facts.me.name : null;
 
-  return LIVE_KINDS.filter(
-    (kind) => kind.when.includes(facts.live.phase) && (kind.mine ?? false) === mine,
+  return kinds.filter(
+    (kind) => kind.when.includes(facts.live.phase) && (kind.mine ?? false) === mine && !isResting(kind.type, facts.live),
   ).flatMap((kind) =>
     kind.find(facts).map((draft) => ({
       story: tell(kind, draft, facts.live.gameweekId, myName),
@@ -176,6 +187,16 @@ function findAll(facts: LiveFacts, mine: boolean, saysYou: boolean): Candidate[]
       player: draft.player ?? null,
     })),
   );
+}
+
+// An extra. When it goes wrong, all the other live stories are still there.
+function findDrama(facts: LiveFacts, mine: boolean, saysYou: boolean): Candidate[] {
+  try {
+    return findAll(facts, DRAMA_KINDS, mine, saysYou);
+  } catch (problem) {
+    console.warn("The live drama is not possible now.", problem);
+    return [];
+  }
 }
 
 // weekStories: the stories of this gameweek from the part without live data.
@@ -190,6 +211,8 @@ export function pickLive(
   entries: NextEntries | null = null,
   // false: the same stories, with the name of my team where it says "you".
   saysYou = true,
+  // The drama belongs to the new stories, and those can be switched off.
+  hasDrama = false,
 ): LiveFeed {
   const facts = gatherLiveFacts(live, weeks, meId, now, saysYou);
 
@@ -199,12 +222,16 @@ export function pickLive(
     throw new Error("The live teams do not match the table");
   }
 
-  const mine = mix(choose(findAll(facts, true, saysYou), 6));
+  const find = (isMine: boolean) => [
+    ...findAll(facts, LIVE_KINDS, isMine, saysYou),
+    ...(hasDrama ? findDrama(facts, isMine, saysYou) : []),
+  ];
+  const mine = mix(choose(find(true), 6));
 
   // "Your bench" and "The strongest bench is yours" are one story, not two.
   const isTold = ({ story }: Candidate) =>
     story.star === meId && mine.some((other) => other.type === SAME_FOR_ME[story.type]);
-  const league = findAll(facts, false, saysYou).filter((item) => !isTold(item));
+  const league = find(false).filter((item) => !isTold(item));
 
   if (live.phase === "after" || live.phase === "before") {
     const result = weekStories.main

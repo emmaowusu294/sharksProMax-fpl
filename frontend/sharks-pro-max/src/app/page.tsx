@@ -13,6 +13,7 @@ import { getGameweeks } from "@/lib/api";
 import { findShown } from "@/lib/home/pitch";
 import { pickForHome } from "@/lib/home/stories";
 import { useWeek } from "@/lib/live/useWeek";
+import { pickForToday } from "@/lib/season/tabs";
 import { useSameScore } from "@/lib/pitch/useSameScore";
 import { useTeams } from "@/lib/pitch/useTeams";
 import { useLoad } from "@/lib/useLoad";
@@ -20,7 +21,7 @@ import styles from "@/components/home/home.module.css";
 
 // The week comes first: my week, my pitch, the race and one story.
 export default function HomePage() {
-  const { home, moment, myTeam, saveMyTeam, me, meId, stories, feed } = useWeek(false);
+  const { home, moment, myTeam, saveMyTeam, me, meId, stories, feed, season, isReady } = useWeek();
   const { show, sheet } = useScoreSheet();
 
   // The deadline loads by itself. If FPL is down, the rest can still show
@@ -51,17 +52,21 @@ export default function HomePage() {
   );
 
   const phase = data?.live?.phase ?? null;
+  const today = useMemo(
+    () => (data ? pickForToday(season, phase ?? (moment === "final" ? null : "live"), data.loadedAt) : null),
+    [data, season, phase, moment],
+  );
   const picked = useMemo(
-    () => stories && pickForHome(stories, feed, { phase, shownId }),
-    [stories, feed, phase, shownId],
+    () => stories && pickForHome(stories, feed, { phase, shownId, today }),
+    [stories, feed, phase, shownId, today],
   );
   const calm = useMemo(
     () => stories && pickForHome(stories, null, { phase: null, shownId }),
     [stories, shownId],
   );
 
-  if (!data || !picked || !calm) {
-    return home.loading ? (
+  if (!data || !picked || !calm || !isReady) {
+    return home.loading || data ? (
       <Loading />
     ) : (
       <NoTable

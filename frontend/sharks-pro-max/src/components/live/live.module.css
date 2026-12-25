@@ -113,6 +113,13 @@
   font-size: 52px;
 }
 
+/* Such as "28th to 10th" with an arrow. */
+.card[data-look="number"] .figure[data-long] {
+  flex-wrap: wrap;
+  row-gap: 2px;
+  font-size: 38px;
+}
+
 /* A long label takes two short lines next to the number. */
 .card[data-look="number"] .figure small {
   min-width: 0;

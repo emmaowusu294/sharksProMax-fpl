@@ -2,6 +2,16 @@ import { useCallback, useEffect, useState } from "react";
 
 const KEY = "sharks-my-team";
 
+// The team on this phone. null when nobody picked one.
+export function readMyTeam(): number | null {
+  try {
+    return Number(localStorage.getItem(KEY)) || null;
+  } catch {
+    // Some private browsing modes block this. The site works without it.
+    return null;
+  }
+}
+
 // Remembers "This is me" on this phone only. Nothing is sent to our server.
 export function useMyTeam() {
   const [myTeam, setMyTeam] = useState<number | null>(null);
@@ -9,11 +19,7 @@ export function useMyTeam() {
   const [hasLooked, setHasLooked] = useState(false);
 
   useEffect(() => {
-    try {
-      setMyTeam(Number(localStorage.getItem(KEY)) || null);
-    } catch {
-      // Some private browsing modes block this. The site works without it.
-    }
+    setMyTeam(readMyTeam());
     setHasLooked(true);
   }, []);
 

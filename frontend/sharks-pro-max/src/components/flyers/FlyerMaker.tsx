@@ -57,10 +57,12 @@ export default function FlyerMaker() {
   const teamId = wish.team ?? myTeam;
   const isMe = teamId === myTeam;
   const wantsDeadline = wish.story === "deadline";
+  // The story of the link stays in the list, also after another choice.
+  const [linked] = useState(wish.story);
 
   const load = useCallback(
-    async () => (hasLooked ? loadFlyers({ gameweek, teamId, other, month, deadline, wantsDeadline }) : null),
-    [hasLooked, gameweek, teamId, other, month, deadline, wantsDeadline],
+    async () => (hasLooked ? loadFlyers({ gameweek, teamId, other, month, deadline, wantsDeadline, story: linked }) : null),
+    [hasLooked, gameweek, teamId, other, month, deadline, wantsDeadline, linked],
   );
   const { data, setData, error, loading, reload } = useLoad(load);
   useFreshData(load, setData);

@@ -59,7 +59,7 @@ function ofUs(count: number, facts: LiveFacts, one = "has", many = "have"): stri
 const teams = (count: number) => (count === 1 ? "1 team" : `${count} teams`);
 const players = (count: number) => (count === 1 ? "1 player" : `${count} players`);
 // "3 players left", "no players left"
-const playersLeft = (count: number) => (count === 0 ? "no players left" : `${players(count)} left`);
+export const playersLeft = (count: number) => (count === 0 ? "no players left" : `${players(count)} left`);
 // Two teams in one sentence. The same number is said only once.
 const leftOfTwo = (one: string, a: number, other: string, b: number) =>
   a === b
@@ -67,11 +67,11 @@ const leftOfTwo = (one: string, a: number, other: string, b: number) =>
     : `${one} have ${playersLeft(a)}, and ${other} have ${b === 0 ? "none" : b}.`;
 const leftUnit = (count: number) => (count === 1 ? "player left" : "players left");
 // "De Cuyper (Brighton)": so everybody knows who that is.
-const full = (player: LivePlayer) => `${player.name} (${player.club})`;
+export const full = (player: LivePlayer) => `${player.name} (${player.club})`;
 const times = (count: number, one: string) =>
   count === 1 ? `${one[0] === "a" ? "an" : "a"} ${one}` : `${count} ${one}s`;
 
-function dayWord(day: string, facts: LiveFacts): string {
+export function dayWord(day: string, facts: LiveFacts): string {
   const today = new Date(facts.now).toISOString().slice(0, 10);
   if (day === today) return "today";
   return `on ${new Date(`${day}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "long", timeZone: "UTC" })}`;
@@ -108,14 +108,14 @@ function tellOwners(name: string, active: number, captains: number, facts: LiveF
   return `${ofUs(active, facts)} ${name} in the starting team${armband}.`;
 }
 
-const topTwo = (facts: LiveFacts) => {
+export const topTwo = (facts: LiveFacts) => {
   const [first, second, third] = facts.race;
   return first && second && first.points > second.points && second.points > (third?.points ?? -99)
     ? { first, second, gap: first.points - second.points }
     : null;
 };
 
-const sideDuel = (...sides: Side[]) => pointsDuel(sides.map((side) => [side.entry.entryId, side.points]));
+export const sideDuel = (...sides: Side[]) => pointsDuel(sides.map((side) => [side.entry.entryId, side.points]));
 
 const CHIPS: Record<string, string> = {
   "3xc": "Triple Captain",
@@ -514,9 +514,12 @@ const CHOICES: LiveKind[] = [
         : lone.find(({ player }) => player.points >= 7);
       if (!best) return [];
       const { player } = best;
-      const { side } = best.active[0];
+      const { side, owned } = best.active[0];
+      // A captain counts twice, also on the pitch of this team.
+      const worth = player.points * owned.times;
+      const got = `${pts(worth)}${owned.times > 1 ? " as captain" : ""}`;
       return [{
-        key: `${player.id}-${isLocked}`, player: player.id, look: "player", figure: isLocked ? undefined : `${player.points}`, unit: isLocked ? undefined : unitOf(player.points), star: side.entry.entryId, label: isLocked ? player.club : matchLabel(player, f),
+        key: `${player.id}-${isLocked}`, player: player.id, look: "player", figure: isLocked ? undefined : `${worth}`, unit: isLocked ? undefined : unitOf(worth), star: side.entry.entryId, label: isLocked ? player.club : matchLabel(player, f),
         score: isLocked ? 62 : 48 + Math.min(20, player.points) + freshness(player, f),
         say: isLocked
           ? [
@@ -526,10 +529,10 @@ const CHOICES: LiveKind[] = [
               [`One of us has ${full(player)}: ${side.name}.`, "Nobody else picked him."],
             ]
           : [
-              [`Only ${side.name} have ${full(player)}.`, `${pts(player.points)} so far, and nobody else gets them.`],
-              [`${full(player)} has ${pts(player.points)}, and only ${side.name} have him.`, "No other team in the group does."],
-              [`${full(player)} brought ${side.name} ${pts(player.points)}.`, "Nobody else has him. Secret recipe."],
-              [`${side.name} are alone with ${full(player)}.`, `${pts(player.points)} so far. Nobody else picked him.`],
+              [`Only ${side.name} have ${full(player)}.`, `${got} so far, and nobody else gets them.`],
+              [`${full(player)} has ${got}, and only ${side.name} have him.`, "No other team in the group does."],
+              [`${full(player)} brought ${side.name} ${got}.`, "Nobody else has him. Secret recipe."],
+              [`${side.name} are alone with ${full(player)}.`, `${got} so far. Nobody else picked him.`],
             ],
       }];
     },
@@ -876,8 +879,8 @@ const ME: LiveKind[] = [
         say: [
           [`${full(best.player)} has ${pts(best.player.points)} for you.`, `Your best player, not counting the captain. ${others}`],
           [`Your best player, not counting the captain: ${full(best.player)}.`, `${pts(best.player.points)}. ${others}`],
-          [`${full(best.player)} brought you ${pts(best.player.points)}.`, others],
-          [`${pts(best.player.points)} for you from ${full(best.player)}.`, `Say thank you. ${others}`],
+          [`${full(best.player)} brought you ${pts(best.player.points)}.`, `Not counting the captain, nobody in your team has more. ${others}`],
+          [`${pts(best.player.points)} for you from ${full(best.player)}.`, `Not counting the captain, he is your best. Say thank you. ${others}`],
         ],
       }];
     },
@@ -1025,7 +1028,9 @@ const ME: LiveKind[] = [
       if (!f.me || f.me.team.chip === "freehit") return [];
       const doubts = f.me.squad.filter((item) => isDoubtful(item.player));
       if (doubts.length === 0) return [];
-      const names = listNames(doubts.map((item) => full(item.player)));
+      // More than four would not fit in a headline.
+      const all = doubts.map((item) => full(item.player));
+      const names = all.length > 4 ? `${all.slice(0, 3).join(", ")} and ${all.length - 3} more` : listNames(all);
       const details = `${doubts.slice(0, 3).map((item) => `${item.player.name} ${tellStatus(item.player).replace(", says FPL", "")}`).join(". ")}, says FPL.`;
       return [{
         key: doubts.map((item) => `${item.player.id}${item.player.status}`).join("-"), players: doubts.map((item) => item.player.id), look: "line", label: `Your team of gameweek ${f.live.gameweekId}`, score: f.live.phase === "before" ? 92 : 70, star: f.me.entry.entryId,

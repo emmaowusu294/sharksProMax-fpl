@@ -9,6 +9,7 @@ import TeamsMessage from "@/components/pitch/TeamsMessage";
 import ErrorState from "@/components/ui/ErrorState";
 import { ListSkeleton } from "@/components/ui/LoadingSkeleton";
 import TeamPicker from "@/components/ui/TeamPicker";
+import SeasonStories from "@/components/stories/SeasonStories";
 import { getSeasonLeaderboard } from "@/lib/api";
 import { findRival } from "@/lib/pitch/compare";
 import { useTeams } from "@/lib/pitch/useTeams";
@@ -100,6 +101,7 @@ export default function CompareView() {
               onChange={(gw) => open({ gw })}
             />
             <CompareResult data={teams.data} meId={myTeam} busy={teams.loading} />
+            <SeasonStories key={`${a}-${b}`} title="Head to head" pair={[a, b]} meId={myTeam} />
             <ShareLink />
           </>
         )}

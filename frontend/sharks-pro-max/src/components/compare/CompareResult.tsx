@@ -1,3 +1,4 @@
+import TeamName from "@/components/ui/TeamName";
 import FlyerIcon from "@/components/flyers/FlyerIcon";
 import Shirt from "@/components/pitch/Shirt";
 import { CHIP_NAMES } from "@/lib/live/lineup";
@@ -102,7 +103,7 @@ function Scores({ a, b, gap, meId, isFinal, gameweek }: ScoresProps) {
           "Waiting for FPL"
         ) : ahead ? (
           <>
-            <bdi>{ahead.teamName}</bdi> {ahead.entryId === meId && "(you) "}
+            <TeamName name={ahead.teamName} /> {ahead.entryId === meId && "(you) "}
             {points(Math.abs(gap))} ahead
           </>
         ) : (
@@ -128,7 +129,7 @@ function Side({ team, isMe }: { team: Team; isMe: boolean }) {
     // Cyan always means you.
     <div className={styles.side} data-me={isMe}>
       <h2>
-        <bdi>{team.teamName}</bdi>
+        <TeamName name={team.teamName} />
       </h2>
       <p className="text-[15px] [overflow-wrap:anywhere]">
         <bdi>{team.managerName}</bdi>

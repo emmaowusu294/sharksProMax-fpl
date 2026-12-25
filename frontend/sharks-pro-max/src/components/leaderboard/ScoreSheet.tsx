@@ -2,6 +2,7 @@
 
 import { useCallback, useState } from "react";
 import Link from "next/link";
+import TeamName from "@/components/ui/TeamName";
 import Sheet from "@/components/ui/Sheet";
 import { getScoreSteps, signed } from "@/lib/scores";
 import type { LeaderboardEntry } from "@/lib/types";
@@ -31,7 +32,7 @@ function Sum({ entry }: { entry: LeaderboardEntry }) {
   return (
     <>
       <h2 className="pr-6 text-[28px]">
-        <bdi>{entry.teamName}</bdi>
+        <TeamName name={entry.teamName} />
       </h2>
       <p className="text-purple-soft [overflow-wrap:anywhere]">{entry.managerName}</p>
 

@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using SharksProMax.Application.Fpl.DTOs;
 using SharksProMax.Infrastructure.Results;
+using SharksProMax.Infrastructure.Stories;
 
 namespace SharksProMax.API.Controllers;
 
@@ -10,10 +11,12 @@ namespace SharksProMax.API.Controllers;
 public class SeasonsController : ControllerBase
 {
     private readonly SeasonArchive _archive;
+    private readonly SeasonMemory _memory;
 
-    public SeasonsController(SeasonArchive archive)
+    public SeasonsController(SeasonArchive archive, SeasonMemory memory)
     {
         _archive = archive;
+        _memory = memory;
     }
 
     // Every winner. Without a season you get the newest one with results.
@@ -38,5 +41,20 @@ public class SeasonsController : ControllerBase
         var pause = await _archive.GetBreakAsync(cancellationToken);
 
         return pause is null ? NoContent() : Ok(pause);
+    }
+
+    // What the season stories are made of: every saved team of this season.
+    // "No content" means that they are switched off, or that nothing is saved.
+    [HttpGet("memory")]
+    public async Task<ActionResult<SeasonMemoryDto>> GetMemory()
+    {
+        return await _memory.GetAsync() is { } memory ? Ok(memory) : NoContent();
+    }
+
+    // A small answer that says if there is a newer memory.
+    [HttpGet("memory/version")]
+    public async Task<ActionResult<SeasonMemoryVersionDto>> GetMemoryVersion()
+    {
+        return await _memory.GetVersionAsync() is { } version ? Ok(version) : NoContent();
     }
 }

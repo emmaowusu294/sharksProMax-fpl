@@ -1,3 +1,4 @@
+import TeamName from "@/components/ui/TeamName";
 import FlyerLink from "@/components/flyers/FlyerLink";
 import StoryText from "@/components/stories/StoryText";
 import type { LiveStory } from "@/lib/live/pick";
@@ -7,7 +8,8 @@ import styles from "./live.module.css";
 
 interface LiveStoriesProps {
   stories: LiveStory[];
-  week: StoryWeek;
+  // To find the score that opens with a tap.
+  week: Pick<StoryWeek, "entries">;
   // Stories this phone has not shown before.
   unseen: string[];
   // Two next to each other on a big screen.
@@ -69,7 +71,7 @@ function Body({ story, isNew }: { story: LiveStory; isNew: boolean }) {
                 {side.value} <small>{side.unit}</small>
               </b>
               <span>
-                <bdi>{side.name}</bdi>
+                <TeamName name={side.name} />
                 {side.person && <small>{side.person}</small>}
               </span>
             </span>
@@ -77,8 +79,8 @@ function Body({ story, isNew }: { story: LiveStory; isNew: boolean }) {
         </span>
       )}
 
-      {story.figure && (
-        <span className={styles.figure}>
+      {story.figure && (story.look === "number" || story.look === "player") && (
+        <span className={styles.figure} data-long={story.figure.length > 6 || undefined}>
           {story.figure} <small>{story.unit}</small>
         </span>
       )}

@@ -29,6 +29,8 @@ export default function MainStory({ main, week, moment, label, meId, isShort = f
       data-mood={main.mood}
       // Green means someone leads or has won. Any other story is lilac.
       data-calm={!main.isWin || undefined}
+      // On Home a long headline gets smaller letters, so the page stays short.
+      data-long={(isShort && !main.isWin && main.headline.length > 50) || undefined}
     >
       <StoryArt mood={main.mood} styles={styles} />
       <span className={styles.corner}>
