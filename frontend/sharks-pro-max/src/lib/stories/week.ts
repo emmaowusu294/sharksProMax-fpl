@@ -15,6 +15,9 @@ export interface StoryWeek {
   // Teams that started fresh after this gameweek. Their old score stays in the
   // gameweek table, but it is 0 in the month and season tables.
   zeros: number[];
+  // Only when the month of this gameweek is finished: the teams whose score
+  // counted in its table. That table never changes, whoever is a member now.
+  monthIds?: number[];
 }
 
 export type Moment = "before" | "live" | "final";
@@ -55,6 +58,13 @@ const points = (entry: LeaderboardEntry) => entry.sharksPoints ?? 0;
 // What this gameweek adds to someone's month and season.
 export const seasonPoints = (week: StoryWeek, entry: LeaderboardEntry) =>
   week.zeros.includes(entry.entryId) ? 0 : points(entry);
+
+// Does this score count in the month, and is this team in that table?
+export const isInMonth = (week: StoryWeek, entry: LeaderboardEntry) =>
+  week.monthIds ? week.monthIds.includes(entry.entryId) : !entry.hasLeft;
+
+export const monthPoints = (week: StoryWeek, entry: LeaderboardEntry) =>
+  week.monthIds ? points(entry) : seasonPoints(week, entry);
 
 export const bestFirst = (entries: LeaderboardEntry[]) =>
   entries.filter(played).sort((a, b) => points(b) - points(a));

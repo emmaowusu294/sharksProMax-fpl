@@ -10,11 +10,11 @@ public class LeaderboardEntryDto
 
     public string TeamName { get; set; } = string.Empty;
 
-    // The place among all approved members.
+    // The place among everybody in this table.
     public int? Rank { get; set; }
 
-    // True for someone who was in that week but is no longer a member.
-    // They have no Rank and no member page.
+    // True for someone who played that week but is no longer a member. They have
+    // no member page.
     public bool HasLeft { get; set; }
 
     // True if the admin ticked them for this gameweek.

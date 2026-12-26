@@ -1,7 +1,8 @@
 // Live stories: made-up match days in every phase, and a second calculation
 // that reads the raw answer of the API without the app's own helpers.
 import { registerHooks } from "node:module";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import test from "node:test";
 import assert from "node:assert/strict";
 
@@ -322,11 +323,32 @@ test("every fact in every live story is right", () => {
   console.log(`${seen.size} live types, ${[...seen.values()].reduce((a, b) => a + b, 0)} live stories checked`);
 });
 
-// Real or recorded answers of the API, when LIVE_FILES names some.
-test("recorded match days are right too", { skip: !process.env.LIVE_FILES }, () => {
+// ---- Recorded match days ---------------------------------------------------
+//
+// Gameweek 16 of 2026/27 with the real matches, points and teams, as our API
+// gave them. The members have made-up names and numbers, because the project is
+// public. "playing" is in the last minute of three matches.
+const RECORDED = ["locked", "first-match", "half-done", "playing", "one-left", "all-done", "final"];
+
+function readRecorded(name) {
+  const file = fileURLToPath(new URL(`./recorded/${name}.json`, import.meta.url));
+  // Never skip quietly: without the file nobody would notice a mistake.
+  assert.ok(existsSync(file), `A recorded match file is missing: ${file}`);
+  return JSON.parse(readFileSync(file, "utf8"));
+}
+
+function readMatchDays() {
+  // Gameweeks 1 to 15 are the same in every moment.
+  const older = readRecorded("older-weeks");
+  return RECORDED.map((name) => {
+    const { now, live, week } = readRecorded(name);
+    return { now, live, weeks: [...older, week] };
+  });
+}
+
+test("recorded match days are right too", () => {
   const seen = new Map();
-  for (const file of process.env.LIVE_FILES.split(";")) {
-    const { live, weeks, now } = JSON.parse(readFileSync(file, "utf8"));
+  for (const { live, weeks, now } of readMatchDays()) {
     for (const meId of [null, ...live.teams.map((team) => team.entryId)]) checkAll(live, weeks, meId, now, seen);
   }
   console.log(`${seen.size} types, ${[...seen.values()].reduce((a, b) => a + b, 0)} recorded stories checked`);
@@ -429,10 +451,9 @@ test("every live story about me says you, also in a head-to-head", () => {
   console.log(`${checked.size} live types, ${[...checked.values()].reduce((a, b) => a + b, 0)} read as "you"`);
 });
 
-test("recorded match days say you too", { skip: !process.env.LIVE_FILES }, () => {
+test("recorded match days say you too", () => {
   const checked = new Map();
-  for (const file of process.env.LIVE_FILES.split(";")) {
-    const { live, weeks, now } = JSON.parse(readFileSync(file, "utf8"));
+  for (const { live, weeks, now } of readMatchDays()) {
     readAsMe(live, weeks, now, checked);
   }
   console.log(`${[...checked.values()].reduce((a, b) => a + b, 0)} recorded stories read as "you"`);

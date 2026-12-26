@@ -27,6 +27,9 @@ export function findShown(board: GameweekLeaderboard, weeks: StoryWeek[], moment
     return { entry: leader, reason };
   }
 
+  const [top] = bestFirst(board.entries);
   const best = bestFirst(board.entries.filter((entry) => !entry.hasLeft))[0];
-  return best ? { entry: best, reason: "Top scorer this week" } : null;
+  if (!best) return null;
+  // Somebody who has left has no team page, but maybe the best score.
+  return { entry: best, reason: best.sharksPoints === top.sharksPoints ? "Top scorer this week" : "Best of our members this week" };
 }

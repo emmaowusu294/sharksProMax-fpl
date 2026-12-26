@@ -40,7 +40,7 @@ public class LeaderboardService
                 return chosen >= 1 && chosen <= season.Latest ? (chosen, chosen) : null;
             },
             cancellationToken,
-            keepEntrantScores: true);
+            table: Table.Gameweek);
 
         if (board is null || board.Weeks.Count == 0)
         {
@@ -56,8 +56,8 @@ public class LeaderboardService
             .Select(entry => entry.ParticipantId)
             .ToHashSetAsync(cancellationToken);
 
+        // Who played that week stays in its table, also after leaving.
         var everyone = board.Weeks
-            .Where(week => IsApproved(week.Member))
             .Select(week => week.Score.SharksPoints)
             .ToList();
 
@@ -70,7 +70,6 @@ public class LeaderboardService
             .ToList();
 
         var rows = board.Weeks
-            .Where(week => IsApproved(week.Member) || entrantIds.Contains(week.Member.Id))
             .Select(week =>
             {
                 var isIn = entrantIds.Contains(week.Member.Id);
@@ -83,9 +82,7 @@ public class LeaderboardService
                     TeamName = week.Member.TeamName,
                     IsIn = isIn,
                     HasLeft = !IsApproved(week.Member),
-                    Rank = IsApproved(week.Member)
-                        ? SharksScoring.GetRank(points, everyone)
-                        : null,
+                    Rank = SharksScoring.GetRank(points, everyone),
                     EntrantRank = isIn
                         ? SharksScoring.GetRank(points, entrantPoints)
                         : null,
@@ -149,7 +146,8 @@ public class LeaderboardService
                     ? null
                     : (found.FirstGameweek, Math.Min(found.LastGameweek, season.Latest));
             },
-            cancellationToken);
+            cancellationToken,
+            monthOf: () => found);
 
         if (board is null)
         {
@@ -157,13 +155,12 @@ public class LeaderboardService
         }
 
         var members = board.Weeks
-            .Where(week => IsApproved(week.Member))
             .GroupBy(week => week.Member.Id)
             .Select(weeks => new
             {
                 weeks.First().Member,
                 Total = SharksScoring.GetSeasonTotal(weeks.Select(week => week.Score)),
-                Note = GetZeroNote(weeks)
+                Zeros = GetZeros(weeks)
             })
             .ToList();
 
@@ -192,7 +189,9 @@ public class LeaderboardService
                     TeamName = member.Member.TeamName,
                     Rank = SharksScoring.GetRank(member.Total, totals),
                     SharksPoints = member.Total,
-                    Note = member.Note
+                    HasLeft = !IsApproved(member.Member),
+                    ZeroGameweeks = board.IsClosedMonth ? member.Zeros : null,
+                    Note = WriteZeros(member.Zeros)
                 })
                 .OrderBy(row => row.Rank ?? int.MaxValue)
                 .ThenBy(row => row.TeamName)
@@ -222,6 +221,7 @@ public class LeaderboardService
         var board = await LoadAsync(
             season => season.Latest >= 1 ? (1, season.Latest) : null,
             cancellationToken,
+            table: Table.Member,
             captainFor: member.Id);
 
         var weeks = new List<MemberWeekDto>();
@@ -235,7 +235,6 @@ public class LeaderboardService
             var totals = new Dictionary<Guid, int?>();
 
             var gameweeks = board.Weeks
-                .Where(week => IsApproved(week.Member))
                 .GroupBy(week => week.Gameweek)
                 .OrderBy(group => group.Key);
 
@@ -244,7 +243,8 @@ public class LeaderboardService
                 foreach (var week in gameweek)
                 {
                     totals[week.Member.Id] =
-                        totals.GetValueOrDefault(week.Member.Id, 0) + week.Score.SharksPoints;
+                        totals.GetValueOrDefault(week.Member.Id, 0)
+                            + (week.CountsAsZero ? 0 : week.Score.SharksPoints);
                 }
 
                 var mine = gameweek.Single(week => week.Member.Id == member.Id);
@@ -292,6 +292,19 @@ public class LeaderboardService
         };
     }
 
+    // Which table we are making. They do not all show the same people.
+    private enum Table
+    {
+        // Everybody who played that gameweek, also who has left since then.
+        Gameweek,
+
+        // Members only. A finished month is different: see MonthRules.
+        Period,
+
+        // Members only, and the one of "captainFor" with more details.
+        Member
+    }
+
     // What the "choose" functions above can look at to pick their gameweeks.
     private record SeasonView(
         string Season,
@@ -303,14 +316,16 @@ public class LeaderboardService
         int FirstGameweek,
         int LastGameweek,
         bool IsSavedCopy,
+        bool IsClosedMonth,
         IReadOnlyList<string> Months,
         IReadOnlyList<MemberWeek> Weeks);
 
     private async Task<Board?> LoadAsync(
         Func<SeasonView, (int First, int Last)?> choose,
         CancellationToken cancellationToken,
+        Table table = Table.Period,
         Guid? captainFor = null,
-        bool keepEntrantScores = false)
+        Func<SeasonMonth?>? monthOf = null)
     {
         var season = await _reader.TryGetSeasonAsync(cancellationToken);
 
@@ -324,9 +339,9 @@ public class LeaderboardService
                 return null;
             }
 
-            var weeks = await LoadWeeksAsync(
+            var (weeks, isClosed) = await LoadWeeksAsync(
                 view, range.Value.First, range.Value.Last, season,
-                captainFor, keepEntrantScores, cancellationToken);
+                table, captainFor, monthOf?.Invoke(), cancellationToken);
 
             // If FPL gave us nothing at all for the newest gameweek, it has
             // just gone down, so carry on below with saved results.
@@ -334,7 +349,7 @@ public class LeaderboardService
 
             if (newest.Count == 0 || newest.Any(week => week.Score.SharksPoints is not null))
             {
-                return MakeBoard(view, range.Value, weeks, isSavedCopy: false);
+                return MakeBoard(view, range.Value, weeks, isClosed, isSavedCopy: false);
             }
         }
 
@@ -345,24 +360,24 @@ public class LeaderboardService
         // The chosen gameweek may be newer than the last one we saved.
         var savedRange = choose(saved) ?? throw new FplUnavailableException("this gameweek");
 
-        return MakeBoard(
-            saved,
-            savedRange,
-            await LoadWeeksAsync(
-                saved, savedRange.First, savedRange.Last, null,
-                null, keepEntrantScores, cancellationToken),
-            isSavedCopy: true);
+        var (savedWeeks, isSavedClosed) = await LoadWeeksAsync(
+            saved, savedRange.First, savedRange.Last, null,
+            table, null, monthOf?.Invoke(), cancellationToken);
+
+        return MakeBoard(saved, savedRange, savedWeeks, isSavedClosed, isSavedCopy: true);
     }
 
     private static Board MakeBoard(
         SeasonView view,
         (int First, int Last) range,
         IReadOnlyList<MemberWeek> weeks,
+        bool isClosedMonth,
         bool isSavedCopy) =>
         new(view.Season,
             range.First,
             range.Last,
             isSavedCopy,
+            isClosedMonth,
             view.Months
                 .Where(month => month.FirstGameweek <= view.Latest)
                 .Select(month => month.Name)
@@ -374,6 +389,7 @@ public class LeaderboardService
         CancellationToken cancellationToken)
     {
         var gameweeks = await _database.GameweekResults
+            .Where(result => result.Month != MonthRules.InNoMonth)
             .Select(result => new { result.Season, result.Gameweek, result.Month })
             .Distinct()
             .ToListAsync(cancellationToken);
@@ -399,30 +415,16 @@ public class LeaderboardService
                 .ToList());
     }
 
-    private async Task<List<MemberWeek>> LoadWeeksAsync(
+    private async Task<(List<MemberWeek> Weeks, bool IsClosedMonth)> LoadWeeksAsync(
         SeasonView view,
         int first,
         int last,
         SeasonInfo? fpl,
+        Table table,
         Guid? captainFor,
-        bool keepEntrantScores,
+        SeasonMonth? month,
         CancellationToken cancellationToken)
     {
-        // Approved members, plus people who have left but were in for one of
-        // these gameweeks. Otherwise an old winner could disappear.
-        var members = await _database.SharksParticipants
-            .AsNoTracking()
-            .Where(member => member.Status == ParticipantStatus.Approved
-                || _database.GameweekEntries.Any(entry =>
-                    entry.ParticipantId == member.Id
-                    && entry.Season == view.Season
-                    && entry.Gameweek >= first
-                    && entry.Gameweek <= last
-                    && entry.RemovedAt == null))
-            .ToListAsync(cancellationToken);
-
-        await _names.UseNewestAsync(members, cancellationToken);
-
         var savedResults = await _database.GameweekResults
             .AsNoTracking()
             .Where(result => result.Season == view.Season
@@ -432,21 +434,49 @@ public class LeaderboardService
                 result => (result.ParticipantId, result.Gameweek),
                 cancellationToken);
 
-        // Someone who starts fresh gets 0 for older weeks. But if they were in
-        // for one of those weeks, the gameweek table keeps their real score.
-        // Otherwise starting fresh could take away an old win.
-        // Month and season tables do not use this, so there it stays 0.
-        var entrantWeeks = keepEntrantScores
-            ? (await _database.GameweekEntries
+        // The scores of these people stay in a gameweek table for ever.
+        var entrantIds = table == Table.Gameweek
+            ? await _database.GameweekEntries
                 .Where(entry => entry.Season == view.Season
                     && entry.Gameweek >= first
                     && entry.Gameweek <= last
                     && entry.RemovedAt == null)
-                .Select(entry => new { entry.ParticipantId, entry.Gameweek })
-                .ToListAsync(cancellationToken))
-                .Select(entry => (entry.ParticipantId, entry.Gameweek))
-                .ToHashSet()
+                .Select(entry => entry.ParticipantId)
+                .ToHashSetAsync(cancellationToken)
             : [];
+
+        // When was this month finished? Null: it can still change.
+        var closedAt = month is not null && MonthRules.IsOver(month, view.Latest, fpl)
+            ? MonthRules.GetClosedAt(savedResults.Values, month.LastGameweek)
+            : null;
+
+        // These people are in the table, whether they are a member or not.
+        var pastIds = closedAt is not null
+            ? savedResults.Values
+                .Where(result => result.Gameweek == last && result.Month == month!.Name)
+                .Select(result => result.ParticipantId)
+                .ToHashSet()
+            : table == Table.Gameweek
+                ? savedResults.Keys.Select(key => key.ParticipantId).Union(entrantIds).ToHashSet()
+                : [];
+
+        var members = await _database.SharksParticipants
+            .AsNoTracking()
+            .Where(member => member.Status == ParticipantStatus.Approved
+                || pastIds.Contains(member.Id))
+            .ToListAsync(cancellationToken);
+
+        if (closedAt is not null)
+        {
+            // Plus a member whose last score is not saved yet.
+            members = members
+                .Where(member => pastIds.Contains(member.Id)
+                    || (!savedResults.ContainsKey((member.Id, last))
+                        && MonthRules.Counts(member, view.Season, last, closedAt)))
+                .ToList();
+        }
+
+        await _names.UseNewestAsync(members, cancellationToken);
 
         var weeks = new ConcurrentBag<MemberWeek>();
 
@@ -465,13 +495,41 @@ public class LeaderboardService
             async (job, _) =>
             {
                 var (member, gameweek) = job;
+                var saved = savedResults.GetValueOrDefault((member.Id, gameweek));
 
-                if (!member.HasJoinedBy(view.Season, gameweek)
-                    && !entrantWeeks.Contains((member.Id, gameweek)))
+                if (closedAt is not null)
                 {
-                    weeks.Add(MemberWeek.NotJoinedYet(member, gameweek));
+                    if (saved is not null)
+                    {
+                        weeks.Add(saved.Month == month!.Name
+                            ? MemberWeek.From(member, saved)
+                            : MemberWeek.NotCounted(member, gameweek));
+                        return;
+                    }
+
+                    if (!MonthRules.Counts(member, view.Season, gameweek, closedAt))
+                    {
+                        weeks.Add(MemberWeek.NotCounted(member, gameweek));
+                        return;
+                    }
                 }
-                else if (savedResults.TryGetValue((member.Id, gameweek), out var saved))
+                else if (table == Table.Gameweek && saved is not null)
+                {
+                    // Someone who starts fresh gets 0 for older weeks in the
+                    // month and the season. But the table of an old gameweek
+                    // keeps the real score, or an old win could disappear.
+                    weeks.Add(MemberWeek.From(member, saved));
+                    return;
+                }
+                else if (!member.HasJoinedBy(view.Season, gameweek) && !entrantIds.Contains(member.Id))
+                {
+                    weeks.Add(saved is { Played: true } && member.Id == captainFor
+                        ? MemberWeek.BeforeNewStart(member, saved)
+                        : MemberWeek.NotJoinedYet(member, gameweek));
+                    return;
+                }
+
+                if (saved is not null)
                 {
                     weeks.Add(MemberWeek.From(member, saved));
                 }
@@ -492,7 +550,7 @@ public class LeaderboardService
                 }
             });
 
-        return weeks.ToList();
+        return (weeks.ToList(), closedAt is not null);
     }
 
     private static bool IsApproved(SharksParticipant member) =>
@@ -501,14 +559,15 @@ public class LeaderboardService
     private static DateTimeOffset? GetOldestUpdate(IEnumerable<MemberWeek> weeks) =>
         weeks.Min(week => week.UpdatedAt);
 
-    private static string? GetZeroNote(IEnumerable<MemberWeek> weeks)
-    {
-        var zeros = weeks
+    private static List<int> GetZeros(IEnumerable<MemberWeek> weeks) =>
+        weeks
             .Where(week => week.CountsAsZero)
             .Select(week => week.Gameweek)
             .Order()
             .ToList();
 
+    private static string? WriteZeros(List<int> zeros)
+    {
         return zeros.Count switch
         {
             0 => null,

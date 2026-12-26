@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import ErrorState from "@/components/ui/ErrorState";
-import { approveMember, getAdminMembers, removeMember } from "@/lib/api";
+import { approveMember, getAdminMembers, refuseMember, removeMember } from "@/lib/api";
 import { formatTime } from "@/lib/scores";
 import type { AdminMember } from "@/lib/types";
 import { useLoad } from "@/lib/useLoad";
@@ -51,11 +51,18 @@ export default function AdminMembersPage() {
 
   function remove(member: AdminMember) {
     const isSure = window.confirm(
-      `Remove ${member.managerName}? Old results stay, and you can bring them back later.`,
+      `Remove ${member.managerName}? Old gameweeks and finished months stay as they are, and you can bring them back later.`,
     );
 
     if (isSure) {
       change(member, removeMember);
+    }
+  }
+
+  function refuse(member: AdminMember) {
+    if (window.confirm(`Refuse ${member.managerName}? They can ask again later.`)) {
+      setReturningId(null);
+      change(member, refuseMember);
     }
   }
 
@@ -111,6 +118,9 @@ export default function AdminMembersPage() {
                     {member.teamName}
                   </p>
                   <p className="text-sm text-purple-soft">{describe(member)}</p>
+                  {member.hasLeftFplLeague && (
+                    <p className="mt-1 text-[15px] font-bold text-pink-dark">No longer in the FPL league</p>
+                  )}
                 </div>
 
                 {member.status === "approved" ? (
@@ -123,14 +133,26 @@ export default function AdminMembersPage() {
                     Remove
                   </button>
                 ) : (
-                  <button
-                    type="button"
-                    disabled={busyId !== null}
-                    onClick={() => approve(member)}
-                    className="min-h-11 rounded-xl bg-purple px-4 font-bold text-white disabled:opacity-60"
-                  >
-                    {member.joinedGameweek === null ? "Approve" : "Bring back"}
-                  </button>
+                  <div className="flex gap-2">
+                    {member.status === "pending" && (
+                      <button
+                        type="button"
+                        disabled={busyId !== null}
+                        onClick={() => refuse(member)}
+                        className="min-h-11 rounded-xl border border-purple-soft px-4 font-semibold text-pink-dark disabled:opacity-60"
+                      >
+                        Refuse
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      disabled={busyId !== null}
+                      onClick={() => approve(member)}
+                      className="min-h-11 rounded-xl bg-purple px-4 font-bold text-white disabled:opacity-60"
+                    >
+                      {member.joinedGameweek === null ? "Approve" : "Bring back"}
+                    </button>
+                  </div>
                 )}
 
                 {returningId === member.id && (
@@ -170,12 +192,14 @@ function BringBackChoice({
     {
       value: false,
       title: "Restore",
-      text: `Counts from gameweek ${member.joinedGameweek} again, with all their old scores.`,
+      text: member.startedFresh
+        ? `Counts from gameweek ${member.countsFrom} again. Weeks before that stay 0, because they were started fresh. The weeks they were away after that will count too, with their real FPL points.`
+        : `Counts from gameweek ${member.countsFrom} again, with all their old scores. The weeks they were away will count too, with their real FPL points.`,
     },
     {
       value: true,
       title: "Start fresh",
-      text: "Counts from the next deadline. Earlier weeks become 0 in the month and season tables. Restore cannot bring them back later.",
+      text: "Counts from the next deadline. Earlier weeks become 0 in this month and in the season. This cannot be undone, also not with Restore.",
     },
   ];
 
@@ -234,5 +258,5 @@ function describe(member: AdminMember): string {
     return member.removedAt ? `Removed ${formatTime(member.removedAt)}` : "";
   }
 
-  return `Counts from gameweek ${member.joinedGameweek}`;
+  return `Counts from gameweek ${member.countsFrom}`;
 }

@@ -14,6 +14,7 @@ public class AutomaticResultSaver : BackgroundService
     private const int MaxTries = 8;
 
     private readonly IServiceScopeFactory _scopes;
+    private readonly SaveReminder _reminder;
     private readonly ILogger<AutomaticResultSaver> _logger;
 
     // Remembering this means we do not wake the database up for nothing.
@@ -23,9 +24,11 @@ public class AutomaticResultSaver : BackgroundService
 
     public AutomaticResultSaver(
         IServiceScopeFactory scopes,
+        SaveReminder reminder,
         ILogger<AutomaticResultSaver> logger)
     {
         _scopes = scopes;
+        _reminder = reminder;
         _logger = logger;
     }
 
@@ -80,6 +83,13 @@ public class AutomaticResultSaver : BackgroundService
             .GetSeasonAsync(cancellationToken);
 
         var newest = $"{season.Season}-{season.LastFinalGameweek}";
+
+        // Someone came back, and some of their old scores are not saved yet.
+        if (_reminder.Take())
+        {
+            _lastFinished = null;
+            _trying = null;
+        }
 
         if (newest == _lastFinished)
         {

@@ -49,6 +49,9 @@ export async function loadHome(coming: Promise<StoryHistory> = tryHistory()): Pr
   return { live, board, history, weeks: joinWeeks(board, history), next, loadedAt: Date.now() };
 }
 
+const listMembers = ({ entries }: GameweekLeaderboard) =>
+  entries.map(({ entryId, hasLeft, note }) => `${entryId}/${hasLeft}/${note}`).sort().join();
+
 // How long until we ask again. Around a kick-off we do not wait the full time,
 // so the first points come in quickly.
 function findWait({ refreshSeconds, matches }: LiveSnapshot): number {
@@ -78,8 +81,11 @@ export function useHome() {
       const live = await getLive();
 
       // Switched off, or a new gameweek: then everything is different.
+      // Also when an admin removed or added somebody, or the old gameweeks that
+      // we have would not fit the new table.
       const isSame =
-        live?.gameweekId === before.board.gameweekId && live.board.isProvisional === before.board.isProvisional;
+        live?.gameweekId === before.board.gameweekId && live.board.isProvisional === before.board.isProvisional &&
+        listMembers(live.board) === listMembers(before.board);
       const all = isSame ? null : await loadHome();
 
       hold();

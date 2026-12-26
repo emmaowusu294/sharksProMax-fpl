@@ -42,7 +42,8 @@ public class GameweekApiTests : IDisposable
         [
             "/api/admin/entries/{gameweek}",
             "/api/admin/login", "/api/admin/logout", "/api/admin/me",
-            "/api/admin/members", "/api/admin/members/{id}/approve", "/api/admin/members/{id}/remove",
+            "/api/admin/members", "/api/admin/members/{id}/approve",
+            "/api/admin/members/{id}/refuse", "/api/admin/members/{id}/remove",
             "/api/admin/results", "/api/admin/results/corrections",
             "/api/admin/results/{gameweek}", "/api/admin/results/{gameweek}/again",
             "/api/fpl/managers",
@@ -54,7 +55,7 @@ public class GameweekApiTests : IDisposable
             "/api/gameweeks/{gameweek}/teams",
             "/api/leaderboards/months/{month}", "/api/leaderboards/season",
             "/api/members/join", "/api/members/{entryId}",
-            "/api/seasons/break", "/api/seasons/memory", "/api/seasons/memory/version",
+            "/api/seasons/break", "/api/seasons/facts-version", "/api/seasons/memory", "/api/seasons/memory/version",
             "/api/seasons/winners"
         ], paths);
     }

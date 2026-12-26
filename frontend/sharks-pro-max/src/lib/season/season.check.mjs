@@ -38,7 +38,7 @@ export function checkFacts(raw, gameweek, { kind, hit }) {
     assert.equal(hit.duel.length, 2, where);
     for (const side of hit.duel) {
       assert.ok(hit.about.includes(side.entryId) || raw.rank(side.entryId, gameweek) === 1, where);
-      const allowed = [raw.team(side.entryId, gameweek).score, raw.total(side.entryId, gameweek), ...Object.values(hit.d)];
+      const allowed = [raw.team(side.entryId, gameweek)?.score, raw.total(side.entryId, gameweek), ...Object.values(hit.d)];
       if (!side.unit.includes("month")) assert.ok(allowed.includes(side.value), `${where}: ${side.value} ${side.unit}`);
     }
   }

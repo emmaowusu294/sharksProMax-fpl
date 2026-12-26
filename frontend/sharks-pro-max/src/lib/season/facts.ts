@@ -83,6 +83,8 @@ export class Season {
       const found = new Map<number, TeamWeek>();
 
       for (const team of teams) {
+        // Who started fresh later has a new season, so the old weeks are over.
+        if (board.zeros.includes(team.entryId)) continue;
         const entry = scores.find((item) => item.entryId === team.entryId);
         const week = entry && makeTeam(team, known, gameweekId, entry.sharksPoints!, entry.transferCost ?? 0);
         if (!week) continue;

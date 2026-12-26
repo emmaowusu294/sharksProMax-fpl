@@ -176,6 +176,15 @@ export function makeSeason(seed) {
     weeks.push({ gameweek: gw, month: months[gw], kickOffs: [], isFinal: true, hasEntries: hasEntries && entries.some((entry) => entry.isIn), entries, zeros: r.chance(0.03) ? [teams[0].entryId] : [] });
 
     if (gw === last) {
+      // In every third season the finished months say who was in their table.
+      // Some of those teams have left, and one missed a gameweek.
+      if (seed % 3 === 0) {
+        for (const week of weeks.filter((item) => item.month !== months[last + 1] || item.gameweek < last && item.month !== months[last])) {
+          week.monthIds = week.entries
+            .filter((entry) => entry.sharksPoints !== null && (entry.entryId !== teams[1].entryId || week.gameweek % 4))
+            .map((entry) => entry.entryId);
+        }
+      }
       const free = [...score.values()].filter((p) => !owned.has(p.id)).sort((a, b) => b.points - a.points)[0] ?? null;
       const chips = ["wildcard", "freehit", "bboost", "3xc"].flatMap((name) => [
         { name, firstGameweek: name === "wildcard" || name === "freehit" ? 2 : 1, lastGameweek: 19 }, { name, firstGameweek: 20, lastGameweek: 38 },

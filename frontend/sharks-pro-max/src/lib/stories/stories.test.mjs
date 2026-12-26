@@ -187,6 +187,24 @@ test("someone who started fresh has 0 in the season, but keeps the old win", () 
   assert.deepEqual(facts.books[0].winners, [1]);
 });
 
+test("a finished month keeps its table when the winner has left", () => {
+  const left = (points) => person(0, points, { hasLeft: true });
+  const month = { month: "August" };
+  const now = [week(1, [left(90), person(1, 60)], month), week(2, [left(10), person(1, 30)], month)];
+  const closed = now.map((item) => ({ ...item, monthIds: [1, 2] }));
+  const leader = (weeks) => {
+    const found = kindOf("month-race").find(gatherFacts([...weeks, week(3, scores(1, 2), { ...month, monthIds: weeks[0].monthIds })], 3));
+    return found && [found.stars, found.n];
+  };
+
+  // 100 against 90 in the table that never changes.
+  assert.deepEqual(leader(closed), [[1], 10]);
+  // In the month that is still open, only the members count.
+  assert.equal(leader(now), null);
+  // The season is always for the members.
+  assert.deepEqual(gatherFacts(closed, 2).seasonNow.map((row) => row.entryId), [2]);
+});
+
 test("a record needs enough gameweeks where we know who was in", () => {
   const unknown = [1, 2, 3, 4].map((n) => week(n, scores(40, 30, 20).map((e) => ({ ...e, isIn: false })), { hasEntries: false }));
   const types = typesOf(pickStories([...unknown, week(5, scores(70, 60, 50))], 5, "final"));

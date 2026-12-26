@@ -25,7 +25,7 @@ export class Raw {
     return this.keep(`t${t}-${g}`, () => {
       const row = this.memory.weeks[g - 1]?.teams.find((x) => x.entryId === t);
       const e = this.entry(t, g);
-      if (!row || !e || e.sharksPoints === null || e.note !== null) return null;
+      if (!row || !e || e.sharksPoints === null || e.note !== null || this.weeks[g - 1].zeros.includes(t)) return null;
       const all = row.picks.map(([id, pos, mult, arm]) => ({ id, pos, x: pos > 11 ? 0 : mult === 3 ? 2 : mult, arm, ...this.pick(id, g) }));
       if (all.some((m) => m.points === undefined)) return null;
       if (add(all.map((m) => m.points * m.x)) - e.transferCost !== e.sharksPoints) return null;
@@ -84,6 +84,9 @@ export class Raw {
   // Who was in, best first.
   lists(g) { return span(1, g).filter((w) => this.weeks[w - 1].hasEntries).map((w) => ({ w, in: this.weeks[w - 1].entries.filter((e) => e.isIn && e.sharksPoints !== null && e.note === null) })).filter((x) => x.in.length > 1).map((x) => ({ w: x.w, size: x.in.length, at: new Map(x.in.map((e) => [e.entryId, 1 + x.in.filter((o) => o.sharksPoints > e.sharksPoints).length])) })); }
   monthWeeks(name, g) { const list = []; for (let w = g; w > 0; w--) { if (this.extra.months[w] === name) list.unshift(w); else if (list.length) break; } return list; }
+  // The teams of a finished month, and their points in its table.
+  closed(list) { return this.weeks[list.at(-1) - 1].monthIds ?? null; }
+  closedScore(t, list) { return this.closed(list) && add(list.filter((w) => this.weeks[w - 1].monthIds.includes(t)).map((w) => this.entry(t, w).sharksPoints)); }
   monthScore(t, list) { return list.every((w) => this.team(t, w)) ? add(list.map((w) => this.team(t, w).score)) : null; }
   lastKick(g) { return this.memory.weeks[g - 1].players.flatMap((p) => p.matches.map((m) => m.kickoffTime)).filter(Boolean).sort().at(-1); }
   deadline(g) { return Date.parse(this.extra.deadlines.find((x) => x.id === g).deadlineTime); }
@@ -305,7 +308,7 @@ export const AGAIN = {
   "busy-time": (r, g, _, d) => { const n = span(g + 1, g + 9).filter((w) => r.extra.deadlines.some((x) => x.id === w) && r.deadline(w) - r.deadline(g + 1) <= 11 * DAY).length; return { n, g: g + 1, h: g + n, k: Math.round((r.deadline(g + n) - r.deadline(g + 1)) / DAY) }; },
   "long-break": (r, g, [a]) => { ok(r.rank(a, g) === 1); const day = r.ids(g).flatMap((t) => r.team(t, g).all.flatMap((m) => m.matches.map((x) => x.kickoffTime.slice(0, 10)))).sort().at(-1); return { n: Math.floor((r.deadline(g + 1) - Date.parse(`${day}T23:00:00Z`)) / DAY), g: g + 1 }; },
   "month-last-chance": (r, g, [a, b]) => { const mo = r.extra.months[g]; ok(r.extra.months[g + 1] === mo && r.extra.months[g + 2] !== mo); const w = r.monthWeeks(mo, g); const s = r.ids(g).map((t) => r.monthScore(t, w) ?? -1).sort((x, y) => y - x); ok(r.monthScore(a, w) === s[0] && r.monthScore(b, w) === s[1]); return { mo, n: s[0] - s[1], g: g + 1 }; },
-  "month-over": (r, g, [a]) => { const mo = r.extra.months[g]; const w = r.monthWeeks(mo, g); const s = r.ids(g).map((t) => r.monthScore(t, w) ?? -1).sort((x, y) => y - x); ok(r.extra.months[g + 1] !== mo && r.monthScore(a, w) === s[0] && s[0] > s[1]); return { mo, next: r.extra.months[g + 1], n: s[0], m: s[0] - s[1], k: w.length, x: r.rank(a, g) }; },
+  "month-over": (r, g, [a]) => { const mo = r.extra.months[g]; const w = r.monthWeeks(mo, g); const own = (t) => r.closedScore(t, w) ?? r.monthScore(t, w) ?? -1; const s = (r.closed(w) ?? r.ids(g)).map(own).sort((x, y) => y - x); ok(r.extra.months[g + 1] !== mo && r.ids(g).includes(a) && own(a) === s[0] && s[0] > s[1]); return { mo, next: r.extra.months[g + 1], n: s[0], m: s[0] - s[1], k: w.length, x: r.rank(a, g) }; },
 
   // ---------------------------------------------------------------- Entries
   "never-missed": (r, g, [a]) => { const l = r.lists(g); const always = (t) => l.every((x) => x.at.has(t)); ok(always(a)); return { n: l.length, k: r.ids(g).filter(always).length, w: l.filter((x) => x.at.get(a) === 1).length }; },

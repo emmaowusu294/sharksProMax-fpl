@@ -39,9 +39,8 @@ export default function GameweekBoard({ board, title, showWinner = false }: Game
   // Nobody is in front before the first match.
   const winners = lineup.show === "table" ? getWinners(board) : [];
 
-  const rows = showEntries
-    ? getEntrants(board)
-    : board.entries.filter((entry) => !entry.hasLeft);
+  // Who played that week stays in its table, also after leaving.
+  const rows = showEntries ? getEntrants(board) : board.entries;
 
   return (
     <div className="flex flex-col gap-4">
@@ -117,7 +116,7 @@ export default function GameweekBoard({ board, title, showWinner = false }: Game
                 isMe={entry.entryId === myTeam}
                 isLeader={showEntries && board.winners.includes(entry.entryId)}
                 note={entry.note}
-                hasPage={!entry.hasLeft}
+                hasLeft={entry.hasLeft}
                 onShowSum={entry.note === null ? () => show(entry) : undefined}
                 badges={
                   <>

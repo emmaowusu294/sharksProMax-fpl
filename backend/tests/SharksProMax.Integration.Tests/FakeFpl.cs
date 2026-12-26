@@ -41,6 +41,9 @@ public class FakeFpl : HttpMessageHandler
         [.. Enumerable.Range(1, 9).Select(id => new FakeTeam(id, $"Manager {id}", $"Team {id}"))];
     public List<FakeTeam> Newcomers { get; set; } = [];
 
+    // Teams whose own page on FPL says that they are not in our league.
+    public HashSet<int> NotInLeague { get; } = [];
+
     // A player whose club FPL does not tell us, as for some who moved.
     public int? PlayerWithoutClub { get; set; }
 
@@ -189,6 +192,14 @@ public class FakeFpl : HttpMessageHandler
             }
 
             return $$"""{"picks":[{{string.Join(",", picks)}}]}""";
+        }
+
+        // The page of one team, with its leagues.
+        if (path.Split('/') is ["", "api", "entry", var teamId, ""])
+        {
+            var leagues = NotInLeague.Contains(int.Parse(teamId)) ? """{"id":314}""" : """{"id":314},{"id":1289160}""";
+
+            return $$"""{"id":{{teamId}},"leagues":{"classic":[{{leagues}}],"h2h":[]} }""";
         }
 
         // Points for gameweek 5: manager 1 has 100, manager 2 has 101, and so on.

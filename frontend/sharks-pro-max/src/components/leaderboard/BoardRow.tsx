@@ -1,4 +1,5 @@
 import Link from "next/link";
+import HasLeft from "@/components/ui/HasLeft";
 import { cn } from "@/lib/utils";
 
 interface BoardRowProps {
@@ -12,8 +13,8 @@ interface BoardRowProps {
   isLeader?: boolean;
   badges?: React.ReactNode;
   note?: string | null;
-  // Teams that have left do not have a member page.
-  hasPage?: boolean;
+  // A team that is no longer a member. It has no member page.
+  hasLeft?: boolean;
   // Opens the sum behind the score.
   onShowSum?: () => void;
 }
@@ -28,7 +29,7 @@ export default function BoardRow({
   isLeader = false,
   badges,
   note,
-  hasPage = true,
+  hasLeft = false,
   onShowSum,
 }: BoardRowProps) {
   const who = (
@@ -54,6 +55,7 @@ export default function BoardRow({
           <span className="truncate text-purple-soft">
             <bdi>{managerName}</bdi>
           </span>
+          {hasLeft && <HasLeft />}
         </span>
         {note && <span className="block text-sm text-purple-soft">{note}</span>}
       </span>
@@ -65,12 +67,12 @@ export default function BoardRow({
 
   return (
     <li className={cn("flex items-stretch border-t border-line", isMe && "bg-cyan-pale")}>
-      {hasPage ? (
+      {hasLeft ? (
+        <div className={style}>{who}</div>
+      ) : (
         <Link href={`/members/${entryId}`} className={style}>
           {who}
         </Link>
-      ) : (
-        <div className={style}>{who}</div>
       )}
 
       {onShowSum && points !== null ? (

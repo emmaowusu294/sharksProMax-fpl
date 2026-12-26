@@ -220,6 +220,11 @@ export function approveMember(id: string, startFresh = false): Promise<void> {
   );
 }
 
+// Says no to someone who asked to join. They can ask again.
+export function refuseMember(id: string): Promise<void> {
+  return request<void>(`/api/admin/members/${id}/refuse`, { method: "POST" });
+}
+
 export function removeMember(id: string): Promise<void> {
   return request<void>(`/api/admin/members/${id}/remove`, { method: "POST" });
 }

@@ -12,7 +12,7 @@ namespace SharksProMax.Infrastructure.Results;
 // works for older seasons that FPL has forgotten.
 public class SeasonArchive
 {
-    private const int LastGameweekOfSeason = 38;
+    public const int LastGameweekOfSeason = 38;
 
     private readonly AppDbContext _database;
     private readonly FplScoreReader _reader;
@@ -68,7 +68,13 @@ public class SeasonArchive
             Seasons = seasons,
             Gameweeks = gameweeks,
             Months = FindMonths(
-                chosen, seasons[0], results, isCurrent, fpl?.Season == chosen ? fpl : null),
+                chosen, seasons[0], results, fpl?.Season == chosen ? fpl : null,
+                isCurrent
+                    ? await _database.SharksParticipants
+                        .AsNoTracking()
+                        .Where(member => member.Status == ParticipantStatus.Approved)
+                        .ToListAsync(cancellationToken)
+                    : []),
             MostWinsCount = most,
             MostWins = wins
                 .Where(group => group.Count() == most)
@@ -92,7 +98,7 @@ public class SeasonArchive
         var last = (await GetSeasonsAsync(cancellationToken))
             .FirstOrDefault(season => season != fpl.Season);
         var results = last is null ? [] : await LoadAsync(last, isCurrent: false, cancellationToken);
-        var totals = GetTotals(last ?? "", results, isCurrent: false, _ => true);
+        var totals = GetTotals(last ?? "", results);
 
         return new SeasonBreakDto
         {
@@ -153,7 +159,7 @@ public class SeasonArchive
             .Select(result => (result.Participant, result.SharksPoints))
             .ToList();
 
-        var month = results.First(result => result.Gameweek == gameweek).Month;
+        var month = results.First(result => result.Gameweek == gameweek && result.Month != MonthRules.InNoMonth).Month;
 
         // A score is still missing, so we do not know the winner yet.
         if (entrants.Count != entrantIds.Count)
@@ -180,28 +186,31 @@ public class SeasonArchive
     }
 
     private static List<MonthWinnerDto> FindMonths(
-        string season, string newestSeason, List<GameweekResult> results, bool isCurrent, SeasonInfo? fpl)
+        string season, string newestSeason, List<GameweekResult> results, SeasonInfo? fpl,
+        List<SharksParticipant> members)
     {
         var newest = results.Max(result => result.Gameweek);
 
         return results
+            .Where(result => result.Month != MonthRules.InNoMonth)
             .GroupBy(result => result.Month)
             .Select(month => (
                 Name: month.Key,
                 First: month.Min(result => result.Gameweek),
-                Last: month.Max(result => result.Gameweek)))
+                Last: month.Max(result => result.Gameweek),
+                Results: month.ToList()))
             // FPL knows how long a month is. Without FPL, a month is over when
             // we have a later gameweek, or when the season is over.
             .Where(month =>
                 fpl?.Months.FirstOrDefault(item => item.Name == month.Name) is { } known
                     ? known.LastGameweek == month.Last && fpl.FinalGameweeks.Contains(month.Last)
                     : month.Last < newest || newest == LastGameweekOfSeason || season != newestSeason)
+            // A score of a member is still missing, so we do not know yet.
+            .Where(month => !IsMissingScores(season, month.First, month.Last, results, members))
             .OrderByDescending(month => month.Last)
             .Select(month =>
             {
-                var totals = GetTotals(
-                    season, results, isCurrent, gameweek => gameweek >= month.First && gameweek <= month.Last);
-                var (winners, points, gap) = FindBest(totals);
+                var (winners, points, gap) = FindBest(GetMonthTotals(month.Results, month.Last));
 
                 return new MonthWinnerDto
                 {
@@ -217,28 +226,53 @@ public class SeasonArchive
             .ToList();
     }
 
-    // The same rule as the month and season tables: members only, and gameweeks
-    // from before they joined count as 0.
-    //
-    // In an old season that means whoever was a member at the end of it. They can
-    // be removed by now, and that must not change who won.
+    // The table of a finished month, by the rule of MonthRules. It does not
+    // matter who is a member now.
+    private static List<(SharksParticipant Member, int Points)> GetMonthTotals(
+        List<GameweekResult> month, int lastGameweek)
+    {
+        var ids = month
+            .Where(result => result.Gameweek == lastGameweek)
+            .Select(result => result.ParticipantId)
+            .ToHashSet();
+
+        return month
+            .Where(result => ids.Contains(result.ParticipantId))
+            .GroupBy(result => result.ParticipantId)
+            .Select(weeks => (weeks.First().Participant, weeks.Sum(week => week.SharksPoints)))
+            .ToList();
+    }
+
+    private static bool IsMissingScores(
+        string season, int first, int last, List<GameweekResult> results, List<SharksParticipant> members)
+    {
+        var closedAt = MonthRules.GetClosedAt(results, last);
+        var saved = results.Select(result => (result.ParticipantId, result.Gameweek)).ToHashSet();
+
+        return members.Any(member => Enumerable.Range(first, last - first + 1).Any(gameweek =>
+            MonthRules.Counts(member, season, gameweek, closedAt) && !saved.Contains((member.Id, gameweek))));
+    }
+
+    // The table of an old season: whoever was a member at the end of it. They can
+    // be removed by now, and that must not change who won. Gameweeks from before
+    // they joined count as 0.
     private static List<(SharksParticipant Member, int Points)> GetTotals(
-        string season, List<GameweekResult> results, bool isCurrent, Func<int, bool> isIncluded)
+        string season, List<GameweekResult> results)
     {
         var last = results.Select(result => result.Gameweek).DefaultIfEmpty().Max();
         var memberIds = results
-            .Where(result => isCurrent
-                ? result.Participant.Status == ParticipantStatus.Approved
-                : result.Gameweek == last)
+            .Where(result => result.Gameweek == last && result.Month != MonthRules.InNoMonth)
             .Select(result => result.ParticipantId)
             .ToHashSet();
 
         return results
-            .Where(result => memberIds.Contains(result.ParticipantId) && isIncluded(result.Gameweek))
+            .Where(result => memberIds.Contains(result.ParticipantId))
             .GroupBy(result => result.ParticipantId)
             .Select(weeks => (
                 weeks.First().Participant,
-                weeks.Where(week => week.Participant.HasJoinedBy(season, week.Gameweek))
+                // Someone who started fresh in a later season keeps the old one.
+                weeks.Where(week => week.Participant.HasJoinedBy(season, week.Gameweek)
+                        || string.CompareOrdinal(week.Participant.JoinedSeason, season) > 0)
                     .Sum(week => week.SharksPoints)))
             .ToList();
     }

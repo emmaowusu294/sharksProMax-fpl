@@ -27,6 +27,8 @@ export function getMoment(board: GameweekLeaderboard): Moment {
 }
 
 export function toStoryWeek(board: GameweekLeaderboard, history: StoryHistory): StoryWeek {
+  const known = history.weeks.find((week) => week.gameweek === board.gameweekId);
+
   return {
     gameweek: board.gameweekId,
     month: history.months[board.gameweekId] ?? "",
@@ -34,7 +36,8 @@ export function toStoryWeek(board: GameweekLeaderboard, history: StoryHistory): 
     isFinal: !board.isProvisional,
     hasEntries: board.hasEntries,
     entries: board.entries,
-    zeros: history.weeks.find((week) => week.gameweek === board.gameweekId)?.zeros ?? [],
+    zeros: known?.zeros ?? [],
+    monthIds: known?.monthIds,
   };
 }
 

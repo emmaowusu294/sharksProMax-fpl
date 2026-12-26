@@ -31,10 +31,10 @@ export interface LeaderboardEntry extends ScoreBreakdown {
   managerName: string;
   teamName: string;
 
-  // Place among all members.
+  // Place among everybody in this table.
   rank: number | null;
 
-  // Was in that week, but is no longer a member.
+  // Played that week, but is no longer a member.
   hasLeft: boolean;
 
   // Is this person in for the gameweek, and their place among those people.
@@ -89,6 +89,11 @@ export interface PeriodEntry {
   rank: number | null;
   sharksPoints: number | null;
   note: string | null;
+  // Only in a finished month: was in this table, but is no longer a member.
+  hasLeft: boolean;
+  // Only in a finished month: the gameweeks that counted as 0 for this team.
+  // null while the table can still change.
+  zeroGameweeks: number[] | null;
 }
 
 export interface Member {
@@ -189,6 +194,12 @@ export interface AdminMember {
   requestedAt: string | null;
   approvedAt: string | null;
   removedAt: string | null;
+  // Not in our league on FPL any more. false when we are not sure.
+  hasLeftFplLeague: boolean;
+  // The first gameweek that counts in this season.
+  countsFrom: number | null;
+  // The weeks before countsFrom stay 0, because an admin started them fresh.
+  startedFresh: boolean;
 }
 
 export interface EntryPerson {

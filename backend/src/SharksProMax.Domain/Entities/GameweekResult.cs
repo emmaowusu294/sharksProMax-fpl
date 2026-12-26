@@ -11,8 +11,8 @@ public class GameweekResult
 
     public int Gameweek { get; set; }
 
-    // The FPL month, such as "December". Saved so the month table
-    // still works when FPL is down.
+    // The FPL month in whose table this score counts, such as "December". Empty
+    // when it counts in no month table. See MonthRules.
     public string Month { get; set; } = "";
 
     public Guid ParticipantId { get; set; }

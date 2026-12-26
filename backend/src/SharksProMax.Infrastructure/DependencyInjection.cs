@@ -23,6 +23,8 @@ public static class DependencyInjection
         services.AddSingleton<SeasonStorySettings>();
         services.AddSingleton<FplSettings>();
         services.AddSingleton<LastLiveAnswer>();
+        services.AddSingleton<FactsVersion>();
+        services.AddSingleton<SaveReminder>();
 
         services.AddHttpClient<FplApi>(client =>
         {
@@ -44,6 +46,7 @@ public static class DependencyInjection
         services.AddScoped<SeasonArchive>();
         services.AddScoped<ResultSaver>();
         services.AddScoped<MemberNames>();
+        services.AddScoped<LeagueCheck>();
         services.AddScoped<MemberService>();
         services.AddScoped<EntryService>();
 
