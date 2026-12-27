@@ -15,7 +15,7 @@ export function makeRandom(seed) {
 
 const DAY = 86_400_000;
 const CLUBS = ["Arsenal", "Spurs", "Leeds", "Everton", "Fulham", "Wolves", "Chelsea", "Brighton", "Burnley", "Villa", "Forest", "Brentford"];
-const TEAMS = ["Red City", "Rovers", "Blue F.C.", "Kotoko Kids", "Saints", "United", "Hearts Fan", "Osu Stars", "Black Mambas", "Accra Lions", "Gunners 4 Life", "United", "Team M", "Tema Boys", "No Kaka", "B1NZ"];
+const TEAMS = ["Red City", "Rovers", "Blue F.C.", "Kotoko Kids", "Comets", "United", "Hearts Fan", "Osu Stars", "Black Mambas", "Accra Lions", "Gunners 4 Life", "United", "Team Q", "Tema Boys", "No Kaka", "K4TZ"];
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const CHIPS = ["3xc", "bboost", "wildcard", "freehit"];
 

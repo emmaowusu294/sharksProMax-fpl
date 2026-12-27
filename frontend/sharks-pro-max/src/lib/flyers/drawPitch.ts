@@ -39,7 +39,7 @@ export function drawPitch(pen: Pen, flyer: PitchFlyer, size: Shape) {
   const plans = tries.map(([texts, row]) => {
     const room = end - start - extras - rows * row;
     const plan = (lines: number, scale: number) => planWords(pen, texts, scale, big, isTall ? 42 : 38, lines);
-    // "The Blacklist, 62 points" looks best on one line.
+    // "The Paperclip, 62 points" looks best on one line.
     const one = flyer.points === null ? plan(1, 1) : null;
     const words = one && one.headline.fitted.size >= 54 ? one : shrink((scale) => plan(3, scale), ({ height: high }) => high <= room);
     return { words, isOk: words.height <= room && words.headline.fitted.size >= 46 };

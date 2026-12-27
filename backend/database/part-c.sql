@@ -151,7 +151,8 @@ BEGIN
     END IF;
 END $EF$;
 
--- STEP 2: add the 31 managers in the league as approved members.
+-- STEP 2: add 31 approved members. The names, teams and numbers are made up,
+-- because this repo is public. For a real league, put your own people here.
 -- They all count from gameweek 1.
 --
 -- If someone is already saved, we only fill them in when their name is empty,
@@ -165,38 +166,42 @@ SELECT
     gen_random_uuid(), manager.entry_id, manager.name, manager.team, 'approved',
     '2026/27', 1, now(), now()
 FROM (VALUES
-    (4762903, 'A Audacity', 'stero'),
-    (5255844, 'Abraham Nkrumah', 'LiveLoveCare'),
-    (1778291, 'Akin Dele', 'Beautiful Pain'),
-    (2198364, 'AN XiEtY', 'ANGRY BIRDS'),
-    (8524940, 'Caleb Bright', 'Ajala Fc'),
-    (7473968, 'Daniel Reinhold', '11:11'),
-    (235598, 'Danny B', 'LIPOOL'),
-    (7377047, 'Derrick Asante', 'Saints'),
-    (5715394, 'Emmanuel Asare', 'Team M'),
-    (5860203, 'Emmanuel Kwao', 'Success SC'),
-    (5914385, 'Emmanuel Owusu', 'The Blacklist'),
-    (3532437, 'Fazkid dioR', 'We United ❤️�'),
-    (5650283, 'FPL ETHAN', 'Go Hard or Go Home'),
-    (6532704, 'Frank Koranteng', 'lokko fc'),
-    (5669287, 'Gabriel Kofi Okyere', 'MasterMind'),
-    (1966580, 'Hudeen Ayubi', 'Deen_11'),
-    (6365517, 'Ibrahim Sualihu', 'Star Light Fc'),
-    (2191241, 'IG - -lichmondo', 'Can U Spell Svolazi'),
-    (592947, 'Junoir Israel', 'Junior kormla'),
-    (298961, 'Kenzie Gunner', 'Go Eze On Mee'),
-    (6900173, 'Kvng Moriarty', 'A-Team'),
-    (2888918, 'Kwame Biney', 'B1N£Y F.C'),
-    (4592301, 'Lific Turbo', 'ingrams_bro1_fc'),
-    (8066875, 'Michael Atsu', 'Mickeyyy United'),
-    (25801, 'P Acheampong', 'REIGN FC'),
-    (1631327, 'Psykho Psykho', 'Blue Film FC'),
-    (2122713, 'Slime T.Duke', 's. soldiers'),
-    (9153800, 'Theophilus Bredu', 'TEO FT'),
-    (6790847, 'Wilfred Obeng', 'Mula'),
-    (4058372, 'You go cry Best', 'mimie and jay'),
-    (5712003, '𝐵𝓁𝒶𝒸𝓀 The Better United', 'BTB United')
+    (99000001, 'Ada Rivers', 'Net Results'),
+    (99000002, 'Ben Stone', 'Offside Story'),
+    (99000003, 'Cleo Field', 'Corner Kings'),
+    (99000004, 'Dan Brook', 'Extra Timers'),
+    (99000005, 'Efe Marsh', 'Volley Good'),
+    (99000006, 'Fay Woods', 'Top Bins FC'),
+    (99000007, 'Gus Hill', 'Nutmeg Nation'),
+    (99000008, 'Hana Lake', 'Sunday Legends'),
+    (99000009, 'Ian Frost', 'Park The Bus'),
+    (99000010, 'Jo Bell', 'Injury Time XI'),
+    (99000011, 'Kai Page', 'The Red Cards'),
+    (99000012, 'Lena Reed', 'Golden Boots'),
+    (99000013, 'Max Snow', 'Half Time Tea'),
+    (99000014, 'Nia Vale', 'Goal Diggers'),
+    (99000015, 'Omar West', 'Clean Sheets Co'),
+    (99000016, 'Pia North', 'Tiki Taka Boom'),
+    (99000017, 'Quin Swift', 'The Overlaps'),
+    (99000018, 'Ria Banks', 'Dugout Dreams'),
+    (99000019, 'Sam Cross', 'Final Whistle'),
+    (99000020, 'Tess Lane', 'Route One Rovers'),
+    (99000021, 'Uma Moor', 'Back Post Boys'),
+    (99000022, 'Vic Glass', 'Stoppage Stars'),
+    (99000023, 'Wes Shore', 'Panenka Club'),
+    (99000024, 'Xena Byrd', 'Midfield Maestros'),
+    (99000025, 'Yan Flint', 'Long Ball Lads'),
+    (99000026, 'Zoe Holt', 'Captain Obvious'),
+    (99000027, 'Alba Rowe', 'Bench Warmers'),
+    (99000028, 'Bo Dune', 'Set Piece Society'),
+    (99000029, 'Cy Peak', 'The Underdogs'),
+    (99000030, 'Dee Wynn', 'Free Kick Frenzy'),
+    (99000031, 'Eli Ash', 'Away Day Army')
 ) AS manager (entry_id, name, team)
+-- Never add made-up people to a database that already has real members.
+WHERE NOT EXISTS (
+    SELECT 1 FROM "SharksParticipants"
+    WHERE "Status" = 'approved' AND "FplEntryId" NOT BETWEEN 99000001 AND 99000031)
 ON CONFLICT ("FplEntryId") DO UPDATE SET
     "Name" = EXCLUDED."Name",
     "TeamName" = EXCLUDED."TeamName",

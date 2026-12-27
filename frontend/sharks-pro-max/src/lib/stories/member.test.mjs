@@ -16,7 +16,7 @@ const { markTeam, plain } = await import("./you.ts");
 const week = (gameweekId, sharksPoints, seasonRank, extra = {}) => ({
   gameweekId, sharksPoints, seasonRank, captainName: "Salah", note: null, tripleCaptainExtra: 0, benchBoostPoints: 0, ...extra,
 });
-const member = (weeks, extra = {}) => ({ managerName: "Ama Serwaa", teamName: "A-Team", memberCount: 31, seasonRank: 4, seasonPoints: 250, weeks, ...extra });
+const member = (weeks, extra = {}) => ({ managerName: "Ama Serwaa", teamName: "A-Tribe", memberCount: 31, seasonRank: 4, seasonPoints: 250, weeks, ...extra });
 
 test("the member story says what the numbers say", () => {
   const story = writeMemberStory(
@@ -25,7 +25,7 @@ test("the member story says what the numbers say", () => {
     [3, 5],
   );
 
-  assert.equal(plain(story.opening), "A-Team are 4th of 31 with 250 points.");
+  assert.equal(plain(story.opening), "A-Tribe are 4th of 31 with 250 points.");
   assert.deepEqual(story.lines.map((line) => line.figure), ["2", "+16", "80", "4th"]);
   assert.equal(story.lines[0].detail, "The latest was gameweek 5.");
   assert.equal(story.lines[1].detail, "From 20th to 4th in the last 4 gameweeks.");

@@ -84,7 +84,7 @@ test("somebody who joins in the middle of the season is only in the later storie
 
 test("strange team names work everywhere", () => {
   const arabic = "\u0627\u0644\u0623\u0633\u0648\u062f";
-  const raw = ["United", "United", "", "\ud83e\udd88\ud83d\udd25 FC", arabic, "WWWWWWWWWWWWWWWWWWWW", "11:11", "Deen_11", "$& $1", "a*b", "Blue F.C.", "\u0002sneaky\u0003"];
+  const raw = ["United", "United", "", "\ud83e\udd88\ud83d\udd25 FC", arabic, "WWWWWWWWWWWWWWWWWWWW", "22:22", "Zayn_22", "$& $1", "a*b", "Blue F.C.", "\u0002sneaky\u0003"];
   const names = raw.map((teamName, index) => JSON.parse(JSON.stringify({ entryId: index + 1, teamName }), cleanNames).teamName);
   // Without a name we show the FPL number, and nobody can fake our marks.
   assert.equal(names[2], "Team 3");
@@ -108,12 +108,12 @@ test("strange team names work everywhere", () => {
 });
 
 test("search finds the person and the team, also in fancy letters", () => {
-  assert.ok(matchesSearch("ama", "Ama Serwaa", "A-Team"));
-  assert.ok(matchesSearch(" a-t", "Ama Serwaa", "A-Team"));
+  assert.ok(matchesSearch("ama", "Ama Serwaa", "A-Tribe"));
+  assert.ok(matchesSearch(" a-t", "Ama Serwaa", "A-Tribe"));
   assert.ok(matchesSearch("black", "Kofi", "\ud835\udcd1\ud835\udcf5\ud835\udcea\ud835\udcec\ud835\udcf4 Stars"));
-  assert.ok(matchesSearch("ode", "\u00d3d\u00e9 Mensah", "Saints"));
-  assert.ok(matchesSearch("", "Ama", "A-Team"));
-  assert.ok(!matchesSearch("saints", "Ama Serwaa", "A-Team"));
+  assert.ok(matchesSearch("ode", "\u00d3d\u00e9 Mensah", "Comets"));
+  assert.ok(matchesSearch("", "Ama", "A-Tribe"));
+  assert.ok(!matchesSearch("comets", "Ama Serwaa", "A-Tribe"));
 });
 
 // ---- Who is in for the next gameweek ---------------------------------------
@@ -176,11 +176,11 @@ test("the deadline reads like a person says it", () => {
 });
 
 test("the entries list looks like the old one, with teams only and no money", () => {
-  const people = [["Zed", "Saints", true], ["Ama", "A-Team", true], ["Kofi", "Blue FC", false]].map(([managerName, teamName, isIn], index) => ({ id: `${index}`, entryId: index + 1, managerName, teamName, isIn }));
+  const people = [["Zed", "Comets", true], ["Ama", "A-Tribe", true], ["Kofi", "Blue FC", false]].map(([managerName, teamName, isIn], index) => ({ id: `${index}`, entryId: index + 1, managerName, teamName, isIn }));
   const deadline = new Date(Date.now() + 2 * 86_400_000).toISOString();
   const text = makeEntriesText({ gameweekId: 17, deadline, isAfterDeadline: false, people });
 
-  assert.equal(text, `🦈 SHARKS PRO MAX — GAMEWEEK 17\n\n🏆 Participants\n\n1. A-Team ✅\n2. Saints ✅\n\n2 teams are in for this gameweek.\nDeadline: ${formatDeadline(deadline)}`);
+  assert.equal(text, `🦈 SHARKS PRO MAX — GAMEWEEK 17\n\n🏆 Participants\n\n1. A-Tribe ✅\n2. Comets ✅\n\n2 teams are in for this gameweek.\nDeadline: ${formatDeadline(deadline)}`);
   assert.doesNotMatch(text, /paid|pay|money|Zed|Ama|Blue/i);
 });
 

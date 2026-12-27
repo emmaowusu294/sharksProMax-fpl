@@ -37,13 +37,18 @@ no database or web calls, so it is easy to test.
 | `GET /api/gameweeks`             | Anyone | All gameweeks                        |
 | `GET /api/gameweeks/current`     | Anyone | The active gameweek and its deadline |
 | `GET /api/gameweeks/leaderboard` | Anyone | Newest scores with every deduction   |
+| `GET /api/gameweeks/live`        | Anyone | Live scores, players and matches of the newest gameweek |
 | `GET /api/gameweeks/next/entries` | Anyone | Who is in for the next gameweek     |
 | `GET /api/gameweeks/{n}/leaderboard` | Anyone | The same for one gameweek        |
 | `GET /api/gameweeks/{n}/teams?entryIds=1` | Anyone | The players of one or two teams. Without `{n}`: the newest gameweek |
+| `GET /api/gameweeks/{n}/owners`  | Anyone | How many teams have each player, after the deadline |
 | `GET /api/leaderboards/season`   | Anyone | Season table                         |
 | `GET /api/leaderboards/months/{name}` | Anyone | Month table                     |
 | `GET /api/seasons/winners?season=2026/27` | Anyone | Every winner of a season. Without a season: the newest |
 | `GET /api/seasons/break`         | Anyone | Last season's top 3, only while no season is being played |
+| `GET /api/seasons/memory`        | Anyone | Everything saved this season, for the season stories |
+| `GET /api/seasons/memory/version` | Anyone | Which saved gameweek the season stories are from |
+| `GET /api/seasons/facts-version` | Anyone | Changes when saved data changes |
 | `GET /api/members/{entryId}`     | Anyone | One member's page                    |
 | `POST /api/members/join`         | Anyone | Asks to join                         |
 | `GET /api/gameweeks/{n}/fixtures`| Anyone | Fixtures for gameweek 1 to 38        |
@@ -51,7 +56,7 @@ no database or web calls, so it is easy to test.
 | `POST /api/admin/login`          | Anyone | Sets the login cookie                |
 | `POST /api/admin/logout`         | Anyone | Removes the login cookie             |
 | `GET /api/admin/me`              | Admin  | Checks the login                     |
-| `/api/admin/members`             | Admin  | List, approve and remove members     |
+| `/api/admin/members`             | Admin  | List, approve, refuse and remove members |
 | `/api/admin/entries/{n}`         | Admin  | Read and save who is in              |
 | `/api/admin/results`             | Admin  | See and save finished gameweeks      |
 | `GET /api/admin/results/corrections` | Admin | What FPL changed after we saved it |
@@ -88,6 +93,22 @@ through the same code, `TeamService`, so they look the same.
 
 If FPL corrects a finished gameweek later, Admin > Results shows what changed. We
 never replace saved scores by ourselves, because the winner can change with them.
+
+## Stories
+
+The API sends facts, and the website writes the stories from them. A story type
+has two parts: a function that looks for it in the data, and at least 4 ways to
+say it.
+
+| Stories  | Code                    | About                                   |
+| -------- | ----------------------- | --------------------------------------- |
+| Weekly   | `src/lib/stories/`      | One gameweek                            |
+| Live     | `src/lib/live/`         | The matches that are being played       |
+| Season   | `src/lib/season/kinds/` | Everything saved since the first gameweek |
+
+The tests work out the facts of every type a second time, from the raw scores and
+without the app's own helpers. A type without such a second calculation fails the
+tests.
 
 ## Admin login
 

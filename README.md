@@ -1,137 +1,193 @@
 # Sharks Pro Max
 
-A website for our Fantasy Premier League (FPL) league, The Sharks Pro Max.
-It shows the league table with our own scoring rules, the fixtures and live
-match details.
+**A phone-first website that runs a private fantasy football league: our own
+scoring rules, live tables, and stories written from the real results.**
 
-**Live:** https://sharkspromax.vercel.app
-**Code:** https://github.com/emmaowusu294/sharksProMax-fpl
+**[Open the live site](https://sharkspromax.vercel.app)**
+
+| Home, during a match | The table | Stories | A flyer to share |
+| :---: | :---: | :---: | :---: |
+| ![Home page with my score, my place and my team on a pitch](docs/images/home.png) | ![The table of the gameweek with every team's points](docs/images/table.png) | ![Stories about my team, written from the scores](docs/images/stories.png) | ![A flyer with a team's score, place and captain](docs/images/flyer.png) |
+
+*Everything in these pictures is made up: members, footballers and scores.*
+
+## The problem
+
+Fantasy Premier League (FPL) is a game where you pick real footballers and earn
+points from their real matches. Each round of matches is called a gameweek.
+
+Our community has 31 members and its own scoring rules. FPL does not know those
+rules, so the table on FPL is not our table.
+
+Sharks Pro Max closes that gap. It reads the scores from FPL, applies our rules,
+shows the winner, and keeps every result.
 
 ## What it does
 
-- Leaderboards for each gameweek, month and season, with Sharks scoring
-- The weekly winner, chosen from the people who are in that week
-- A page for each member: weekly points, rank, captain and chips
-- Fixtures, scores, goals and assists for every gameweek
-- Saved results, so the tables still work when FPL is down
-- Flyers for WhatsApp, made from the real stories and scores
-- Admin pages for members, weekly entries and results
+- **Tables** for each gameweek, month and season, with every deduction explained
+- **Live scores** that update by themselves during matches
+- **Pitch view** of any member's team, with the points of each player
+- **Compare** two teams and see which players make the difference
+- **Stories:** about 300 types, all written from real data by rules in the code
+- **Flyers:** turn a story, a result or a team into a picture to share
+- **Admin** pages to approve members, mark who is in, and save results
 
-Members do not log in. "This is me" only remembers your team on your phone.
+Members need no account. The site is made for phones first, and it can be added to
+the Home Screen.
 
-## Sharks scoring
+## How it fits together
 
-```text
-Sharks points = FPL points
-              - transfer cost
-              - Triple Captain extra
-              - Bench Boost points
+```mermaid
+flowchart LR
+    Phone([Phone]) --> Web["Website<br/>Next.js on Vercel"]
+    Web --> API["API<br/>.NET on Azure"]
+    API --> DB[("Database<br/>PostgreSQL on Neon")]
+    API --> FPL["FPL API<br/>football data"]
 ```
 
-The full rules are in [docs/requirements/business-rules.md](docs/requirements/business-rules.md).
+The phone only talks to the website, and the website passes calls on to the API.
+More in [Architecture](docs/architecture/architecture.md).
 
-## How it is built
+## Tech stack
 
-| Part     | Made with                  | Runs on           |
-| -------- | -------------------------- | ----------------- |
-| Website  | Next.js, TypeScript        | Vercel            |
-| API      | ASP.NET Core (.NET 10), C# | Azure App Service |
-| Database | PostgreSQL                 | Neon              |
+| Tool                     | Why                                                                        |
+| ------------------------ | -------------------------------------------------------------------------- |
+| Next.js and TypeScript   | Pages and server code in one project, with types that catch mistakes early |
+| Tailwind CSS             | One set of colours and sizes for every page                                |
+| ASP.NET Core (.NET 10)   | Background jobs, login limits and strict types for the scoring             |
+| Entity Framework Core    | Database changes are written as code and kept in Git                       |
+| PostgreSQL               | Transactions and locks, so a result is saved completely or not at all      |
+| Vercel, Azure and Neon   | Managed hosting, so there are no servers to look after                     |
+| GitHub Actions           | Deploys the API when its code changes on `main`                            |
 
-```text
-Browser -> Website (Vercel) -> API (Azure) -> FPL
-```
+## Interesting problems
 
-The browser never talks to Azure directly. See
-[docs/architecture/architecture.md](docs/architecture/architecture.md).
+**1. Scoring that never guesses.**
+Our rules take off points that FPL gives for transfers and for two special moves,
+Triple Captain and Bench Boost. All of it is in
+[one small class](backend/src/SharksProMax.Application/Scoring/SharksScoring.cs)
+with no database and no web calls. If one number is missing, the score is
+"unknown" and not zero.
+
+**2. Live updates without too many FPL calls.**
+All visitors share [one cache](backend/src/SharksProMax.Infrastructure/Fpl/FplCache.cs).
+If 50 people open the site at once, FPL gets the same calls as for one person, and
+a test checks that. Live data is kept for 60 seconds during a match and longer
+when nothing is happening. We make
+[at most 4 calls at a time](backend/src/SharksProMax.Infrastructure/Fpl/FplHealth.cs),
+and stop asking for 30 seconds when FPL is down.
+
+**3. Saving results safely.**
+The API can restart in the middle of a save, or two copies can save at once. Each
+save is one transaction with
+[a database lock](backend/src/SharksProMax.Infrastructure/Results/SaveLock.cs),
+and unfinished work is thrown away after 20 seconds. Saving again changes nothing.
+If FPL corrects a score later, an admin sees the difference and decides.
+
+**4. Hiding teams before the deadline.**
+Nobody may see a rival's new team early. The API
+[refuses the request](backend/src/SharksProMax.Infrastructure/Teams/TeamService.cs)
+until the gameweek has started, so hiding does not depend on the website.
+
+**5. Proving that the stories are true.**
+A story can read well and still be wrong. For every story type, the tests work out
+the facts [a second time](frontend/sharks-pro-max/src/lib/season/season.raw.mjs)
+with separate code, and compare. The season stories are checked on 320 made-up
+seasons. A new type without this second check fails the tests.
+
+## Testing
+
+| What                                                                 | Command                                                     |
+| -------------------------------------------------------------------- | ----------------------------------------------------------- |
+| **API:** scoring, login limits, saving, FPL being down, old seasons  | `dotnet test backend/SharksProMax.slnx`                     |
+| **Website:** stories, live scores, pitch, flyers and names           | `npm test`, in `frontend/sharks-pro-max`                    |
+
+The API tests never call the real FPL. Some use the local database from the steps
+below. They work in a temporary corner of it and clean up afterwards.
+
+On a slow computer the API tests can block each other and one can time out. Then
+run them one after the other:
+`dotnet test backend/SharksProMax.slnx -- xUnit.ParallelizeTestCollections=false`
 
 ## Run it on your computer
 
-You need Node 22, the .NET 10 SDK and PostgreSQL.
+You need Git, [Node 22](https://nodejs.org), the
+[.NET 10 SDK](https://dotnet.microsoft.com/download) or newer, and
+[PostgreSQL](https://www.postgresql.org/download/). The commands work in
+PowerShell and Bash.
+
+**1. Get the code and the tools**
 
 ```bash
 git clone https://github.com/emmaowusu294/sharksProMax-fpl.git
+cd sharksProMax-fpl
+dotnet tool install --global dotnet-ef
+dotnet restore backend/SharksProMax.slnx
 ```
 
-**1. Set the API secrets** (once, from `backend/src/SharksProMax.API`):
+**2. Add your settings**
 
 ```bash
-dotnet user-secrets set "Admin:AccessCode" "any-code-for-testing"
-dotnet user-secrets set "ConnectionStrings:DevelopmentConnection" "Host=localhost;Port=5432;Database=sharks_dev;Username=postgres;Password=YOUR_PASSWORD"
+cp backend/secrets.example.json backend/secrets.local.json
+cp frontend/sharks-pro-max/.env.example frontend/sharks-pro-max/.env.local
 ```
 
-**2. Prepare the local database** (from `backend`). This creates `sharks_dev`
-and its tables:
+Open `backend/secrets.local.json`. Fill in any admin code, your local PostgreSQL
+password, and the number of an FPL league. Then load it:
 
 ```bash
-dotnet ef database update --project src/SharksProMax.Infrastructure --startup-project src/SharksProMax.API
+cat backend/secrets.local.json | dotnet user-secrets set --project backend/src/SharksProMax.API
 ```
 
-Then open `backend/database/part-c.sql` in pgAdmin, on `sharks_dev`, and run it.
-It adds the league managers as members.
+Git ignores both new files.
 
-**3. Start the API** (from `backend/src/SharksProMax.API`):
+**3. Create the database** `sharks_dev` and its tables
 
 ```bash
-dotnet run --launch-profile http
+dotnet ef database update --project backend/src/SharksProMax.Infrastructure --startup-project backend/src/SharksProMax.API
 ```
 
-**4. Start the website** (from `frontend/sharks-pro-max`). Create `.env.local`:
-
-```env
-NEXT_PUBLIC_API_URL=http://localhost:5157
-```
-
-Then:
+**4. Start the API**
 
 ```bash
+dotnet run --project backend/src/SharksProMax.API --launch-profile http
+```
+
+**5. Start the website**, in a second terminal
+
+```bash
+cd frontend/sharks-pro-max
 npm install
 npm run dev
 ```
 
-Open http://localhost:3000.
+**6. Add a member.** Open http://localhost:3000/join and pick a team. Then log in at
+http://localhost:3000/admin with your code, and approve it under Members.
 
-### The development database
+All settings, and how deploying works, are in [Development](docs/development.md).
 
-On your computer the API uses `ConnectionStrings:DevelopmentConnection`. It
-never uses `DefaultConnection`, which is the live database, and it **refuses to
-start** if both point at the same host.
+## What I would improve next
 
-`dotnet ef` follows the same rule, so it cannot change the live database. For
-the live one we run a checked SQL script by hand in Neon.
+- Follow a member from one season to the next, because FPL gives everyone a new
+  number each summer. The [design](docs/decisions/linking-seasons.md) is ready.
+- Run all tests in GitHub Actions before every deploy.
+- Give each admin their own login. Today there is one shared code.
+- Add tests that click through the pages in a real browser.
 
-## Settings
+## More documents
 
-| Where  | Name                                   | What it is                                    |
-| ------ | -------------------------------------- | --------------------------------------------- |
-| Azure  | `ConnectionStrings__DefaultConnection` | The live database                             |
-| Azure  | `Admin__AccessCode`                    | The admin login code                          |
-| Azure  | `Fpl__LeagueId`                        | Our FPL league. Optional, `1289160` when empty |
-| Azure  | `Proxy__Secret`                        | Shared key. Must match Vercel                 |
-| Vercel | `SHARKS_PROXY_SECRET`                  | The same shared key                           |
-| Vercel | `NEXT_PUBLIC_API_URL`                  | The API address                               |
-| Vercel | `NEXT_PUBLIC_GA_ID`                    | Google Analytics. Optional                    |
+- [Architecture](docs/architecture/architecture.md): endpoints, cache, saving and login
+- [Business rules](docs/requirements/business-rules.md): scoring, ranking and members
+- [Requirements](docs/requirements/requirements.md): what the site must always do
+- [Data model](docs/domain/domain-model.md): the database tables
+- [Development](docs/development.md): settings, databases and deploying
 
-Never commit secrets, `.env` files or Azure log downloads. This repo is public.
+## About me
 
-## Tests
+I am **Emmanuel Owusu**, a final-year Computer Science student at KNUST in Ghana.
+See more of my work at [emmanuelowusu.dev](https://emmanuelowusu.dev).
 
-From `backend`:
+---
 
-```bash
-dotnet test SharksProMax.slnx
-```
-
-The tests use a fake FPL. Some also use your local `sharks_dev` database. Each
-one works in its own temporary corner and cleans up, so your own data is safe.
-They refuse to run on any other host or database.
-
-## Deploying
-
-Pushing to `main` deploys the website on Vercel. If `backend/` changed, it also
-deploys the API to Azure. When everything changes, go in this order: database
-script, API, website. Wait for each one to finish.
-
-## License
-
-Private and proprietary. Do not copy or reuse without permission.
+Sharks Pro Max is not connected to the Premier League or FPL. The code is public to
+read. Please ask before you reuse it.

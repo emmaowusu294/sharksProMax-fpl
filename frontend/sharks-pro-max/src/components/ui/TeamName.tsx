@@ -6,8 +6,8 @@ interface TeamNameProps {
 }
 
 // A team name that breaks in a good place. A word goes to the next line as a
-// whole. Only a word that is too long for a line breaks inside: "ingrams_" and
-// "bro1_fc", and never with one letter alone. <bdi> keeps an Arabic name from
+// whole. Only a word that is too long for a line breaks inside: "rockets_" and
+// "mob7_fc", and never with one letter alone. <bdi> keeps an Arabic name from
 // turning around the words next to it.
 export default function TeamName({ name }: TeamNameProps) {
   return (
