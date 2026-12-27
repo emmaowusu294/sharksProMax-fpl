@@ -1,4 +1,5 @@
 import Link from "next/link";
+import NotificationTest from "../components/NotificationTest";
 
 const PAGES = [
   {
@@ -30,6 +31,7 @@ export default function AdminDashboardPage() {
             <p className="mt-1 text-[15px] text-purple-soft">{page.text}</p>
           </Link>
         ))}
+        <NotificationTest />
       </div>
     </>
   );

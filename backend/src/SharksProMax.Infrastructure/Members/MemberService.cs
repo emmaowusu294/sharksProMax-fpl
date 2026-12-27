@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using SharksProMax.Domain.Entities;
 using SharksProMax.Infrastructure.Fpl;
+using SharksProMax.Infrastructure.Notifications;
 using SharksProMax.Infrastructure.Persistence;
 using SharksProMax.Infrastructure.Results;
 
@@ -71,6 +72,7 @@ public class MemberService
     private readonly ResultSaver _saver;
     private readonly SaveReminder _reminder;
     private readonly FactsVersion _facts;
+    private readonly PushNews _news;
     private readonly ILogger<MemberService> _logger;
 
     public MemberService(
@@ -83,6 +85,7 @@ public class MemberService
         ResultSaver saver,
         SaveReminder reminder,
         FactsVersion facts,
+        PushNews news,
         ILogger<MemberService> logger)
     {
         _database = database;
@@ -94,6 +97,7 @@ public class MemberService
         _saver = saver;
         _reminder = reminder;
         _facts = facts;
+        _news = news;
         _logger = logger;
     }
 
@@ -146,6 +150,8 @@ public class MemberService
             // They tapped twice, and the other tap was saved first.
             return JoinResult.AlreadyWaiting;
         }
+
+        _news.Ring();
 
         return JoinResult.Requested;
     }

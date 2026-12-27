@@ -61,6 +61,10 @@ no database or web calls, so it is easy to test.
 | `/api/admin/results`             | Admin  | See and save finished gameweeks      |
 | `GET /api/admin/results/corrections` | Admin | What FPL changed after we saved it |
 | `POST /api/admin/results/{n}/again` | Admin | Replaces the saved copy of one gameweek |
+| `POST /api/notifications/status` | Anyone | Is it open, and what this phone chose |
+| `POST /api/notifications/on`, `/change`, `/off` | The phone itself | Turns notifications on, changes them, or deletes the phone |
+| `GET /api/admin/notifications`   | Admin  | The mode, and how many phones there are |
+| `POST /api/admin/notifications/test` | Admin | A test, only to the phone that asks |
 
 ## Remembering FPL answers
 
@@ -109,6 +113,32 @@ say it.
 The tests work out the facts of every type a second time, from the raw scores and
 without the app's own helpers. A type without such a second calculation fails the
 tests.
+
+## Notifications
+
+```text
+every minute:  API --> is anything due? --> a row in PushSent --> Google, Apple or Mozilla --> phone
+                |
+                +--> /push-stories on the website, for the stories
+```
+
+- The API decides what is due and when (`Infrastructure/Notifications/Notifier.cs`).
+  The website picks the stories (`src/lib/push/pick.ts`), so the story rules are
+  only in one place. Only the types in `src/lib/push/strong.ts` may ring a phone,
+  so a new type is never sent by itself. `words.ts` makes them clear without the
+  page around them. That address only answers with the key that Vercel and Azure
+  share.
+- **Never twice.** The API first writes the row in `PushSent`, and sends after that.
+  The database allows one row for each phone and message, so a restart or a second
+  copy cannot send it again. If the API stops between the two, that one message is lost.
+- **Quiet from 22:00 to 07:00**, Ghana time. A winner waits until 07:00. Old live
+  news is dropped.
+- A phone proves who it is with its own secret, which only that phone and our
+  database know. Only addresses of real push services are accepted.
+- A phone becomes an admin phone when it is turned on with the admin login.
+- When a push service says that a phone is gone, we delete it.
+- `public/sw.js` only shows messages. It keeps no pages and no scores.
+- Without the tables or the keys, notifications are off and all the rest works.
 
 ## Admin login
 

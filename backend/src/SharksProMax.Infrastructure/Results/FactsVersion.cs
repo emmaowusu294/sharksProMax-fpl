@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using SharksProMax.Domain.Entities;
 using SharksProMax.Infrastructure.Fpl;
 using SharksProMax.Infrastructure.Live;
+using SharksProMax.Infrastructure.Notifications;
 using SharksProMax.Infrastructure.Persistence;
 
 namespace SharksProMax.Infrastructure.Results;
@@ -20,13 +21,15 @@ public class FactsVersion
     private readonly IServiceScopeFactory _scopes;
     private readonly FplCache _cache;
     private readonly LastLiveAnswer _last;
+    private readonly PushNews _news;
     private int _changes;
 
-    public FactsVersion(IServiceScopeFactory scopes, FplCache cache, LastLiveAnswer last)
+    public FactsVersion(IServiceScopeFactory scopes, FplCache cache, LastLiveAnswer last, PushNews news)
     {
         _scopes = scopes;
         _cache = cache;
         _last = last;
+        _news = news;
     }
 
     // Call this after saving a change. It also forgets what the API itself
@@ -39,6 +42,7 @@ public class FactsVersion
         _cache.Forget(Members.EntryService.NextKey);
         _cache.Forget(Stories.SeasonMemory.VersionKey);
         _last.Forget();
+        _news.Ring();
     }
 
     // Kept for a minute, so visitors do not wake up the database.

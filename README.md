@@ -30,6 +30,7 @@ shows the winner, and keeps every result.
 - **Compare** two teams and see which players make the difference
 - **Stories:** about 300 types, all written from real data by rules in the code
 - **Flyers:** turn a story, a result or a team into a picture to share
+- **Notifications** on Android and iPhone: the deadline, the winner and the best stories
 - **Admin** pages to approve members, mark who is in, and save results
 
 Members need no account. The site is made for phones first, and it can be added to

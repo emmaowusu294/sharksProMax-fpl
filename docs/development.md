@@ -13,6 +13,9 @@ has the details.
 | Azure  | `Proxy__Secret`                        | Shared key. Must match Vercel                      |
 | Azure  | `Live__Enabled`                        | Optional. `false` switches live data off           |
 | Azure  | `SeasonStories__Enabled`               | Optional. `false` switches the season stories off  |
+| Azure  | `Notifications__Mode`                  | `Off` (also when empty), `Admin` or `Everyone`     |
+| Azure  | `Notifications__PublicKey`             | One half of the notification keys                  |
+| Azure  | `Notifications__PrivateKey`            | The other half. Secret                             |
 | Vercel | `SHARKS_PROXY_SECRET`                  | The same shared key                                |
 | Vercel | `NEXT_PUBLIC_API_URL`                  | The API address                                    |
 | Vercel | `NEXT_PUBLIC_GA_ID`                    | Google Analytics. Optional                         |
@@ -23,6 +26,30 @@ On your own computer the same settings come from two places:
 - **Website:** `.env.local`, copied from `.env.example`.
 
 Never commit secrets, `.env` files or Azure log downloads. This repo is public.
+
+## Notifications
+
+`Notifications__Mode` is the only switch. `Admin` sends only to admin phones, and
+members see nothing of it. The cards, also the one for installing, only come with
+`Everyone`. The API must restart to see a change; Azure does that
+by itself.
+
+The two keys are made by a script that never shows them:
+
+```bash
+node backend/tools/make-push-keys.mjs local
+node backend/tools/make-push-keys.mjs live
+```
+
+`local` puts them in the user secrets of this computer. `live` copies them to the
+clipboard, one after the other, for Azure. Make the live keys only once: with new
+keys every phone has to say yes again.
+
+Stories need the shared key on both sides, `Proxy__Secret` and
+`SHARKS_PROXY_SECRET`. On your own computer, without that key, everything except
+the stories works.
+
+The tests use a fake push service, so they never reach a real phone.
 
 ## The development database
 

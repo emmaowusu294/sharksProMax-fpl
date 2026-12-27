@@ -22,6 +22,10 @@ public class AppDbContext : DbContext
     public DbSet<SavedTeam> SavedTeams => Set<SavedTeam>();
     public DbSet<SavedPlayer> SavedPlayers => Set<SavedPlayer>();
 
+    // Notifications: who said yes, and what went out.
+    public DbSet<PushPhone> PushPhones => Set<PushPhone>();
+    public DbSet<PushSent> PushSent => Set<PushSent>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfigurationsFromAssembly(

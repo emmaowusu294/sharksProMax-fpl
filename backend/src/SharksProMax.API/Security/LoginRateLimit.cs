@@ -14,6 +14,15 @@ public static class LoginRateLimit
     public const string JoinPolicyName = "join";
     public const int JoinsPerVisitor = 10;
 
+    // Turning notifications on. Many phones can share one address on mobile data,
+    // so it is a bit more than for the join form.
+    public const string TurnOnPolicyName = "notifications-on";
+    public const int TurnOnsPerVisitor = 20;
+
+    // Looking at and changing the settings of a phone.
+    public const string PhonePolicyName = "notifications-phone";
+    public const int PhoneCallsPerVisitor = 120;
+
     public const string TooManyMessage =
         "Too many attempts. Please wait 15 minutes and try again.";
 
@@ -37,6 +46,12 @@ public static class LoginRateLimit
 
             options.AddPolicy(JoinPolicyName, context =>
                 LimitPerVisitor(context, JoinsPerVisitor));
+
+            options.AddPolicy(TurnOnPolicyName, context =>
+                LimitPerVisitor(context, TurnOnsPerVisitor));
+
+            options.AddPolicy(PhonePolicyName, context =>
+                LimitPerVisitor(context, PhoneCallsPerVisitor));
         });
     }
 

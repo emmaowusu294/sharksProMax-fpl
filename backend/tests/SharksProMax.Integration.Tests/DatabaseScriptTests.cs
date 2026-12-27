@@ -88,6 +88,49 @@ public class DatabaseScriptTests
     }
 
     [Fact]
+    public async Task Part_e_only_adds_two_tables_and_can_be_undone()
+    {
+        await using var database = await TestDatabase.CreateEmptyAsync();
+        var script = ReadScript("part-e.sql");
+        var undo = ReadScript("part-e-undo.sql");
+
+        // It must stop when Part D is missing.
+        await Assert.ThrowsAnyAsync<Exception>(() => database.RunAsync(script));
+
+        await using (var context = database.Open())
+        {
+            await database.RunAsync(context.GetService<IMigrator>().GenerateScript(toMigration: "AddSavedPitches"));
+        }
+
+        await TestApi.AddMembersAsync(database, 1, 2);
+        var before = await DescribeAsync();
+
+        await database.RunAsync(script);
+        await database.RunAsync(script);
+
+        // The C# code can use them.
+        await using (var context = database.Open())
+        {
+            Assert.Empty(context.PushPhones);
+            Assert.Empty(context.PushSent);
+        }
+
+        await database.RunAsync(undo);
+        await database.RunAsync(undo);
+        Assert.Equal(before, await DescribeAsync());
+        await database.RunAsync(script);
+
+        // Every column of every table, every migration, and the members.
+        Task<string> DescribeAsync() => database.ReadAsync<string>("""
+            SELECT concat(
+                (SELECT string_agg(concat(table_name, column_name, data_type, is_nullable), ',' ORDER BY table_name, column_name)
+                    FROM information_schema.columns WHERE table_schema = current_schema()),
+                (SELECT string_agg("MigrationId", ',' ORDER BY "MigrationId") FROM "__EFMigrationsHistory"),
+                (SELECT json_agg(x ORDER BY "FplEntryId") FROM "SharksParticipants" x))
+            """);
+    }
+
+    [Fact]
     public async Task Script_is_safe_to_run_twice_and_can_be_undone()
     {
         await using var database = await TestDatabase.CreateEmptyAsync();

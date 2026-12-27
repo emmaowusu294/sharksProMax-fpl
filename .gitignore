@@ -24,3 +24,6 @@ LogFiles/
 
 # Private audit notes. The repo is public.
 AUDIT.md
+
+# Your own settings, made from secrets.example.json
+secrets.local.json

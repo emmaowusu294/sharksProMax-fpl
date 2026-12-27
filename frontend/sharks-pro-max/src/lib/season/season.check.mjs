@@ -45,7 +45,7 @@ export function checkFacts(raw, gameweek, { kind, hit }) {
 }
 
 // Lower case, because Cash plays for Aston Villa.
-const MONEY = /\b(money|cash|cedis?|price|pesewas?|salary|refunds?|fee|fees|bet|stake|pot money|rent)\b|\$|\u00a3|\u20b5/;
+export const MONEY = /\b(money|cash|cedis?|price|pesewas?|salary|refunds?|fee|fees|bet|stake|pot money|rent)\b|\$|\u00a3|\u20b5/;
 
 // All the wordings of one story, for the others and for each of its teams.
 export function checkWords({ kind, hit }, entries, gameweek) {

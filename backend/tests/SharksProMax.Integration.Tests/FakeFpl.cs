@@ -53,6 +53,12 @@ public class FakeFpl : HttpMessageHandler
     // Gameweek 5 points for a manager, when a test needs a special number.
     public Dictionary<int, int> Points { get; } = [];
 
+    // The second live match: "waiting", "playing" or "over".
+    // The first match of gameweek 6, when a test needs one.
+    public DateTimeOffset? NextKickOff { get; set; }
+
+    public string SecondMatch { get; set; } = "playing";
+
     public int CountCalls(string text) => Calls.Count(call => call.Contains(text));
 
     protected override async Task<HttpResponseMessage> SendAsync(
@@ -148,11 +154,16 @@ public class FakeFpl : HttpMessageHandler
             });
         }
 
+        if (NextKickOff is { } kickOff && path.Contains("fixtures") && path.Contains("event=6"))
+        {
+            return $$"""[{"id":3,"event":6,"team_h":1,"team_a":2,"kickoff_time":"{{kickOff:yyyy-MM-ddTHH:mm:ssZ}}","started":false,"finished":false,"stats":[]}]""";
+        }
+
         if (path.Contains("fixtures") && HasLiveTeams)
         {
-            return """
+            return $$"""
             [{"id":1,"event":5,"team_h":1,"team_a":2,"kickoff_time":"2026-09-01T12:00:00Z","started":true,"finished":false,"finished_provisional":true,"team_h_score":1,"team_a_score":0,"stats":[]},
-             {"id":2,"event":5,"team_h":2,"team_a":1,"kickoff_time":"2026-09-02T09:00:00Z","started":true,"finished":false,"finished_provisional":false,"team_h_score":0,"team_a_score":0,"stats":[]}]
+             {"id":2,"event":5,"team_h":2,"team_a":1,"kickoff_time":"2026-09-02T09:00:00Z","started":{{(SecondMatch == "waiting" ? "false" : "true")}},"finished":false,"finished_provisional":{{(SecondMatch == "over" ? "true" : "false")}},"team_h_score":0,"team_a_score":0,"stats":[]}]
             """;
         }
 
