@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo } from "react";
+import { useCallback, useEffect, useMemo } from "react";
 import HomePitch from "@/components/home/HomePitch";
 import HomeStories from "@/components/home/HomeStories";
 import Loading from "@/components/home/Loading";
@@ -12,6 +12,7 @@ import LiveGuard from "@/components/live/LiveGuard";
 import { getGameweeks } from "@/lib/api";
 import { findShown } from "@/lib/home/pitch";
 import { pickForHome } from "@/lib/home/stories";
+import { tellHomeIsLoaded } from "@/lib/phone/home";
 import { useWeek } from "@/lib/live/useWeek";
 import { pickForToday } from "@/lib/season/tabs";
 import { useSameScore } from "@/lib/pitch/useSameScore";
@@ -64,6 +65,13 @@ export default function HomePage() {
     () => stories && pickForHome(stories, null, { phase: null, shownId }),
     [stories, shownId],
   );
+
+  // The page and the pitch. Only then a card may come up.
+  const isLoaded = Boolean(data && picked && calm && isReady && (!shownId || teams.data || teams.problem));
+  useEffect(() => {
+    tellHomeIsLoaded(isLoaded);
+    return () => tellHomeIsLoaded(false);
+  }, [isLoaded]);
 
   if (!data || !picked || !calm || !isReady) {
     return home.loading || data ? (

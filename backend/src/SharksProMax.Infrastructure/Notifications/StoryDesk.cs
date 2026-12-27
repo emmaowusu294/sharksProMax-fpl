@@ -4,8 +4,18 @@ using Microsoft.Extensions.Logging;
 
 namespace SharksProMax.Infrastructure.Notifications;
 
-// One story that the website offers for one team, the best one first.
-public record StoryOffer(string Id, string Type, string Title, string Body, double Score);
+// One story that the website offers for one team. The most important one comes first.
+// Mine: it is about the owner of the phone. Rival: the other team, when one went
+// past the other. Alone: the fact without the title, for when it is the second thing
+// in a message. End: what comes after the
+// names of other rivals. Url: the page that opens, when that is not the story itself.
+public record StoryOffer(
+    string Id, string Type, string Title, string Body, double Score,
+    bool Mine = false, string? Rival = null, string? Url = null, string? End = null, string? Alone = null)
+{
+    // False: who went past whom is only true since this check. The next one decides.
+    public bool IsSure { get; init; } = true;
+}
 
 // Asks our website for stories. All the story rules live there, in one place.
 public class StoryDesk

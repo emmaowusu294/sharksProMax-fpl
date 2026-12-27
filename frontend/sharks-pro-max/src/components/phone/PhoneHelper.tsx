@@ -2,20 +2,22 @@
 
 import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { isHomeLoaded, onHomeLoaded } from "@/lib/phone/home";
 import { readMemory } from "@/lib/phone/memory";
 import { TEAM_CHANGED, readMyTeam } from "@/lib/useMyTeam";
 
 // Everything about cards loads later, so a page is just as fast as without it.
 const PhoneCard = dynamic(() => import("./PhoneCard"), { ssr: false });
 
-// Nobody wants a question in the first seconds.
+// Nobody wants a question in the first seconds after the page is there.
 const FIRST_SECONDS = 8_000;
 
 // Small on purpose: it is on every page. It decides when to load the rest.
 export default function PhoneHelper() {
   const isHome = usePathname() === "/";
   const [isTime, setIsTime] = useState(false);
+  const isLoaded = useSyncExternalStore(onHomeLoaded, isHomeLoaded, () => false);
 
   // The team changed, or a new day started.
   useEffect(() => {
@@ -43,7 +45,7 @@ export default function PhoneHelper() {
     const start = () => {
       clearTimeout(timer);
       if (isInstalled && !readMemory().isWelcomed) setIsTime(true);
-      else if (readMyTeam()) timer = setTimeout(() => setIsTime(true), FIRST_SECONDS);
+      else if (isLoaded && readMyTeam()) timer = setTimeout(() => setIsTime(true), FIRST_SECONDS);
     };
     start();
     window.addEventListener(TEAM_CHANGED, start);
@@ -51,7 +53,7 @@ export default function PhoneHelper() {
       clearTimeout(timer);
       window.removeEventListener(TEAM_CHANGED, start);
     };
-  }, [isHome]);
+  }, [isHome, isLoaded]);
 
-  return isHome && isTime ? <PhoneCard /> : null;
+  return isHome && isTime ? <PhoneCard isHomeLoaded={isLoaded} /> : null;
 }

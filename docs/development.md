@@ -49,6 +49,9 @@ Stories need the shared key on both sides, `Proxy__Secret` and
 `SHARKS_PROXY_SECRET`. On your own computer, without that key, everything except
 the stories works.
 
+Did a message not arrive? The log of the API has one line for each answer, such as
+`A push service answered 201 for story:goals`. 201 means that Google or Apple took it.
+
 The tests use a fake push service, so they never reach a real phone.
 
 ## The development database

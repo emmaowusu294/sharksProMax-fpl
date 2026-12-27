@@ -18,7 +18,12 @@ public enum PushResult
 
     // The phone does not exist any more, or its owner blocked us.
     Gone,
-    Failed
+
+    // They clearly said no, so the phone did not get it. We may try again.
+    Refused,
+
+    // No answer. Maybe it arrived, so we never try again.
+    Silent
 }
 
 // Hands one message to Google, Apple, Mozilla or Microsoft.
@@ -39,44 +44,40 @@ public class PushSender
     }
 
     // keepFor: how long they may wait for a phone that is off.
+    // kind: what sort of message it is, only for the log.
     public async Task<PushResult> SendAsync(
-        PushPhone phone, PushMessage message, TimeSpan keepFor, CancellationToken cancellationToken)
+        PushPhone phone, PushMessage message, string kind, TimeSpan keepFor, CancellationToken cancellationToken)
     {
         try
         {
-            var status = await PostAsync(phone, message, keepFor, cancellationToken);
+            var status = await PostAsync(phone, message, kind, keepFor, cancellationToken);
 
             // They clearly said "not now", so they did not take it. Asking once
             // more cannot make it arrive twice. After silence we never ask again.
             if (status == HttpStatusCode.TooManyRequests || (int)status >= 500)
             {
                 await Task.Delay(ShortPause, cancellationToken);
-                status = await PostAsync(phone, message, keepFor, cancellationToken);
+                status = await PostAsync(phone, message, kind, keepFor, cancellationToken);
             }
 
-            if ((int)status is >= 200 and < 300)
+            return status switch
             {
-                return PushResult.Sent;
-            }
-
-            if (status is HttpStatusCode.NotFound or HttpStatusCode.Gone)
-            {
-                return PushResult.Gone;
-            }
-
-            _logger.LogWarning("A push service answered {Status}", (int)status);
+                HttpStatusCode.NotFound or HttpStatusCode.Gone => PushResult.Gone,
+                _ when (int)status is >= 200 and < 300 => PushResult.Sent,
+                _ => PushResult.Refused
+            };
         }
         catch (Exception problem) when (!cancellationToken.IsCancellationRequested)
         {
             // Only the sort of problem. The full text can have the address in it.
-            _logger.LogWarning("A notification could not be sent: {Problem}", problem.GetType().Name);
+            _logger.LogWarning("No answer from a push service for {Kind}: {Problem}", kind, problem.GetType().Name);
         }
 
-        return PushResult.Failed;
+        return PushResult.Silent;
     }
 
     private async Task<HttpStatusCode> PostAsync(
-        PushPhone phone, PushMessage message, TimeSpan keepFor, CancellationToken cancellationToken)
+        PushPhone phone, PushMessage message, string kind, TimeSpan keepFor, CancellationToken cancellationToken)
     {
         var address = new Uri(phone.Endpoint);
         var body = PushEncryption.Lock(
@@ -96,6 +97,10 @@ public class PushSender
             $"vapid t={Sign(address)}, k={_settings.PublicKey}");
 
         using var response = await _http.SendAsync(request, cancellationToken);
+
+        // Every answer, also a good one. Never the address, because it is private.
+        _logger.Log(response.IsSuccessStatusCode ? LogLevel.Information : LogLevel.Warning,
+            "A push service answered {Status} for {Kind}", (int)response.StatusCode, kind);
 
         return response.StatusCode;
     }

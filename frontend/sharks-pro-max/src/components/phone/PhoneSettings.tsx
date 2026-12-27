@@ -150,7 +150,7 @@ const SWITCHES: { name: Switch; title: string }[] = [
   { name: "deadline", title: "3 hours to the deadline" },
   { name: "youreIn", title: "You're in" },
   { name: "teamsOpen", title: "The teams are open" },
-  { name: "firstPlace", title: "You're first now" },
+  { name: "firstPlace", title: "You take or lose first place" },
   { name: "winner", title: "We have a winner" },
 ];
 

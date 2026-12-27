@@ -8,19 +8,44 @@ import { ABOUT_ONE_WEEK } from "./strong";
 // On the page a story has a label, a picture and a table around it. On a locked
 // phone there is nothing, so the words must say everything: which gameweek, how
 // many points, and that a score is not final.
+//
+// A closed Samsung shows about 14 letters of the title and two lines of text. So
+// the title is only a short name, and the first sentence of the text has the full
+// fact. Live news is even shorter: the fact is in the first 55 letters, it does not
+// say the title again, and the API writes "Not final, 15:20." at the end.
+export const LONGEST_TITLE = 14;
+
+const TITLES: Record<string, string> = {
+  "sold-scored": "Sold too soon", "signing-hit": "Great signing", "passed-on": "Lost and found",
+  "transfer-cost-place": "Costly moves", "one-swap-away": "So close!", "bench-place": "Bench trouble",
+  "big-one-on-bench": "On the bench", "wrong-captain": "Wrong captain", "bold-right": "Bold and right",
+  "bold-wrong": "Bold but wrong", "season-high": "Season record", "my-form": "Your form", "big-jump": "Big jump",
+  "first-over": "New high score", "big-week-over-neighbour": "A big win", "last-day-hero": "Last-day hero",
+  "club-feast": "Club feast", "run-ended": "Run is over", "hat-trick": "Hat-trick!", "season-haul": "Player record",
+  ignored: "We missed him", "new-season-leader": "Season leader", "season-gap-closing": "Title race",
+  "passed-at-last": "Passed at last", "chasing-down": "The chase", "best-then-worst": "Up and down",
+  "hot-armband": "Hot captains", "scoring-run": "On fire!", "got-away": "He got away", "month-over": "Month is over",
+  "month-last-chance": "Last chance",
+};
+export const HAS_TITLE = new Set(Object.keys(TITLES));
 
 export interface Words {
   title: string;
   body: string;
+  // The same fact without the title, for when it is the second thing in a message.
+  alone?: string;
 }
 
-type Tell = (f: LiveFacts, story: LiveStory) => [string, string] | null;
+type Tell = (f: LiveFacts, story: LiveStory) => [title: string, body: string, alone?: string] | null;
 
-const NOT_FINAL = "Not final yet.";
+// The only story about me that is not nice. Something else may come before it.
+export const QUIET_CAPTAIN = "Quiet captain";
 const lead = (f: LiveFacts) => `gameweek ${f.live.gameweekId}`;
 const mineOf = (f: LiveFacts, playerId: number) => f.me?.squad.find((item) => item.player.id === playerId);
+// My place is among the teams that are in, or among everybody when I am not.
+const groupOf = (f: LiveFacts, me: Side) => (f.race.includes(me) ? f.race : f.everyone);
 const myPlace = (f: LiveFacts, me: Side) =>
-  `You are ${ordinal(placeIn(f.everyone, me))} of ${f.everyone.length} in ${lead(f)} with ${points(me.points)}. ${NOT_FINAL}`;
+  `You are ${ordinal(placeIn(groupOf(f, me), me))} of ${groupOf(f, me).length} with ${me.points}.`;
 const howMany = (count: number, one: string) => (count === 1 ? `1 ${one}` : `${count} ${one}s`);
 
 // "Saka (Arsenal) is injured". Null when FPL gives no clear fact.
@@ -39,25 +64,24 @@ const LIVE_WORDS: Record<string, Tell> = {
     const [first, ...others] = found;
     const rest = others.length > 2 ? `Also news about ${others.length} more. ` : others.map((item) => `${injury(item)}. `).join("");
     const had = found.length === 1 ? "him" : found.length === 2 ? "both" : "them";
-    return [`${injury(first)}, says FPL.`, `${rest}You had ${had} in your team in ${lead(f)}. Check it before the next deadline.`];
+    const title = first.player.status === "i" ? "Injury news" : first.player.status === "s" ? "Suspended" : "Injury doubt";
+    return [title, `${injury(first)}, says FPL. ${rest}You had ${had} in your team in ${lead(f)}. Check it before the next deadline.`];
   },
 
   "lead-change": (f, story) => {
     const [first] = f.race;
     const old = f.side(Number(story.id.split("-").pop()));
     if (!first || !old || !f.today) return null;
-    return [
-      `${first.name} are first in ${lead(f)} now, with ${points(first.points)}.`,
-      `${old.name} were first when the day started, and have ${old.points}. ${NOT_FINAL}`,
-    ];
+    const rest = `and ${old.name} have ${old.points}.`;
+    return ["New leader", `${first.name} have ${points(first.points)}, ${rest}`, `${first.name} lead with ${first.points}, ${rest}`];
   },
 
   "fallen-leader": (f, story) => {
     const old = story.star === null ? undefined : f.side(story.star);
     if (!old || !f.today) return null;
     return [
-      `${old.name} went from 1st to ${ordinal(placeIn(f.race, old))} ${dayWord(f.today, f)}.`,
-      `${old.name} have ${points(old.points)} in ${lead(f)}, and first place has ${f.race[0].points}. ${NOT_FINAL}`,
+      "Leader fell",
+      `${old.name} went from 1st to ${ordinal(placeIn(f.race, old))} ${dayWord(f.today, f)}, with ${old.points}. First place has ${f.race[0].points}.`,
     ];
   },
 
@@ -66,16 +90,16 @@ const LIVE_WORDS: Record<string, Tell> = {
     const [last] = second.left;
     if (!last) return null;
     return [
-      `${second.name} need ${points(first.points - second.points)} from ${full(last.player)} to reach first place.`,
-      `He is the last player of ${second.name}${last.times > 1 ? ", and as captain he counts twice" : ""}. ${first.name} lead ${lead(f)} with ${points(first.points)}.`,
+      "One man left",
+      `${second.name} need ${first.points - second.points} from ${full(last.player)} to reach 1st. ${first.name} lead with ${first.points}.${last.times > 1 ? " He is captain, so he counts twice." : ""}`,
     ];
   },
 
   "captain-v-captain": (f) => {
     const [first, second] = f.race;
     return [
-      `First place can depend on two captains: ${full(first.captain.player)} and ${full(second.captain.player)}.`,
-      `${first.name} have ${points(first.points)} and the first one. ${second.name} have ${second.points} and the other. Both still have to play in ${lead(f)}.`,
+      "Captains' duel",
+      `${full(first.captain.player)} against ${full(second.captain.player)}, for first place. ${first.name} have ${first.points} and the first one. ${second.name} have ${second.points} and the other.`,
     ];
   },
 
@@ -93,27 +117,19 @@ const LIVE_WORDS: Record<string, Tell> = {
       : !mine.plays ? "He is on your bench."
       : mine.times > 1 ? `He is your captain, so you get ${mine.worth}.`
       : "He is in your team.";
+    const did = assists > 0 ? `${goals} goals, ${howMany(assists, "assist")}` : `${goals} goals`;
     return [
-      `${full(player)} has ${goals} goals${assists > 0 ? ` and ${howMany(assists, "assist")}` : ""} in ${lead(f)}.`,
-      `That is ${points(player.points)} so far. ${you}`,
+      goals === 2 ? "Two goals!" : goals === 3 ? "Hat-trick!" : `${goals} goals!`,
+      `${full(player)} has ${did} and ${points(player.points)}. ${you}`,
     ];
-  },
-
-  "my-passed": (f, story) => {
-    // "17:my-passed:true-5-102": up or down, how many, and who is closest.
-    const [isUp, count] = story.id.split(":")[2].split("-");
-    // One or two places change with every goal.
-    if (!f.me || !f.today || Number(count) < Math.max(3, f.everyone.length / 5)) return null;
-    const day = dayWord(f.today, f);
-    return [isUp === "true" ? `You went past ${count} teams ${day}.` : `${count} teams went past you ${day}.`, myPlace(f, f.me)];
   },
 
   "my-bench-coming": (f, story) => {
     const [comes, out] = story.players.map((id) => mineOf(f, id));
     if (!comes || !out || comes.player.points < 5) return null;
     return [
-      `You can still get ${points(comes.player.points)} from your bench: ${full(comes.player)}.`,
-      `${full(out.player)} did not play in ${lead(f)}. FPL makes the change when the gameweek is over.`,
+      "Bench points",
+      `${points(comes.player.points)} can come from ${full(comes.player)}, on your bench. ${full(out.player)} did not play.`,
     ];
   },
 
@@ -123,28 +139,26 @@ const LIVE_WORDS: Record<string, Tell> = {
     if (f.isDone(player) && f.count(player, "minutes") === 0) {
       const vice = f.me.squad.find((item) => item.pick.isViceCaptain);
       return vice ? [
-        `Your captain ${full(player)} did not play.`,
-        `Your vice-captain ${full(vice.player)} takes over in ${lead(f)}, if he plays.`,
+        "Captain is out",
+        `${full(player)} did not play. Your vice-captain ${full(vice.player)} takes over, if he plays.`,
+        `Your captain ${full(player)} did not play. Your vice-captain ${full(vice.player)} takes over, if he plays.`,
       ] : null;
     }
     // Something in the middle is no news.
     if (times < 2 || (worth < 16 && worth > 4)) return null;
-    return [
-      `Your captain ${full(player)} gave you ${worth <= 4 ? "only " : ""}${points(worth)}.`,
-      `He got ${player.points}, and a captain counts twice. ${myPlace(f, f.me)}`,
-    ];
+    const fact = `${full(player)} gave you ${worth <= 4 ? "only " : ""}${points(worth)}. ${myPlace(f, f.me)}`;
+    return [worth <= 4 ? QUIET_CAPTAIN : "Super captain", fact, `Your captain ${fact}`];
   },
 
   "my-day": (f) => {
-    const before = placesBeforeToday(f);
-    if (!f.me || !before || !f.today) return null;
-    const from = before.get(f.me.entry.entryId)!;
-    const to = placeIn(f.everyone, f.me);
-    if (Math.abs(from - to) < Math.max(3, f.everyone.length / 5)) return null;
-    return [
-      `You went ${from > to ? "up" : "down"} from ${ordinal(from)} to ${ordinal(to)} ${dayWord(f.today, f)}.`,
-      `You have ${points(f.me.points)} in ${lead(f)} so far. ${NOT_FINAL}`,
-    ];
+    const { me } = f;
+    if (!me || !placesBeforeToday(f) || !f.today) return null;
+    const group = groupOf(f, me);
+    const from = 1 + group.filter((side) => side.team.pointsBeforeToday! > me.team.pointsBeforeToday!).length;
+    const to = placeIn(group, me);
+    if (Math.abs(from - to) < Math.max(3, group.length / 5)) return null;
+    const fact = `from ${ordinal(from)} to ${ordinal(to)} ${dayWord(f.today, f)}. You have ${points(me.points)}.`;
+    return [from > to ? "You climbed!" : "You dropped", `F${fact.slice(1)}`, `You went ${from > to ? "up" : "down"} ${fact}`];
   },
 };
 
@@ -175,15 +189,16 @@ export function tellForPhone(story: LiveStory, facts: LiveFacts | null): Words |
   if (tell) {
     const words = facts && tell(facts, story);
     if (!words) return null;
-    const [title, body] = speak(...words).map(plain);
-    return { title, body };
+    const [title, body, alone] = words.map((text) => text && plain(speak(text)[0]));
+    return { title: title!, body: body!, ...(alone && { alone }) };
   }
 
+  const title = TITLES[story.type];
+  if (!title) return null;
   const gameweek = Number(story.id.split(":")[0]);
-  const title = sayWhen(plain(story.headline), gameweek);
-  const body = sayWhen(plain(story.detail), gameweek);
-  const isDated = !ABOUT_ONE_WEEK.has(story.type) || `${title} ${body}`.includes(`gameweek ${gameweek}`);
-  if (!isDated) return { title, body: `${body} That was gameweek ${gameweek}.` };
-  const isClear = !ABOUT_THE_TABLE.has(story.type) || /season/.test(`${title} ${body}`);
-  return { title, body: isClear ? body : `${body} That is in the season table.` };
+  const fact = sayWhen(plain(story.headline), gameweek);
+  // The first sentence must already say which gameweek, or that it is the season.
+  const when = ABOUT_ONE_WEEK.has(story.type) && !fact.includes(`gameweek ${gameweek}`) ? `Gameweek ${gameweek}: `
+    : ABOUT_THE_TABLE.has(story.type) && !/season/.test(fact) ? "Season table: " : "";
+  return { title, body: `${when}${fact} ${sayWhen(plain(story.detail), gameweek)}` };
 }

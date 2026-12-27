@@ -126,11 +126,20 @@ every minute:  API --> is anything due? --> a row in PushSent --> Google, Apple 
   The website picks the stories (`src/lib/push/pick.ts`), so the story rules are
   only in one place. Only the types in `src/lib/push/strong.ts` may ring a phone,
   so a new type is never sent by itself. `words.ts` makes them clear without the
-  page around them. That address only answers with the key that Vercel and Azure
+  page around them, and `mine.ts` finds who went past whom. That address only answers with the key that Vercel and Azure
   share.
 - **Never twice.** The API first writes the row in `PushSent`, and sends after that.
   The database allows one row for each phone and message, so a restart or a second
   copy cannot send it again. If the API stops between the two, that one message is lost.
+  When a push service clearly says no, the row goes away and the next check tries
+  again, for about an hour. After silence we never try again. So a row means "sent",
+  and not "arrived". The log has every answer, without the address of the phone.
+- **Live news** waits 2 hours for a phone that is off, and says the time when it was
+  true. After any message it is quiet for 45 minutes, or 15 for news about me.
+- **Titles** have at most 14 letters, because a closed phone shows no more. The first
+  sentence of the text has the full fact, and live news has it in the first 55 letters.
+- **One event is one message.** "You're first!" and "You lost 1st" replace the other
+  stories about the same move.
 - **Quiet from 22:00 to 07:00**, Ghana time. A winner waits until 07:00. Old live
   news is dropped.
 - A phone proves who it is with its own secret, which only that phone and our
