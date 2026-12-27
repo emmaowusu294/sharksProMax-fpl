@@ -101,8 +101,8 @@ public class NotificationTests : IAsyncLifetime
 
         var messages = _push.Take();
         Assert.Equal(phones.Select(phone => phone.Endpoint).Order(), messages.Select(item => item.Phone.Endpoint).Order());
-        Assert.All(messages, item => Assert.Equal("Gameweek 6 closes at 10:00", item.Message.Title));
-        Assert.All(messages, item => Assert.StartsWith("That is in 3 hours.", item.Message.Body));
+        Assert.All(messages, item => Assert.Equal("Closes 10:00", item.Message.Title));
+        Assert.All(messages, item => Assert.StartsWith("Gameweek 6 closes at 10:00, in 3 hours.", item.Message.Body));
 
         // A restart in the same hour.
         await Start().RoundAsync(Deadline6.AddHours(-2.5));
@@ -134,7 +134,7 @@ public class NotificationTests : IAsyncLifetime
         await api.RoundAsync(start.AddMinutes(5));
         var message = Assert.Single(_push.Take());
         Assert.Equal(phone, message.Phone);
-        Assert.Equal("You're in for gameweek 6", message.Message.Title);
+        Assert.Equal("You're in!", message.Message.Title);
 
         // Taken away and ticked again: never a second time.
         await TickAsync(api, 6);
@@ -179,10 +179,10 @@ public class NotificationTests : IAsyncLifetime
         await api.RoundAsync(new DateTimeOffset(2026, 9, 4, 7, 0, 0, TimeSpan.Zero));
         var messages = _push.Take();
         Assert.Equal(2, messages.Count);
-        Assert.Matches("^You share the win in gameweek 5 with \\d+ points$", messages.Single(item => item.Phone == winner).Message.Title);
+        Assert.Matches("^You share the win in gameweek 5 with \\d+ points\\.", messages.Single(item => item.Phone == winner).Message.Body);
         var text = messages.Single(item => item.Phone == other).Message;
-        Assert.Matches("^2 teams share the win in gameweek 5 with \\d+ points$", text.Title);
-        Assert.Contains("Team 6 and Team 7", text.Body);
+        Assert.Equal("Shared win", text.Title);
+        Assert.Matches("^Team 6 and Team 7 share the win in gameweek 5 with \\d+ points\\.", text.Body);
         Assert.Equal("/gameweeks/5", text.Url);
 
         await api.RoundAsync(new DateTimeOffset(2026, 9, 4, 7, 15, 0, TimeSpan.Zero));
@@ -197,7 +197,7 @@ public class NotificationTests : IAsyncLifetime
         await TurnOnAsync(api, 1);
         await TickAsync(api, 5, 1, 2);
         await api.RoundAsync(new DateTimeOffset(2026, 9, 3, 15, 0, 0, TimeSpan.Zero));
-        Assert.DoesNotContain(_push.Take(), item => item.Message.Title.Contains("win"));
+        Assert.DoesNotContain(_push.Take(), item => item.Message.Body.Contains("win "));
     }
 
     [Fact]
@@ -229,12 +229,19 @@ public class NotificationTests : IAsyncLifetime
         await LookAsync(20, 9);
         var message = Assert.Single(_push.Take());
         Assert.Equal(phone, message.Phone);
-        Assert.Matches("^You're first now with \\d+ points$", message.Message.Title);
-        Assert.Contains("Not final", message.Message.Body);
+        Assert.Equal("You're first!", message.Message.Title);
+        Assert.Matches("^\\d+ points, \\d+ ahead of Team 2\\. Not final, 09:50\\.$", message.Message.Body);
+        Assert.Equal(7200, message.KeepSeconds);
+
+        // Lost again, compared with a moment ago.
+        await LookAsync(25, 0);
+        Assert.Empty(_push.Take());
+        await LookAsync(30, 0);
+        var lost = Assert.Single(_push.Take()).Message;
+        Assert.Equal("You lost 1st", lost.Title);
+        Assert.Matches("^Team 2 went past you, \\d+ to \\d+\\. You are 2nd of 2\\. Not final, 10:00\\.$", lost.Body);
 
         // First again on the same day is no news.
-        await LookAsync(25, 0);
-        await LookAsync(30, 0);
         await LookAsync(35, 9);
         await LookAsync(40, 9);
         Assert.DoesNotContain(_push.Take(), item => item.Phone == phone);
@@ -256,7 +263,7 @@ public class NotificationTests : IAsyncLifetime
         api.Fpl.BrokenPath = null;
         Forget(api);
         await api.RoundAsync(deadline.AddMinutes(40));
-        Assert.Equal("The teams of gameweek 5 are open", Assert.Single(_push.Take()).Message.Title);
+        Assert.Equal("Teams are open", Assert.Single(_push.Take()).Message.Title);
         await api.RoundAsync(deadline.AddMinutes(45));
         Assert.Empty(_push.Take());
     }
@@ -278,24 +285,24 @@ public class NotificationTests : IAsyncLifetime
 
         (await api.CreateSecureClient().PostAsJsonAsync("/api/members/join", new { entryId = 50 })).EnsureSuccessStatusCode();
         await api.RoundAsync(api.Clock.Now.AddMinutes(1));
-        Assert.Equal("New Person wants to join Sharks", Assert.Single(_push.Take()).Message.Title);
+        Assert.StartsWith("New Person wants to join Sharks with New Team.", Assert.Single(_push.Take()).Message.Body);
 
         var news = (PushNews)api.Services.GetService(typeof(PushNews))!;
         news.SaveFailed(5);
         await api.RoundAsync(api.Clock.Now.AddMinutes(1));
-        Assert.Equal("Gameweek 5 is not saved", Assert.Single(_push.Take()).Message.Title);
+        Assert.StartsWith("The results of gameweek 5 are not saved", Assert.Single(_push.Take()).Message.Body);
 
         api.Fpl.League.RemoveAll(team => team.Id == 3);
         api.Fpl.NotInLeague.Add(3);
         Forget(api);
         await api.RoundAsync(new DateTimeOffset(2026, 9, 4, 12, 0, 0, TimeSpan.Zero));
-        Assert.Equal("Team 3 left the FPL league", Assert.Single(_push.Take()).Message.Title);
+        Assert.StartsWith("Team 3 left the FPL league.", Assert.Single(_push.Take()).Message.Body);
 
         await api.RoundAsync(Deadline6.AddHours(-3));
         _push.Take();
         await api.RoundAsync(Deadline6.AddHours(-2));
         var message = Assert.Single(_push.Take());
-        Assert.Equal("Nobody is ticked for gameweek 6", message.Message.Title);
+        Assert.StartsWith("Nobody is ticked for gameweek 6.", message.Message.Body);
         Assert.Equal(admin, message.Phone);
         Assert.NotEqual(member, message.Phone);
     }
@@ -554,7 +561,7 @@ public class NotificationTests : IAsyncLifetime
 
         api.BreakFpl();
         await api.RoundAsync(Deadline6.AddHours(-3));
-        Assert.Equal("Gameweek 6 closes at 10:00", Assert.Single(_push.Take()).Message.Title);
+        Assert.Equal("Closes 10:00", Assert.Single(_push.Take()).Message.Title);
 
         // A copy that never saw FPL just waits.
         var blind = Start();
@@ -640,12 +647,201 @@ public class NotificationTests : IAsyncLifetime
         {
             endpoint = best.Endpoint, secret = best.Secret, entryId = 2, choices = status with { Stories = StoryChoice.Best }
         })).EnsureSuccessStatusCode();
-        api.Website.Stories = [new("5:a:1", "a", "First.", "Body.", 70)];
+        api.Website.Stories = [new("6:a:1", "a", "First.", "Body.", 70)];
 
         await api.RoundAsync(Deadline6.AddHours(2));
 
         // The best story of a match day is still to come.
         Assert.Equal(all.Endpoint, Assert.Single(_push.Take()).Phone.Endpoint);
+    }
+
+    // Gameweek 5 has a match today that is on, and one from yesterday.
+    private static readonly DateTimeOffset MatchDay = new(2026, 9, 2, 0, 0, 0, TimeSpan.Zero);
+    private static readonly StoryOffer Lead = new("5:lead-change:1-2", "lead-change", "New leader", "Team 1 have 44 points.", 92, Alone: "Team 1 lead with 44.");
+    private static readonly StoryOffer Goals = new("5:goals:9-3-0", "goals", "Hat-trick!", "Player 9 has 3 goals.", 90);
+
+    private static StoryOffer Rival(int team) => new(
+        $"5:passed-me:2026-09-02-{team}", "passed-me", "Went past you", $"Team {team}, 40 to 30.", 88, true, $"Team {team}", "/table", "You are 4th.");
+
+    private async Task<TestApi> StartMatchDayAsync(string state = "playing")
+    {
+        var api = Start();
+        api.Fpl.IsFinal = false;
+        api.Fpl.HasLiveTeams = true;
+        api.Fpl.SecondMatch = state;
+        await TurnOnAsync(api, 1);
+        return api;
+    }
+
+    private async Task<List<string>> LookAsync(TestApi api, string time, params StoryOffer[] offers)
+    {
+        api.Website.Stories = [.. offers];
+        await api.RoundAsync(MatchDay + TimeSpan.Parse(time));
+        return [.. _push.Take().Select(item => item.Message.Body)];
+    }
+
+    [Theory]
+    [InlineData(400)]
+    [InlineData(429)]
+    [InlineData(503)]
+    public async Task What_is_refused_comes_at_the_next_check_and_nothing_has_to_wait(int answer)
+    {
+        var api = await StartMatchDayAsync();
+        _push.Answers.Enqueue((HttpStatusCode)answer);
+        _push.Answers.Enqueue((HttpStatusCode)(answer == 400 ? 201 : answer));
+        Assert.Empty(await LookAsync(api, "09:20", Lead));
+        await using (var database = _database.Open())
+        {
+            Assert.Empty(database.PushSent);
+        }
+
+        _push.Answers.Clear();
+        Assert.Empty(await LookAsync(api, "09:21", Lead));
+        Assert.Equal("Team 1 have 44 points. Not final, 09:25.", Assert.Single(await LookAsync(api, "09:25", Lead)));
+        Assert.Contains(api.Log.Lines, line => line.Contains($"A push service answered {answer} for story:lead-change"));
+        Assert.Contains(api.Log.Lines, line => line.Contains("A push service answered 201 for story:lead-change"));
+    }
+
+    [Fact]
+    public async Task A_refused_deadline_comes_again_but_only_to_that_phone()
+    {
+        var api = Start();
+        await TurnOnAsync(api, 1);
+        await TurnOnAsync(api, 2);
+        _push.Answers.Enqueue(HttpStatusCode.BadRequest);
+        await api.RoundAsync(Deadline6.AddHours(-3));
+        var first = Assert.Single(_push.Take()).Phone;
+        await api.RoundAsync(Deadline6.AddHours(-3).AddMinutes(5));
+        Assert.NotEqual(first, Assert.Single(_push.Take()).Phone);
+        await api.RoundAsync(Deadline6.AddHours(-3).AddMinutes(10));
+        Assert.Empty(_push.Take());
+    }
+
+    [Fact]
+    public async Task After_an_hour_of_no_we_stop_asking()
+    {
+        var api = await StartMatchDayAsync();
+        for (var minute = 0; minute < 120; minute += 5)
+        {
+            _push.Answers.Enqueue(HttpStatusCode.BadRequest);
+            await LookAsync(api, $"0{9 + minute / 60}:{minute % 60:00}".Replace("010", "10"), Lead);
+        }
+
+        Assert.Equal(12, _push.Calls);
+    }
+
+    [Fact]
+    public async Task After_silence_nothing_comes_twice()
+    {
+        var api = await StartMatchDayAsync();
+        _push.Wait = TimeSpan.FromSeconds(12);
+        Assert.Empty(await LookAsync(api, "09:20", Lead));
+        _push.Wait = TimeSpan.Zero;
+        Assert.Empty(await LookAsync(api, "09:25", Lead));
+        Assert.Empty(await LookAsync(api, "10:30", Lead));
+        Assert.Equal(1, _push.Calls);
+        Assert.Contains(api.Log.Lines, line => line.Contains("No answer from a push service for story:lead-change"));
+    }
+
+    [Fact]
+    public async Task Two_live_things_say_the_time_once_and_wait_two_hours()
+    {
+        var api = await StartMatchDayAsync();
+        api.Website.Stories = [Lead, Goals];
+        await api.RoundAsync(MatchDay.AddHours(9.5));
+        var message = Assert.Single(_push.Take());
+        Assert.Equal("New leader", message.Message.Title);
+        Assert.Equal("Team 1 have 44 points.\nAlso: Player 9 has 3 goals. Not final, 09:30.", message.Message.Body);
+        Assert.Equal(7200, message.KeepSeconds);
+    }
+
+    [Fact]
+    public async Task Went_past_must_be_true_on_two_checks_and_comes_once()
+    {
+        var api = await StartMatchDayAsync();
+        // Only for a moment.
+        Assert.Empty(await LookAsync(api, "09:20", Rival(2)));
+        Assert.Empty(await LookAsync(api, "09:25"));
+        Assert.Empty(await LookAsync(api, "09:30", Rival(2), Rival(3)));
+        Assert.Equal("Team 2, 40 to 30. Also Team 3. You are 4th. Not final, 09:35.",
+            Assert.Single(await LookAsync(api, "09:35", Rival(2), Rival(3), Rival(4))));
+
+        // The fourth one 15 minutes later, and the others never again.
+        Assert.Empty(await LookAsync(api, "09:45", Rival(2), Rival(4)));
+        Assert.Equal("Team 4, 40 to 30. You are 4th. Not final, 09:50.", Assert.Single(await LookAsync(api, "09:50", Rival(2), Rival(4))));
+        Assert.Empty(await LookAsync(api, "10:30", Rival(2), Rival(3), Rival(4)));
+    }
+
+    private static StoryOffer Passed(int team) => new(
+        $"5:my-passed:2026-09-02-{team}", "my-passed", "You went past", $"Team {team}, 40 to 30.", 88, true, $"Team {team}", "/table");
+
+    // Team 1 takes first place from team 2 at 09:35, and that is sure at 09:40.
+    private async Task<TestApi> StartRaceAsync()
+    {
+        var api = Start();
+        api.Fpl.IsFinal = false;
+        api.Fpl.HasLiveTeams = true;
+        // The day before, so that nobody gets "You're in!" now.
+        api.Clock.Now = MatchDay.AddHours(-16);
+        await TickAsync(api, 5, 1, 2);
+        return api;
+    }
+
+    private Task<List<string>> LookAsync(TestApi api, string time, int extra, params StoryOffer[] offers)
+    {
+        api.Fpl.Extra[9] = extra;
+        Forget(api);
+        return LookAsync(api, time, offers);
+    }
+
+    [Fact]
+    public async Task First_place_and_the_team_I_passed_for_it_are_one_message()
+    {
+        var api = await StartRaceAsync();
+        await TurnOnAsync(api, 1);
+        Assert.Empty(await LookAsync(api, "09:30", 0));
+        // Not yet sure, so also nothing about the lead.
+        var fallen = Lead with { Id = "5:fallen-leader:2-3", Type = "fallen-leader" };
+        Assert.Empty(await LookAsync(api, "09:35", 9, Passed(2), fallen));
+        Assert.StartsWith("Not final", Assert.Single(await LookAsync(api, "09:40", 9, Passed(2), fallen))[^17..]);
+
+        // And it does not come later.
+        Assert.Empty(await LookAsync(api, "10:00", 9, Passed(2), fallen));
+        Assert.Empty(await LookAsync(api, "10:40", 9, Passed(2), fallen));
+    }
+
+    [Fact]
+    public async Task A_rival_I_heard_about_before_does_not_stop_first_place()
+    {
+        var api = await StartRaceAsync();
+        await TurnOnAsync(api, 1);
+        await LookAsync(api, "09:15", 0, Passed(7));
+        Assert.Single(await LookAsync(api, "09:20", 0, Passed(7)));
+        await LookAsync(api, "09:35", 9, Passed(7), Passed(2));
+        Assert.Matches("ahead of Team 2", Assert.Single(await LookAsync(api, "09:40", 9, Passed(7), Passed(2))));
+    }
+
+    [Fact]
+    public async Task Losing_first_place_is_one_message()
+    {
+        var api = await StartRaceAsync();
+        await TurnOnAsync(api, 2);
+        Assert.Empty(await LookAsync(api, "09:30", 0));
+        Assert.Empty(await LookAsync(api, "09:35", 9, Lead, Rival(1)));
+        Assert.StartsWith("Team 1 went past you, ", Assert.Single(await LookAsync(api, "09:40", 9, Lead, Rival(1))));
+        Assert.Empty(await LookAsync(api, "10:40", 9, Lead, Rival(1)));
+    }
+
+    [Fact]
+    public async Task On_a_match_day_with_scores_ten_o_clock_comes_instead_of_noon()
+    {
+        var api = await StartMatchDayAsync("waiting");
+        api.Fpl.SecondKickOff = MatchDay.AddHours(14);
+        var mine = new StoryOffer("5:my-morning:2026-09-02", "my-morning", "You are 4th", "43 points.", 88, true, null, "/");
+        Assert.Equal("43 points. Not final, 10:00.", Assert.Single(await LookAsync(api, "10:00", mine)));
+        Assert.Contains("\"moment\":\"morning\"", api.Website.Questions.Last());
+        Assert.Empty(await LookAsync(api, "10:15", mine));
+        Assert.Empty(await LookAsync(api, "12:00", Lead));
     }
 
     [Fact]

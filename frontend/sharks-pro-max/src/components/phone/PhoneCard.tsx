@@ -18,7 +18,7 @@ const LONG_ENOUGH = 5_000;
 
 // One small card above the menu, at most once a day. The real question of the
 // phone only comes after a tap on our own button.
-export default function PhoneCard() {
+export default function PhoneCard({ isHomeLoaded }: { isHomeLoaded: boolean }) {
   const [device, setDevice] = useState<Device | null>(null);
   const [shown, setShown] = useState<Shown>(null);
   const [publicKey, setPublicKey] = useState<string | null>(null);
@@ -128,6 +128,8 @@ export default function PhoneCard() {
       </div>
     );
   }
+
+  if (!isHomeLoaded) return null;
 
   const isPush = shown === "notifications";
 

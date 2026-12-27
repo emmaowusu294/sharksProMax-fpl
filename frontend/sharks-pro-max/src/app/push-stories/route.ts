@@ -14,7 +14,7 @@ import type { GameweekLeaderboard, LiveSnapshot, NextEntries } from "@/lib/types
 // Only the API gets an answer. It proves itself with the key that the website
 // also uses for its own calls to the API.
 
-const MOMENTS: PushMoment[] = ["slot", "live", "wrap"];
+const MOMENTS: PushMoment[] = ["slot", "morning", "live", "wrap"];
 const MOST_TEAMS = 200;
 
 function isOurApi(request: NextRequest): boolean {

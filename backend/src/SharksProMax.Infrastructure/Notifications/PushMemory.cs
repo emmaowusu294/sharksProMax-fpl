@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using SharksProMax.Infrastructure.Fpl;
 using SharksProMax.Infrastructure.Fpl.Models;
 
@@ -33,4 +34,13 @@ public class PushMemory
     public HashSet<int>? NewLeaders { get; set; }
 
     public DateTime CheckedLeagueOn { get; set; }
+
+    // Who went past whom on the last check. It must still be true on the next one.
+    public HashSet<string> Rivals { get; set; } = [];
+
+    // A push service refused something, so we look again at this time.
+    public DateTimeOffset RetryAt { get; set; } = DateTimeOffset.MaxValue;
+
+    // How often each message was refused, so that we stop at some point.
+    public ConcurrentDictionary<(Guid Phone, string Message), int> Refused { get; } = new();
 }

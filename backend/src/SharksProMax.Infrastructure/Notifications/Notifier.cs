@@ -29,6 +29,15 @@ public class Notifier
     private static readonly TimeSpan StillNew = TimeSpan.FromHours(12);
     private static readonly TimeSpan WinnerIsNew = TimeSpan.FromHours(24);
 
+    // Live news waits this long for a phone that is off. It says what time it was true.
+    private static readonly TimeSpan LiveIsNew = TimeSpan.FromHours(2);
+
+    private const string FirstPlace = "first-place";
+    private const string LostFirst = "lost-first";
+
+    // One hour of trying, when we try every five minutes.
+    private const int MostTries = 12;
+
     private static readonly TimeSpan CloseLook = TimeSpan.FromMinutes(5);
     private static readonly TimeSpan CalmLook = TimeSpan.FromMinutes(15);
 
@@ -71,9 +80,17 @@ public class Notifier
         _logger = logger;
     }
 
-    // One message that is due, and which phones it is for.
+    // One message that is due, and which phones it is for. A closed phone shows about
+    // 14 letters of the title, so the body must make sense without it.
+    // IsLive: it can change in a minute, so the message ends with the time.
+    // Alone: the words when it is the second thing in a message, without its title.
+    // More: the names of other things that are in the same words.
     private record Due(
-        string Name, string Kind, string Title, string Body, string Url, TimeSpan KeepFor, Func<PushPhone, bool> IsFor);
+        string Name, string Kind, string Title, string Body, string Url, TimeSpan KeepFor, Func<PushPhone, bool> IsFor,
+        bool IsLive = false, IReadOnlyList<string>? More = null, string? Alone = null)
+    {
+        public IEnumerable<string> Names => [Name, .. More ?? []];
+    }
 
     public static bool IsNight(DateTimeOffset now) =>
         now.UtcDateTime.Hour is >= NightStarts or < NightEnds;
@@ -86,7 +103,8 @@ public class Notifier
         }
 
         var now = _clock.GetUtcNow();
-        var isLook = now >= _memory.NextLook;
+        var isRetry = now >= _memory.RetryAt;
+        var isLook = isRetry || now >= _memory.NextLook;
 
         // Without the tables we look again from time to time, and do nothing else.
         if (!_memory.HasLookedForTables || (!_settings.HasTables && isLook))
@@ -109,7 +127,7 @@ public class Notifier
         }
 
         var news = _news.Count;
-        var hasNews = news != _memory.SeenNews || now >= _memory.NextTick;
+        var hasNews = isRetry || news != _memory.SeenNews || now >= _memory.NextTick;
 
         if (!isLook && !hasNews)
         {
@@ -127,6 +145,7 @@ public class Notifier
         var dues = new List<Due>();
         var finished = new List<string>();
         var day = new StoryDay(StoryMoment.None, false, 0);
+        var leaders = _memory.Leaders;
 
         if (hasNews)
         {
@@ -146,18 +165,33 @@ public class Notifier
             _memory.NextLook = RoundDown(now, CloseLook) + (IsBusy(matches, season, now) ? CloseLook : UntilCalmLook(now));
         }
 
-        await DeliverAsync(dues, season, day, now, cancellationToken);
-
-        // Only now, so that a round that failed is done again.
-        _memory.Done.UnionWith(finished);
+        var isRefused = await DeliverAsync(dues, season, day, now, cancellationToken);
         _memory.SeenNews = hasNews ? news : _memory.SeenNews;
+        _memory.RetryAt = isRefused ? RoundDown(now, CloseLook) + CloseLook : isRetry ? DateTimeOffset.MaxValue : _memory.RetryAt;
+
+        if (!isRefused)
+        {
+            // Only now, so that a round that failed is done again.
+            _memory.Done.UnionWith(finished);
+            return;
+        }
+
+        // The next check starts from the same place. The database knows which phones
+        // have it already.
+        _memory.CheckedLeagueOn = default;
+
+        if (leaders is not null && _memory.Leaders is { } newest && !newest.SetEquals(leaders))
+        {
+            (_memory.Leaders, _memory.NewLeaders) = (leaders, newest);
+        }
     }
 
     // The admin pressed "Send a test to my phone".
     public Task<PushResult> SendTestAsync(PushPhone phone, CancellationToken cancellationToken) =>
         _sender.SendAsync(
             phone,
-            new PushMessage("Notifications work", "This is a test. Only this phone got it.", "/admin/dashboard", "test"),
+            new PushMessage("It works!", "This is a test of the Sharks notifications. Only this phone got it.", "/admin/dashboard", "test"),
+            "test",
             TimeSpan.FromMinutes(5),
             cancellationToken);
 
@@ -175,8 +209,8 @@ public class Notifier
         if (!_memory.Done.Contains(name))
         {
             dues.Add(new Due(name, "deadline",
-                $"Gameweek {next.Gameweek} closes at {next.Deadline.UtcDateTime:HH:mm}",
-                $"That is in {PushTexts.TimeLeft(left)}. Check your FPL team before then.",
+                $"Closes {next.Deadline.UtcDateTime:HH:mm}",
+                $"Gameweek {next.Gameweek} closes at {next.Deadline.UtcDateTime:HH:mm}, in {PushTexts.TimeLeft(left)}. Check your FPL team before then.",
                 "/", left, phone => phone.WantsDeadline));
             finished.Add(name);
         }
@@ -202,8 +236,8 @@ public class Notifier
         if (!await _database.GameweekEntries.AnyAsync(entry => entry.Season == season.Season
             && entry.Gameweek == next.Gameweek && entry.RemovedAt == null, cancellationToken))
         {
-            dues.Add(ForAdmins(name, $"Nobody is ticked for gameweek {next.Gameweek}",
-                $"It closes at {next.Deadline.UtcDateTime:HH:mm}, in {PushTexts.TimeLeft(left)}. Tick who is in.", "/admin/entries", left));
+            dues.Add(ForAdmins(name, "Nobody is in",
+                $"Nobody is ticked for gameweek {next.Gameweek}. It closes at {next.Deadline.UtcDateTime:HH:mm}, in {PushTexts.TimeLeft(left)}. Tick who is in.", "/admin/entries", left));
         }
     }
 
@@ -223,8 +257,8 @@ public class Notifier
 
         dues.AddRange(members.Where(member => left.Contains(member.FplEntryId)).Select(member => ForAdmins(
             $"left:{season.Season}:{member.FplEntryId}",
-            $"{PushTexts.Name(member.TeamName)} left the FPL league",
-            $"{PushTexts.Name(member.Name)} is still a member on Sharks. You can remove them under Members.", "/admin/members", WinnerIsNew)));
+            "A team left",
+            $"{PushTexts.Name(member.TeamName)} left the FPL league. {PushTexts.Name(member.Name)} is still a member on Sharks. You can remove them under Members.", "/admin/members", WinnerIsNew)));
 
         _memory.CheckedLeagueOn = now.UtcDateTime.Date;
     }
@@ -242,15 +276,15 @@ public class Notifier
 
         dues.AddRange(requests.Select(member => ForAdmins(
             $"join:{member.FplEntryId}:{member.RequestedAt!.Value.ToUnixTimeSeconds()}",
-            $"{PushTexts.Name(member.Name)} wants to join Sharks",
-            $"The team is {PushTexts.Name(member.TeamName)}. Say yes or no under Members.", "/admin/members", WinnerIsNew)));
+            "Join request",
+            $"{PushTexts.Name(member.Name)} wants to join Sharks with {PushTexts.Name(member.TeamName)}. Say yes or no under Members.", "/admin/members", WinnerIsNew)));
 
         // It can have worked by now, so we look first.
         if (_news.FailedSave is > 0 and var gameweek
             && (await _saver.GetStatusAsync(cancellationToken)).Any(week => week.GameweekId == gameweek && week.PitchesMissing > 0))
         {
-            dues.Add(ForAdmins($"save-failed:{season.Season}:{gameweek}", $"Gameweek {gameweek} is not saved",
-                "The automatic save of the results did not work. We keep trying, and you can save it under Results.", "/admin/results", WinnerIsNew));
+            dues.Add(ForAdmins($"save-failed:{season.Season}:{gameweek}", "Not saved yet",
+                $"The results of gameweek {gameweek} are not saved, because the automatic save did not work. We keep trying, and you can save it under Results.", "/admin/results", WinnerIsNew));
         }
     }
 
@@ -271,8 +305,8 @@ public class Notifier
 
         dues.AddRange(ticks.Where(tick => tick.MarkedAt <= now - TickWait).Select(tick => new Due(
             $"in:{season.Season}:{tick.Gameweek}:{tick.Participant.FplEntryId}", "youre-in",
-            $"You're in for gameweek {tick.Gameweek}",
-            $"{PushTexts.Name(tick.Participant.TeamName)} is on the Sharks list. Good luck!",
+            "You're in!",
+            $"{PushTexts.Name(tick.Participant.TeamName)} is on the Sharks list for gameweek {tick.Gameweek}. Good luck!",
             "/", StillNew, phone => phone.WantsYoureIn && phone.FplEntryId == tick.Participant.FplEntryId)));
 
         _memory.NextTick = ticks
@@ -320,12 +354,14 @@ public class Notifier
             $"winner:{season.Season}:{gameweek}", "winner", title, body, $"/gameweeks/{gameweek}", WinnerIsNew, isFor);
 
         dues.Add(Make(
-            isShared ? $"You share the win in gameweek {gameweek} with {points}" : $"You win gameweek {gameweek} with {points}!",
-            isShared ? $"The winners are {names}. It is final." : $"Well done, {names}. It is final.",
+            isShared ? "You share it!" : "You win!",
+            isShared
+                ? $"You share the win in gameweek {gameweek} with {points}. The winners are {names}. It is final."
+                : $"You win gameweek {gameweek} with {points}. Well done, {names}. It is final.",
             phone => phone.WantsWinner && IsWinner(phone)));
         dues.Add(Make(
-            isShared ? $"{winners.Count} teams share the win in gameweek {gameweek} with {points}" : $"{names} win gameweek {gameweek} with {points}",
-            isShared ? $"The winners are {names}. It is final." : "It is final. See the full table.",
+            isShared ? "Shared win" : "The winner",
+            $"{names} {(isShared ? "share the win in" : "win")} gameweek {gameweek} with {points}. It is final.",
             phone => phone.WantsWinner && !IsWinner(phone)));
     }
 
@@ -350,8 +386,8 @@ public class Notifier
 
         if (isWaiting && live.Teams.Count > 0)
         {
-            dues.Add(new Due(teamsOpen, "teams-open", $"The teams of gameweek {gameweek} are open",
-                "See who everybody picked, and who is captain.",
+            dues.Add(new Due(teamsOpen, "teams-open", "Teams are open",
+                $"The teams of gameweek {gameweek} are open. See who everybody picked, and who is captain.",
                 $"/gameweeks/{gameweek}", TimeSpan.FromHours(3), phone => phone.WantsTeamsOpen));
             finished.Add(teamsOpen);
         }
@@ -392,21 +428,52 @@ public class Notifier
             return;
         }
 
-        var isShared = leaders.Count > 1;
+        var race = live.Board.Entries.Where(entry => entry.IsIn && entry.SharksPoints is not null)
+            .OrderByDescending(entry => entry.SharksPoints).ToList();
+        var best = race.Where(entry => leaders.Contains(entry.EntryId)).ToList();
+        AddLostFirst(dues, season, race, best, now);
 
         // Four or more together is not worth a message.
         foreach (var entry in live.Board.Entries.Where(entry => leaders.Count <= 3
             && leaders.Contains(entry.EntryId) && !_memory.Leaders.Contains(entry.EntryId)))
         {
+            var points = PushTexts.Points(entry.SharksPoints ?? 0);
+            var others = PushTexts.Names([.. best.Where(other => other.EntryId != entry.EntryId).Select(other => PushTexts.Name(other.TeamName))]);
+            var next = race.FirstOrDefault(other => !leaders.Contains(other.EntryId));
+            var ahead = next is null ? "" : $", {entry.SharksPoints - next.SharksPoints} ahead of {PushTexts.Name(next.TeamName)}";
+
             dues.Add(new Due(
-                $"first:{season.Season}:{live.GameweekId}:{now.UtcDateTime:yyyy-MM-dd}:{entry.EntryId}", "first-place",
-                $"{(isShared ? "You share first place now" : "You're first now")} with {PushTexts.Points(entry.SharksPoints ?? 0)}",
-                $"{PushTexts.Name(entry.TeamName)} {(isShared ? "and " + (leaders.Count == 2 ? "another team" : "two other teams") + " " : "")}lead gameweek {live.GameweekId}. Not final yet.",
-                "/table", TimeSpan.FromMinutes(30),
-                phone => phone.WantsFirstPlace && phone.FplEntryId == entry.EntryId));
+                $"first:{season.Season}:{live.GameweekId}:{now.UtcDateTime:yyyy-MM-dd}:{entry.EntryId}", FirstPlace,
+                others == "" ? "You're first!" : "Shared lead",
+                PushTexts.EndSentence(others == "" ? points + ahead : $"{points} each, with {others}"),
+                "/table", LiveIsNew,
+                phone => phone.WantsFirstPlace && phone.FplEntryId == entry.EntryId, IsLive: true,
+                Alone: PushTexts.EndSentence(others == "" ? $"You are first with {points}{ahead}" : $"You share first place with {others}, on {points}")));
         }
 
         (_memory.Leaders, _memory.NewLeaders) = (leaders, null);
+    }
+
+    // I was first a moment ago, and now somebody else is.
+    private void AddLostFirst(
+        List<Due> dues, SeasonInfo season, List<LeaderboardEntryDto> race, List<LeaderboardEntryDto> best, DateTimeOffset now)
+    {
+        if (best.Count is 0 or > 3 || _memory.Leaders!.Count > 3)
+        {
+            return;
+        }
+
+        foreach (var entry in race.Where(entry => _memory.Leaders.Contains(entry.EntryId) && !best.Contains(entry)))
+        {
+            var place = 1 + race.Count(other => other.SharksPoints > entry.SharksPoints);
+            var fact = $"{PushTexts.Names([.. best.Select(other => PushTexts.Name(other.TeamName))])} went past you, "
+                + $"{best[0].SharksPoints} to {entry.SharksPoints}. You are {PushTexts.Ordinal(place)} of {race.Count}.";
+
+            dues.Add(new Due(
+                $"lost:{season.Season}:{_memory.LeadersGameweek}:{now.UtcDateTime:yyyy-MM-dd}:{entry.EntryId}:{best[0].EntryId}",
+                LostFirst, "You lost 1st", fact, "/table", LiveIsNew,
+                phone => phone.WantsFirstPlace && phone.FplEntryId == entry.EntryId, IsLive: true));
+        }
     }
 
     private static Due ForAdmins(string name, string title, string body, string url, TimeSpan keepFor) =>
@@ -450,25 +517,30 @@ public class Notifier
         return today;
     }
 
-    private static StoryDay GetStoryDay(List<FplFixture> matches, SeasonInfo season, DateTimeOffset now)
+    private StoryDay GetStoryDay(List<FplFixture> matches, SeasonInfo season, DateTimeOffset now)
     {
         var hasDeadline = season.Deadlines.Values.Any(deadline => IsToday(deadline, now));
         var most = matches.Count > 0 ? 5 : hasDeadline ? 3 : 2;
+        var newest = season.Deadlines.Where(item => item.Value <= now).Select(item => item.Key).DefaultIfEmpty().Max();
 
         if (matches.Any(match => match.State != "waiting" || match.KickoffTime <= now))
         {
             var isOver = matches.All(match => match.State == "over");
 
             return new StoryDay(
-                !isOver ? StoryMoment.Live : IsAround(matches, now) ? StoryMoment.Wrap : StoryMoment.None, true, most);
+                !isOver ? StoryMoment.Live : IsAround(matches, now) ? StoryMoment.Wrap : StoryMoment.None, true, most, null, newest);
         }
 
-        int[] hours = hasDeadline ? [9, 12, 18] : [12, 18];
+        // Matches today, and this gameweek has scores from an earlier day.
+        var hasScores = matches.Count > 0 && newest == season.LatestGameweek
+            && _memory.Fixtures.GetValueOrDefault(newest, []).Any(match => match.State != "waiting");
+        int[] hours = hasScores ? [10, 18] : hasDeadline ? [9, 12, 18] : [12, 18];
         var hour = now.UtcDateTime.Hour;
 
         return hours.Contains(hour)
-            ? new StoryDay(StoryMoment.Slot, matches.Count > 0, most, RoundDown(now, TimeSpan.FromHours(1)))
-            : new StoryDay(StoryMoment.None, matches.Count > 0, most);
+            ? new StoryDay(hasScores && hour == 10 ? StoryMoment.Morning : StoryMoment.Slot,
+                matches.Count > 0, most, RoundDown(now, TimeSpan.FromHours(1)), newest)
+            : new StoryDay(StoryMoment.None, matches.Count > 0, most, null, newest);
     }
 
     private static bool IsBusy(List<FplFixture> matches, SeasonInfo season, DateTimeOffset now) =>
@@ -497,12 +569,13 @@ public class Notifier
 
     // ---- Sending ---------------------------------------------------------------
 
-    private async Task DeliverAsync(
+    // True when a push service refused something, so we must try again.
+    private async Task<bool> DeliverAsync(
         List<Due> dues, SeasonInfo season, StoryDay day, DateTimeOffset now, CancellationToken cancellationToken)
     {
         if (dues.Count == 0 && day.Moment == StoryMoment.None)
         {
-            return;
+            return false;
         }
 
         var phones = await _database.PushPhones.AsNoTracking()
@@ -512,7 +585,7 @@ public class Notifier
         var offers = await GetOffersAsync(phones, day, now, cancellationToken);
         var chosen = phones.Where(phone =>
             dues.Any(due => due.IsFor(phone)) || offers.GetValueOrDefault(phone.FplEntryId ?? 0) is { Count: > 0 });
-        var count = 0;
+        var (count, refused) = (0, 0);
 
         await Parallel.ForEachAsync(chosen,
             new ParallelOptions { MaxDegreeOfParallelism = 4, CancellationToken = cancellationToken },
@@ -523,9 +596,14 @@ public class Notifier
                     using var scope = _scopes.CreateScope();
                     var database = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 
-                    if (await SendToAsync(database, phone.Id, dues, offers, season, day, now, token))
+                    switch (await SendToAsync(database, phone.Id, dues, offers, season, day, now, token))
                     {
-                        Interlocked.Increment(ref count);
+                        case PushResult.Sent:
+                            Interlocked.Increment(ref count);
+                            break;
+                        case PushResult.Refused:
+                            Interlocked.Increment(ref refused);
+                            break;
                     }
                 }
                 catch (Exception problem) when (!token.IsCancellationRequested)
@@ -539,6 +617,8 @@ public class Notifier
         {
             _logger.LogInformation("Sent {Count} notifications", count);
         }
+
+        return refused > 0;
     }
 
     private async Task<Dictionary<int, List<StoryOffer>>> GetOffersAsync(
@@ -555,21 +635,33 @@ public class Notifier
             .Where(item => item.SentAt >= midnight && ids.Contains(item.PhoneId))
             .ToListAsync(cancellationToken)).ToLookup(item => item.PhoneId);
 
-        // Only for teams that can get a story now, so we never ask for nothing.
+        // Only for teams that can still get a story, so we never ask for nothing.
         var teams = phones
-            .Where(phone => StoryLimits.MayHaveOne(phone.Stories, sent[phone.Id].ToList(), day, now))
+            .Where(phone => StoryLimits.HasRoom(phone.Stories, sent[phone.Id].ToList(), day, now))
             .Select(phone => phone.FplEntryId ?? 0)
             .ToHashSet();
 
-        return new(await _stories.AskAsync(day.Moment, teams, now, cancellationToken)
-            ?? new Dictionary<int, List<StoryOffer>>());
+        if (await _stories.AskAsync(day.Moment, teams, now, cancellationToken) is not { } offers)
+        {
+            return [];
+        }
+
+        // "You went past" can turn around in a minute. The next check decides.
+        static string NameOf(int team, StoryOffer offer) => $"{team}/{offer.Id}";
+        var before = _memory.Rivals;
+        _memory.Rivals = [.. offers.SelectMany(item =>
+            item.Value.Where(offer => offer.Rival is not null).Select(offer => NameOf(item.Key, offer)))];
+
+        return offers.ToDictionary(item => item.Key, item => item.Value
+            .Select(offer => offer with { IsSure = offer.Rival is null || before.Contains(NameOf(item.Key, offer)) }).ToList());
     }
 
     // First we write down what we are going to send, and then we send it. While
     // we write, the row of the phone is locked, so another copy of the API waits
     // and then sees that it is done. If we stop in between, a message is lost.
-    // That is better than the same message twice.
-    private async Task<bool> SendToAsync(
+    // That is better than the same message twice. Only when the push service clearly
+    // says no, we take our note away again. Null: there was nothing to send.
+    private async Task<PushResult?> SendToAsync(
         AppDbContext database, Guid id, List<Due> dues, Dictionary<int, List<StoryOffer>> offers,
         SeasonInfo season, StoryDay day, DateTimeOffset now, CancellationToken cancellationToken)
     {
@@ -583,7 +675,7 @@ public class Notifier
 
         if (phone is null)
         {
-            return false;
+            return null;
         }
 
         string NameOf(StoryOffer offer)
@@ -594,8 +686,11 @@ public class Notifier
             return name.Length <= 200 ? name : name[..200];
         }
 
-        var mine = dues.Where(due => due.IsFor(phone)).ToList();
-        var myOffers = offers.GetValueOrDefault(phone.FplEntryId ?? 0, []);
+        // After many tries we stop with this one message.
+        bool IsHopeless(string name) => _memory.Refused.GetValueOrDefault((id, name)) >= MostTries;
+
+        var mine = dues.Where(due => due.IsFor(phone) && !IsHopeless(due.Name)).ToList();
+        var myOffers = offers.GetValueOrDefault(phone.FplEntryId ?? 0, []).Where(offer => !IsHopeless(NameOf(offer))).ToList();
         var names = mine.Select(due => due.Name).Concat(myOffers.Select(NameOf)).ToList();
         var midnight = RoundDown(now, TimeSpan.FromDays(1));
 
@@ -604,21 +699,28 @@ public class Notifier
             .ToListAsync(cancellationToken);
 
         mine.RemoveAll(due => sent.Any(item => item.Message == due.Name));
+        myOffers = OnePerEvent(mine, myOffers, NameOf, phone, sent, midnight, day);
 
-        mine.AddRange(StoryLimits.Choose(myOffers, NameOf, phone.Stories, sent, day, now).Select(offer => new Due(
-            NameOf(offer), StoryLimits.KindOf(day.Moment, offer.Type), offer.Title, offer.Body,
-            $"/stories?story={Uri.EscapeDataString(offer.Id)}",
-            day.Moment == StoryMoment.Slot ? TimeSpan.FromHours(3) : TimeSpan.FromMinutes(30), _ => true)));
+        var isLive = day.Moment != StoryMoment.Slot;
+        mine.AddRange(StoryLimits.Choose(myOffers, NameOf, phone.Stories, sent, day, now)
+            .GroupBy(offer => offer.Type)
+            .Select(group => (First: group.First(), Others: group.Skip(1).ToList()))
+            .Select(item => new Due(
+                NameOf(item.First), StoryLimits.KindOf(day.Moment, item.First.Type), item.First.Title,
+                item.First.Body + Rest(item.First, item.Others),
+                item.First.Url ?? $"/stories?story={Uri.EscapeDataString(item.First.Id)}",
+                isLive ? LiveIsNew : TimeSpan.FromHours(3), _ => true, isLive, [.. item.Others.Select(NameOf)],
+                item.First.Alone is { } alone ? alone + Rest(item.First, item.Others) : null)));
 
         if (mine.Count == 0)
         {
-            return false;
+            return null;
         }
 
-        database.PushSent.AddRange(mine.Select(due => new PushSent
+        database.PushSent.AddRange(mine.SelectMany(due => due.Names, (due, name) => new PushSent
         {
             PhoneId = id,
-            Message = due.Name,
+            Message = name,
             Kind = due.Kind,
             FplEntryId = phone.FplEntryId,
             SentAt = now
@@ -630,23 +732,79 @@ public class Notifier
         var untilNight = RoundDown(now, TimeSpan.FromDays(1)).AddHours(NightStarts) - now;
         var keepFor = mine.Min(due => due.KeepFor);
         var result = await _sender.SendAsync(
-            phone, Join(mine), keepFor < untilNight ? keepFor : untilNight, cancellationToken);
+            phone, Join(mine, now), string.Join("+", mine.Select(due => due.Kind)),
+            keepFor < untilNight ? keepFor : untilNight, cancellationToken);
 
         if (result == PushResult.Gone)
         {
             await database.PushPhones.Where(item => item.Id == id).ExecuteDeleteAsync(cancellationToken);
         }
 
-        return result == PushResult.Sent;
+        if (result == PushResult.Refused)
+        {
+            // As if it never happened: the next check tries again, and nothing has to wait.
+            var refused = mine.SelectMany(due => due.Names).ToList();
+            await database.PushSent.Where(item => item.PhoneId == id && refused.Contains(item.Message))
+                .ExecuteDeleteAsync(cancellationToken);
+            refused.ForEach(name => _memory.Refused.AddOrUpdate((id, name), 1, (_, tries) => tries + 1));
+        }
+
+        return result;
     }
 
-    // Things that happen together are one message. The first one is the biggest. The
-    // others keep all their words, so that "not final yet" is never lost.
-    private static PushMessage Join(List<Due> dues) => new(
-        dues[0].Title,
-        string.Join("\n", dues.Skip(1).Select(due => $"Also: {due.Title}{(char.IsPunctuation(due.Title[^1]) ? "" : ".")} {due.Body}").Prepend(dues[0].Body)),
-        dues[0].Url,
-        dues[0].Name);
+    // The other rivals, and what comes after them.
+    private static string Rest(StoryOffer first, List<StoryOffer> others) =>
+        PushTexts.OtherRivals([.. others.Select(offer => offer.Rival!)]) + (first.End is { } end ? $" {end}" : "");
+
+    // One event is one message. "You're first!" and "You lost 1st" say it best, so the
+    // other stories about the same move are not sent. Their names go into the same
+    // message, so they do not come later either.
+    private List<StoryOffer> OnePerEvent(
+        List<Due> mine, List<StoryOffer> offers, Func<StoryOffer, string> nameOf, PushPhone phone,
+        List<PushSent> sent, DateTimeOffset midnight, StoryDay day)
+    {
+        if (phone is { WantsFirstPlace: true, FplEntryId: { } team } && _memory is { NewLeaders: { } newest, Leaders: { } leaders }
+            && newest.Contains(team) != leaders.Contains(team))
+        {
+            // I just became first, or lost it, and the next check decides. Until then
+            // nothing about first place, and not yet the last message of the day.
+            offers = day.Moment == StoryMoment.Wrap ? [] : [.. offers.Where(offer => !IsAboutTheLead(offer))];
+        }
+
+        var at = mine.FindIndex(due => due.Kind is FirstPlace or LostFirst);
+
+        if (at >= 0)
+        {
+            var isFirst = mine[at].Kind == FirstPlace;
+            var same = offers.Where(offer => offer.Type == (isFirst ? "my-passed" : "passed-me") || (isFirst && offer.Type == "my-first")).ToList();
+            // Without the ones that were in an earlier message.
+            mine[at] = mine[at] with { More = [.. same.Select(nameOf).Except(sent.Select(item => item.Message))] };
+            offers = [.. offers.Except(same)];
+        }
+
+        if (at >= 0 || sent.Any(item => item.SentAt >= midnight && item.Kind is FirstPlace or LostFirst))
+        {
+            offers = [.. offers.Where(offer => !IsAboutTheLead(offer))];
+        }
+
+        return [.. offers.Where(offer => offer.IsSure)];
+    }
+
+    private static bool IsAboutTheLead(StoryOffer offer) => offer.Type is "lead-change" or "fallen-leader";
+
+    // Things that happen together are one message. The first one is the biggest. What
+    // can still change comes last, with the time at the end of the message.
+    private static PushMessage Join(List<Due> dues, DateTimeOffset now)
+    {
+        List<Due> all = [.. dues.OrderBy(due => due.IsLive)];
+        var end = all[^1].IsLive ? $" Not final, {now.UtcDateTime:HH:mm}." : "";
+
+        return new PushMessage(
+            all[0].Title,
+            string.Join("\n", all.Skip(1).Select(due => $"Also: {due.Alone ?? due.Body}").Prepend(all[0].Body)) + end,
+            all[0].Url,
+            all[0].Name);
+    }
 
     private async Task LookForTablesAsync(CancellationToken cancellationToken)
     {

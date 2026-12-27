@@ -28,10 +28,50 @@ public class StoryLimitTests
     [Fact]
     public void Forty_five_minutes_apart_and_never_the_same_type()
     {
-        Assert.Empty(Choose(Match, StoryChoice.All, Offers("b"), Sent("story:a", 44)));
+        Assert.Empty(Choose(Match, StoryChoice.All, Offers("b"), Sent("story:a", 40)));
+        // The checks are never exactly 45 minutes apart.
+        Assert.Equal(["b"], Choose(Match, StoryChoice.All, Offers("b"), Sent("story:a", 44.9)));
         Assert.Equal(["b"], Choose(Match, StoryChoice.All, Offers("a", "b"), Sent("story:a", 45)));
         // Yesterday does not count.
         Assert.Equal(["a"], Choose(Match, StoryChoice.All, Offers("a"), Sent("story:a", 60 * 20)));
+    }
+
+    [Fact]
+    public void News_about_me_waits_only_fifteen_minutes()
+    {
+        List<StoryOffer> both = [new("5:mine:1", "mine", "", "", 80, Mine: true), new("5:other:1", "other", "", "", 95)];
+        Assert.Empty(Choose(Match, StoryChoice.All, both, Sent("story:a", 10)));
+        Assert.Equal(["mine"], Choose(Match, StoryChoice.All, both, Sent("story:a", 14.9)));
+        Assert.Equal(["mine", "other"], Choose(Match, StoryChoice.All, both, Sent("story:a", 45)));
+        // It counts like all others.
+        Assert.Empty(Choose(Match, StoryChoice.All, both, [.. Enumerable.Range(1, 5).Select(i => Sent($"story:{i}", i * 60))]));
+    }
+
+    [Fact]
+    public void Each_rival_once_and_all_new_ones_in_one_message()
+    {
+        List<StoryOffer> rivals = [.. new[] { "2", "3" }.Select(id =>
+            new StoryOffer($"5:my-passed:2026-09-05-{id}", "my-passed", "", "", 88, true, $"Team {id}"))];
+        Assert.Equal(["my-passed", "my-passed"], Choose(Match, StoryChoice.All, rivals));
+
+        // Team 2 was in an earlier message, and team 3 is new.
+        var sent = new PushSent { Message = rivals[0].Id, Kind = "story:my-passed", SentAt = Noon.AddMinutes(-20) };
+        Assert.Equal("Team 3", Assert.Single(StoryLimits.Choose(rivals, offer => offer.Id, StoryChoice.All, [sent], Match, Noon)).Rival);
+    }
+
+    [Fact]
+    public void A_new_leader_and_the_old_one_falling_are_one_event()
+    {
+        Assert.Equal(["lead-change", "b"], Choose(Match, StoryChoice.All, Offers("lead-change", "fallen-leader", "b")));
+        Assert.Empty(Choose(Match, StoryChoice.All, Offers("fallen-leader"), Sent("story:lead-change", 120)));
+    }
+
+    [Fact]
+    public void An_older_gameweek_is_old_news()
+    {
+        var day = new StoryDay(StoryMoment.Slot, false, 2, Noon, Gameweek: 6);
+        Assert.Empty(Choose(day, StoryChoice.All, Offers("a")));
+        Assert.Equal(["a"], Choose(day with { Gameweek = 5 }, StoryChoice.All, Offers("a")));
     }
 
     [Fact]

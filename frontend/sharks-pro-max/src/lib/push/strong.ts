@@ -21,7 +21,11 @@ export const ABOUT_THE_SEASON = new Set([
 
 // These get words of their own in words.ts.
 export const LIVE = new Set([
-  "lead-change", "fallen-leader", "last-man", "captain-v-captain", "goals", "my-passed", "my-bench-coming",
+  "lead-change", "fallen-leader", "last-man", "captain-v-captain", "goals", "my-bench-coming",
+]);
+// Who is first. This comes after what is about me and my rival, and before the rest.
+export const ABOUT_THE_LEAD = new Set([
+  "lead-change", "fallen-leader", "last-man", "captain-v-captain", "new-season-leader", "season-gap-closing",
 ]);
 // Only after the last match of the day. Before that they change all the time.
 export const AFTER_THE_LAST_MATCH = new Set(["my-captain", "my-day"]);

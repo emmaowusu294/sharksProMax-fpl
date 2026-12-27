@@ -58,6 +58,7 @@ public class FakeFpl : HttpMessageHandler
     public DateTimeOffset? NextKickOff { get; set; }
 
     public string SecondMatch { get; set; } = "playing";
+    public DateTimeOffset SecondKickOff { get; set; } = new(2026, 9, 2, 9, 0, 0, TimeSpan.Zero);
 
     public int CountCalls(string text) => Calls.Count(call => call.Contains(text));
 
@@ -163,7 +164,7 @@ public class FakeFpl : HttpMessageHandler
         {
             return $$"""
             [{"id":1,"event":5,"team_h":1,"team_a":2,"kickoff_time":"2026-09-01T12:00:00Z","started":true,"finished":false,"finished_provisional":true,"team_h_score":1,"team_a_score":0,"stats":[]},
-             {"id":2,"event":5,"team_h":2,"team_a":1,"kickoff_time":"2026-09-02T09:00:00Z","started":{{(SecondMatch == "waiting" ? "false" : "true")}},"finished":false,"finished_provisional":{{(SecondMatch == "over" ? "true" : "false")}},"team_h_score":0,"team_a_score":0,"stats":[]}]
+             {"id":2,"event":5,"team_h":2,"team_a":1,"kickoff_time":"{{SecondKickOff:yyyy-MM-ddTHH:mm:ssZ}}","started":{{(SecondMatch == "waiting" ? "false" : "true")}},"finished":false,"finished_provisional":{{(SecondMatch == "over" ? "true" : "false")}},"team_h_score":0,"team_a_score":0,"stats":[]}]
             """;
         }
 

@@ -24,6 +24,20 @@ public static class PushTexts
     public static string Names(IReadOnlyList<string> names) =>
         names.Count < 2 ? string.Concat(names) : $"{string.Join(", ", names.SkipLast(1))} and {names[^1]}";
 
+    // When more than one team went past me, or I went past more than one.
+    public static string OtherRivals(IReadOnlyList<string> names) =>
+        names.Count == 0 ? "" : $" {EndSentence($"Also {Shorten(names)}")}";
+
+    // "Blue F.C." has a full stop already.
+    public static string EndSentence(string text) => text.EndsWith('.') ? text : $"{text}.";
+
+    // "1st", "2nd", "11th"
+    public static string Ordinal(int number) => number + (number % 100 is >= 11 and <= 13 ? "th"
+        : (number % 10) switch { 1 => "st", 2 => "nd", 3 => "rd", _ => "th" });
+
+    private static string Shorten(IReadOnlyList<string> names) =>
+        names.Count <= 3 ? Names(names) : Names([.. names.Take(2), $"{names.Count - 2} more teams"]);
+
     public static string Points(int points) => points is 1 or -1 ? $"{points} point" : $"{points} points";
 
     // "3 hours", or "2 hours 50 minutes"
