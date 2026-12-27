@@ -41,6 +41,9 @@ public class FakeFpl : HttpMessageHandler
         [.. Enumerable.Range(1, 9).Select(id => new FakeTeam(id, $"Manager {id}", $"Team {id}"))];
     public List<FakeTeam> Newcomers { get; set; } = [];
 
+    // Teams whose own page on FPL says that they are not in our league.
+    public HashSet<int> NotInLeague { get; } = [];
+
     // A player whose club FPL does not tell us, as for some who moved.
     public int? PlayerWithoutClub { get; set; }
 
@@ -49,6 +52,12 @@ public class FakeFpl : HttpMessageHandler
 
     // Gameweek 5 points for a manager, when a test needs a special number.
     public Dictionary<int, int> Points { get; } = [];
+
+    // The second live match: "waiting", "playing" or "over".
+    // The first match of gameweek 6, when a test needs one.
+    public DateTimeOffset? NextKickOff { get; set; }
+
+    public string SecondMatch { get; set; } = "playing";
 
     public int CountCalls(string text) => Calls.Count(call => call.Contains(text));
 
@@ -145,11 +154,16 @@ public class FakeFpl : HttpMessageHandler
             });
         }
 
+        if (NextKickOff is { } kickOff && path.Contains("fixtures") && path.Contains("event=6"))
+        {
+            return $$"""[{"id":3,"event":6,"team_h":1,"team_a":2,"kickoff_time":"{{kickOff:yyyy-MM-ddTHH:mm:ssZ}}","started":false,"finished":false,"stats":[]}]""";
+        }
+
         if (path.Contains("fixtures") && HasLiveTeams)
         {
-            return """
+            return $$"""
             [{"id":1,"event":5,"team_h":1,"team_a":2,"kickoff_time":"2026-09-01T12:00:00Z","started":true,"finished":false,"finished_provisional":true,"team_h_score":1,"team_a_score":0,"stats":[]},
-             {"id":2,"event":5,"team_h":2,"team_a":1,"kickoff_time":"2026-09-02T09:00:00Z","started":true,"finished":false,"finished_provisional":false,"team_h_score":0,"team_a_score":0,"stats":[]}]
+             {"id":2,"event":5,"team_h":2,"team_a":1,"kickoff_time":"2026-09-02T09:00:00Z","started":{{(SecondMatch == "waiting" ? "false" : "true")}},"finished":false,"finished_provisional":{{(SecondMatch == "over" ? "true" : "false")}},"team_h_score":0,"team_a_score":0,"stats":[]}]
             """;
         }
 
@@ -189,6 +203,14 @@ public class FakeFpl : HttpMessageHandler
             }
 
             return $$"""{"picks":[{{string.Join(",", picks)}}]}""";
+        }
+
+        // The page of one team, with its leagues.
+        if (path.Split('/') is ["", "api", "entry", var teamId, ""])
+        {
+            var leagues = NotInLeague.Contains(int.Parse(teamId)) ? """{"id":314}""" : """{"id":314},{"id":1289160}""";
+
+            return $$"""{"id":{{teamId}},"leagues":{"classic":[{{leagues}}],"h2h":[]} }""";
         }
 
         // Points for gameweek 5: manager 1 has 100, manager 2 has 101, and so on.

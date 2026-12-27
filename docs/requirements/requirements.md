@@ -29,6 +29,8 @@
   People choose, but they cannot change the words.
 - Make a flyer of any team on a pitch, for any gameweek that has started, and a
   flyer of two teams from Compare.
+- Get notifications on a phone: the deadline, "You're in", the teams are open,
+  first place, the winner and the best stories. Each kind can be turned off.
 - Admin can approve and remove members, tick weekly entries, see how scores
   were worked out, save results, copy the results or the entries list for WhatsApp,
   and share a flyer for the next deadline.
@@ -48,6 +50,9 @@
 - No public page or endpoint shows private details such as emails or phone
   numbers.
 - Admin login attempts are limited.
+- A notification never comes twice, never between 22:00 and 07:00, and never shows
+  a team, captain or transfer before the deadline.
+- The phone's own question about notifications only comes after a tap on our button.
 - FPL is called gently: answers are remembered for a while, and at most 4
   managers are loaded at a time.
 

@@ -39,6 +39,13 @@ public class PeriodEntryDto
 
     public int? SharksPoints { get; set; }
 
+    // Only in a finished month: was in this table, but is no longer a member.
+    public bool HasLeft { get; set; }
+
+    // Only in a finished month: the gameweeks that counted as 0 for this team.
+    // Null while the table can still change.
+    public IReadOnlyList<int>? ZeroGameweeks { get; set; }
+
     // For example "Gameweek 1 counts as 0 (not in yet)".
     public string? Note { get; set; }
 }

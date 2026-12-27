@@ -20,6 +20,8 @@ them.
 | `SavedTeams`         | One team in one finished gameweek: chip and transfer cost    |
 | `SavedPicks`         | The 15 players of that team: position, captain, vice-captain, who got the double points, and who came in for whom |
 | `SavedPlayers`       | What a player did in that gameweek: name, club, role, points with the reasons, and match results |
+| `PushPhones`         | Phones with notifications: address, keys, team and choices. Turning off deletes the row |
+| `PushSent`           | Which message each phone had, so none comes twice            |
 | `Payments`           | Archive of an old feature. Nothing in the app reads or adds to it |
 
 Keep the archive table and its migrations. Do not delete them.

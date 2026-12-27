@@ -38,14 +38,14 @@ export function checkFacts(raw, gameweek, { kind, hit }) {
     assert.equal(hit.duel.length, 2, where);
     for (const side of hit.duel) {
       assert.ok(hit.about.includes(side.entryId) || raw.rank(side.entryId, gameweek) === 1, where);
-      const allowed = [raw.team(side.entryId, gameweek).score, raw.total(side.entryId, gameweek), ...Object.values(hit.d)];
+      const allowed = [raw.team(side.entryId, gameweek)?.score, raw.total(side.entryId, gameweek), ...Object.values(hit.d)];
       if (!side.unit.includes("month")) assert.ok(allowed.includes(side.value), `${where}: ${side.value} ${side.unit}`);
     }
   }
 }
 
 // Lower case, because Cash plays for Aston Villa.
-const MONEY = /\b(money|cash|cedis?|price|pesewas?|salary|refunds?|fee|fees|bet|stake|pot money|rent)\b|\$|\u00a3|\u20b5/;
+export const MONEY = /\b(money|cash|cedis?|price|pesewas?|salary|refunds?|fee|fees|bet|stake|pot money|rent)\b|\$|\u00a3|\u20b5/;
 
 // All the wordings of one story, for the others and for each of its teams.
 export function checkWords({ kind, hit }, entries, gameweek) {

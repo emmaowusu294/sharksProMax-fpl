@@ -1,65 +1,41 @@
 # Sharks Pro Max: website
 
-The Next.js, TypeScript and Tailwind website for the Sharks Pro Max FPL
-community.
-
-## Getting started
-
-You need Node 22.
-
-Create a file called `.env.local` with the address of your API:
-
-```bash
-NEXT_PUBLIC_API_URL=http://localhost:5157
-```
-
-Then run:
-
-```bash
-npm install
-npm run dev
-```
-
-Open http://localhost:3000.
-
-## Settings
-
-- `NEXT_PUBLIC_API_URL`: the API the site talks to.
-- `SHARKS_PROXY_SECRET`: shared key, the same as `Proxy__Secret` on Azure. Not
-  needed on your computer.
-- `NEXT_PUBLIC_GA_ID`: Google Analytics ID. Optional.
-
-Never commit `.env` files.
+The Next.js, TypeScript and Tailwind website. How to run the whole project is in
+the [main README](../../README.md#run-it-on-your-computer).
 
 ## Pages
 
-- `/`: leaderboard, fixtures and gameweeks
-- `/gameweeks` and `/gameweeks/[id]`: fixtures for each gameweek
-- `/info`: about the community
-- `/admin`: admin login
-- `/table`: gameweek, month and season tables
-- `/members/[id]`: one member
-- `/join`: ask to join
-- `/admin/members`, `/admin/entries`, `/admin/results`: admin pages
+| Address                          | What it shows                                |
+| -------------------------------- | -------------------------------------------- |
+| `/`                              | My week, my pitch, the top 3 and one story   |
+| `/table`                         | Gameweek, month and season tables            |
+| `/stories`                       | Every story of the week                      |
+| `/gameweeks`, `/gameweeks/[id]`  | Fixtures and scores                          |
+| `/members/[id]`                  | One member, with their team on a pitch       |
+| `/compare`                       | Two teams next to each other                 |
+| `/winners`                       | Gameweek and month winners                   |
+| `/flyer`                         | Makes a picture to share                     |
+| `/join`                          | Ask to join                                  |
+| `/info`                          | About the community                          |
+| `/admin`                         | Admin login, members, entries and results    |
 
 ## Structure
 
-```
+```text
 src/
-  app/            pages
-  components/
-    layout/       header, bottom menu, footer
-    home/         home page sections
-    leaderboard/  leaderboards
-    fixtures/     fixtures and match details
-    gameweeks/    gameweek list
-    members/      "find your team" search and the points chart
-    ui/           small shared pieces
+  app/            the pages, and two small server routes for the stories
+  components/     one folder for each part of the site, and ui/ for shared pieces
   context/        shares the current gameweek with every page
   middleware.ts   passes /api/... on to the real API
   lib/
+    stories/      weekly stories
+    live/         live scores and live stories
+    season/       season stories
+    pitch/        teams on a pitch, and Compare
+    flyers/       draws the flyers
     api.ts        calls to the API from the browser
-    api-origin.ts the real API address
     server-api.ts calls to the API from the server
     types.ts      shapes of the data the API returns
 ```
+
+The tests are next to the code they check, in files called `*.test.mjs`.

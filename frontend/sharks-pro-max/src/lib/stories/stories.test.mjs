@@ -23,9 +23,9 @@ const { ME, markTeam, own, plain, speak, wordsFor } = await import("./you.ts");
 // ---- Made-up weeks -------------------------------------------------------
 
 const PEOPLE = ["Ama Serwaa", "Kwesi Boateng", "Yaw Darko", "Nii Armah", "Esi Lamptey", "Kofi Badu",
-  "Efua Quaye", "Kojo Addo", "Adwoa Sarpong", "Fiifi Quansah", "P Acheampong", "You go cry Best"];
+  "Efua Quaye", "Kojo Addo", "Adwoa Sarpong", "Fiifi Quansah", "P Mirekua", "We go dance Rex"];
 
-const TEAMS = ["A-Team", "Saints", "Blue FC", "The Blacklist"];
+const TEAMS = ["A-Tribe", "Comets", "Blue FC", "The Paperclip"];
 
 // What a visitor reads.
 const say = (words, told) => speak(...words({ b: "", ...told, ...wordsFor(told.a) })).map(plain);
@@ -187,6 +187,24 @@ test("someone who started fresh has 0 in the season, but keeps the old win", () 
   assert.deepEqual(facts.books[0].winners, [1]);
 });
 
+test("a finished month keeps its table when the winner has left", () => {
+  const left = (points) => person(0, points, { hasLeft: true });
+  const month = { month: "August" };
+  const now = [week(1, [left(90), person(1, 60)], month), week(2, [left(10), person(1, 30)], month)];
+  const closed = now.map((item) => ({ ...item, monthIds: [1, 2] }));
+  const leader = (weeks) => {
+    const found = kindOf("month-race").find(gatherFacts([...weeks, week(3, scores(1, 2), { ...month, monthIds: weeks[0].monthIds })], 3));
+    return found && [found.stars, found.n];
+  };
+
+  // 100 against 90 in the table that never changes.
+  assert.deepEqual(leader(closed), [[1], 10]);
+  // In the month that is still open, only the members count.
+  assert.equal(leader(now), null);
+  // The season is always for the members.
+  assert.deepEqual(gatherFacts(closed, 2).seasonNow.map((row) => row.entryId), [2]);
+});
+
 test("a record needs enough gameweeks where we know who was in", () => {
   const unknown = [1, 2, 3, 4].map((n) => week(n, scores(40, 30, 20).map((e) => ({ ...e, isIn: false })), { hasEntries: false }));
   const types = typesOf(pickStories([...unknown, week(5, scores(70, 60, 50))], 5, "final"));
@@ -209,14 +227,14 @@ test("removed chip points can change the order, and the story says so", () => {
 // ---- Names and the opening -----------------------------------------------
 
 test("a story has the team name, and tells two equal names apart", () => {
-  const teams = ["United", "Saints", "United"].map((teamName, index) => ({ entryId: index + 1, teamName, managerName: "Somebody" }));
+  const teams = ["United", "Comets", "United"].map((teamName, index) => ({ entryId: index + 1, teamName, managerName: "Somebody" }));
   const name = makeNames(teams);
   const text = (...parts) => speak(...parts).map(plain);
 
   assert.deepEqual(text(`${name(1)} beat ${name(3)}.`, `${name(3)} were second.`), ["United beat the other United.", "The other United were second."]);
   // Only one of them in the story: then nothing is added.
-  assert.deepEqual(text(`${name(3)} beat ${name(2)}.`), ["United beat Saints."]);
-  assert.deepEqual(text(`${own(name(2))} bench. ${own(name(1))} bench.`), ["Saints' bench. United's bench."]);
+  assert.deepEqual(text(`${name(3)} beat ${name(2)}.`), ["United beat Comets."]);
+  assert.deepEqual(text(`${own(name(2))} bench. ${own(name(1))} bench.`), ["Comets' bench. United's bench."]);
 
   // My own team is always "you", first in a list.
   const mine = makeNames(teams, 2);
@@ -235,21 +253,21 @@ test("the opening is right in every situation", () => {
   };
 
   assert.deepEqual(read(scores(88, 76, 70), 2, "live"), ["Blue FC, 3rd of 3 this week", 70, null, "3rd in the season"]);
-  assert.deepEqual(read(scores(88, 76, 76), 1, "final").slice(0, 2), ["Saints, joint 2nd of 3 this week", 76]);
-  assert.equal(read(scores(88, 76), 0, "live")[0], "A-Team, 1st of 2 this week");
-  assert.equal(read(scores(88, 88, 70), 0, "live")[0], "A-Team, joint 1st of 3 this week");
-  assert.equal(read(scores(88, 76), 0, "final")[0], "A-Team, you won this week!");
-  assert.equal(read(scores(88, 88, 70), 1, "final")[0], "Saints, you share the win with A-Team");
+  assert.deepEqual(read(scores(88, 76, 76), 1, "final").slice(0, 2), ["Comets, joint 2nd of 3 this week", 76]);
+  assert.equal(read(scores(88, 76), 0, "live")[0], "A-Tribe, 1st of 2 this week");
+  assert.equal(read(scores(88, 88, 70), 0, "live")[0], "A-Tribe, joint 1st of 3 this week");
+  assert.equal(read(scores(88, 76), 0, "final")[0], "A-Tribe, you won this week!");
+  assert.equal(read(scores(88, 88, 70), 1, "final")[0], "Comets, you share the win with A-Tribe");
 
   // Not in: my place among everyone, and it says so.
-  assert.deepEqual(read([person(0, 60), person(1, 1, { isIn: false })], 1, "final").slice(0, 3), ["Saints, 2nd of 2 this week", 1, "You were not in. This is your place among everyone."]);
+  assert.deepEqual(read([person(0, 60), person(1, 1, { isIn: false })], 1, "final").slice(0, 3), ["Comets, 2nd of 2 this week", 1, "You were not in. This is your place among everyone."]);
   assert.equal(read([person(0, 60), person(1, 1, { isIn: false })], 1, "live")[2], "You are not in. This is your place among everyone.");
-  assert.deepEqual(read(scores(60, 50).map((e) => ({ ...e, isIn: false })), 0, "final", { hasEntries: false }).slice(0, 3), ["A-Team, 1st of 2 this week", 60, "This is your place among everyone."]);
+  assert.deepEqual(read(scores(60, 50).map((e) => ({ ...e, isIn: false })), 0, "final", { hasEntries: false }).slice(0, 3), ["A-Tribe, 1st of 2 this week", 60, "This is your place among everyone."]);
 
   // No points to show.
-  assert.deepEqual(read(scores(null, null), 0, "before").slice(0, 3), ["A-Team, your team is set", null, null]);
-  assert.deepEqual(read([person(0, null), person(1, 40)], 0, "live").slice(0, 3), ["A-Team, no points yet", null, null]);
-  assert.deepEqual(read([person(0, 0, { note: "Joined later." }), person(1, 40)], 0, "final").slice(0, 3), ["A-Team, no points this week", null, null]);
+  assert.deepEqual(read(scores(null, null), 0, "before").slice(0, 3), ["A-Tribe, your team is set", null, null]);
+  assert.deepEqual(read([person(0, null), person(1, 40)], 0, "live").slice(0, 3), ["A-Tribe, no points yet", null, null]);
+  assert.deepEqual(read([person(0, 0, { note: "Joined later." }), person(1, 40)], 0, "final").slice(0, 3), ["A-Tribe, no points this week", null, null]);
 
   // The same points as somebody else, also with this gameweek counted.
   const level = [1, 2].map((n) => week(n, scores(50, 40)));
@@ -334,8 +352,8 @@ test("a winner from the lower half reads clearly, with the real place", () => {
   assert.equal(main.type, "shock");
   assert.match(`${main.headline} ${main.detail}`, /4th in the season/);
 
-  const texts = kindOf("shock").say.map((words) => say(words, { a: markTeam("Deen_11"), n: 93, m: 18, gw: 14 }).join(" "));
-  assert.ok(texts.includes("Deen_11 came from the lower half to win. They were 18th in the season, then won the week with 93."));
+  const texts = kindOf("shock").say.map((words) => say(words, { a: markTeam("Zayn_22"), n: 93, m: 18, gw: 14 }).join(" "));
+  assert.ok(texts.includes("Zayn_22 came from the lower half to win. They were 18th in the season, then won the week with 93."));
   for (const text of texts) assert.match(text, /18th in the season/);
 });
 
@@ -370,9 +388,9 @@ test("a winner with a season high gets both in the main story", () => {
 test("team names lose broken characters and keep real emojis", async () => {
   const { cleanName } = await import("../names.ts");
 
-  assert.equal(cleanName("We United \u2764\ufe0f\ufffd"), "We United \u2764\ufe0f");
+  assert.equal(cleanName("Us Rangers \u2764\ufe0f\ufffd"), "Us Rangers \u2764\ufe0f");
   assert.equal(cleanName("Fire \u2764\ufe0f\u200d\ud83d"), "Fire \u2764\ufe0f");
-  for (const name of ["Fire \u2764\ufe0f\u200d\ud83d\udd25", "Black Stars \ud83c\uddec\ud83c\udded", "B1N\u00a3Y F.C", "\ud835\udc35\ud835\udcc1", "\ud83d\udc4d\ud83c\udfff", "\ud83c\udff4\udb40\udc67\udb40\udc62\udb40\udc65\udb40\udc6e\udb40\udc67\udb40\udc7f"]) {
+  for (const name of ["Fire \u2764\ufe0f\u200d\ud83d\udd25", "Black Stars \ud83c\uddec\ud83c\udded", "K4T\u00a3Z F.C", "\ud835\udc35\ud835\udcc1", "\ud83d\udc4d\ud83c\udfff", "\ud83c\udff4\udb40\udc67\udb40\udc62\udb40\udc65\udb40\udc6e\udb40\udc67\udb40\udc7f"]) {
     assert.equal(cleanName(name), name);
   }
   assert.equal(cleanName("\ufffd"), "No name");

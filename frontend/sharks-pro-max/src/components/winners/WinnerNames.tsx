@@ -1,3 +1,4 @@
+import HasLeft from "@/components/ui/HasLeft";
 import TeamName from "@/components/ui/TeamName";
 import type { WinnerTeam } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -29,7 +30,7 @@ export default function WinnerNames({ teams, meId, isBig = false }: WinnerNamesP
             )}
           </span>
           <span className={cn("block text-[15px]", !isBig && "text-purple-soft")}>
-            <bdi>{team.managerName}</bdi>
+            <bdi>{team.managerName}</bdi> {team.hasLeft && <HasLeft />}
           </span>
         </span>
       ))}

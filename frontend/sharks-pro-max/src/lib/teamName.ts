@@ -9,7 +9,7 @@ const JOINED = /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]/;
 export const splitLetters = (text: string): string[] =>
   LETTERS ? Array.from(LETTERS.segment(text), (part) => part.segment) : Array.from(text);
 
-// "ingrams_bro1_fc" is "ingrams_", "bro1_fc". No part is shorter than 3 letters,
+// "rockets_mob7_fc" is "rockets_", "mob7_fc". No part is shorter than 3 letters,
 // so nothing stands alone on a line.
 export function splitWord(word: string): string[] {
   const parts: string[] = [];
@@ -30,7 +30,7 @@ export interface NamePiece {
 // pieces a new line is fine, but only when the whole word does not fit. A very
 // long piece may break inside, but its last 4 letters stay together.
 export function splitName(name: string): NamePiece[][] {
-  // "Team M": a short last word stays with the word before it.
+  // "Team Q": a short last word stays with the word before it.
   const joined = name.trim().replace(/ +(?=\S{1,2}$)/u, "\u00a0");
 
   return joined.split(/ +/).map((word) => splitWord(word).flatMap((text) => {

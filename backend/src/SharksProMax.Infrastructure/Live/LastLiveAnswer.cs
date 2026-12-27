@@ -10,5 +10,8 @@ public class LastLiveAnswer
 
     public LiveDto? Get() => _answer;
 
+    // After a change of the members, the kept table would be wrong.
+    public void Forget() => _answer = null;
+
     public void Save(LiveDto answer) => _answer = answer;
 }

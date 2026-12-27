@@ -36,7 +36,7 @@ const LOOKS_LIKE: Record<string, string> = {
   ᴏ: "o", ᴘ: "p", ʀ: "r", ꜱ: "s", ᴛ: "t", ᴜ: "u", ᴠ: "v", ᴡ: "w", ʏ: "y", ᴢ: "z",
 };
 
-// "𝐵𝓁𝒶𝒸𝓀" and "Bláck" both become "black".
+// "𝐵𝓁𝓊𝑒" and "Blúe" both become "blue".
 const simple = (text: string) =>
   text
     .normalize("NFKD")

@@ -22,6 +22,19 @@ const inWeeks = (f: Facts, id: number, gws: number[]) => {
   return list.every((score) => score !== undefined) ? sum(list as number[]) : null;
 };
 
+// The table of a finished month: the same as on the page Table. Without it we
+// count the members who played every gameweek.
+const monthTable = (f: Facts, gws: number[]) => {
+  const list = f.weeks.filter((week) => gws.includes(week.gameweek));
+  const last = list[list.length - 1];
+  const rows = last.monthIds
+    ? last.monthIds.map((id) => ({
+        id, n: sum(list.map((week) => (week.monthIds?.includes(id) ? (week.entries.find((entry) => entry.entryId === id)?.sharksPoints ?? 0) : 0))),
+      }))
+    : f.ids.map((id) => ({ id, n: inWeeks(f, id, gws) ?? -1 }));
+  return rows.sort((a, b) => b.n - a.n);
+};
+
 // The points of a team on each day of this gameweek.
 const byDay = (f: Facts, id: number, gw = f.g) => {
   const days = new Map<string, number>();
@@ -198,8 +211,9 @@ export const CALENDAR = makeFamily("calendar", [
       const list = months(f);
       const now = list[list.length - 1];
       if (!now || !f.month(f.g + 1) || f.month(f.g + 1) === now.name || now.gws.length < 2) return [];
-      const rows = f.ids.map((id) => ({ id, n: inWeeks(f, id, now.gws) ?? -1 })).sort((a, b) => b.n - a.n);
-      return rows[1] && rows[0].n > rows[1].n ? [{ about: [rows[0].id], score: 88, figure: `${rows[0].n}`, unit: `points in ${now.name}`, d: { mo: now.name, next: f.month(f.g + 1), n: rows[0].n, m: rows[0].n - rows[1].n, k: now.gws.length, x: f.place(rows[0].id)! } }] : [];
+      const rows = monthTable(f, now.gws);
+      // The winner can have left since then, and then there is no story.
+      return rows[1] && rows[0].n > rows[1].n && f.ids.includes(rows[0].id) ? [{ about: [rows[0].id], score: 88, figure: `${rows[0].n}`, unit: `points in ${now.name}`, d: { mo: now.name, next: f.month(f.g + 1), n: rows[0].n, m: rows[0].n - rows[1].n, k: now.gws.length, x: f.place(rows[0].id)! } }] : [];
     },
     say: (t, d) => [
       [`${t.a} got the most points in ${d.mo}: ${d.n}, ${d.m} more than the next.`, `That took ${weeks(d.k)}. In ${d.next} everybody starts from zero again.`],

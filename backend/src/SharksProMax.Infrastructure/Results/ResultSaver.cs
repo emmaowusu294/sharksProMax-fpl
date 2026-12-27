@@ -35,6 +35,7 @@ public class ResultSaver
     private readonly PitchSaver _pitches;
     private readonly CorrectionFinder _corrections;
     private readonly TimeProvider _clock;
+    private readonly FactsVersion _facts;
 
     public ResultSaver(
         AppDbContext database,
@@ -42,7 +43,8 @@ public class ResultSaver
         FplApi fplApi,
         PitchSaver pitches,
         CorrectionFinder corrections,
-        TimeProvider clock)
+        TimeProvider clock,
+        FactsVersion facts)
     {
         _database = database;
         _reader = reader;
@@ -50,6 +52,7 @@ public class ResultSaver
         _pitches = pitches;
         _corrections = corrections;
         _clock = clock;
+        _facts = facts;
     }
 
     // Every gameweek that FPL marked final, and what we have saved for it.
@@ -65,6 +68,63 @@ public class ResultSaver
         }
 
         return status;
+    }
+
+    // Saves the scores of all finished gameweeks that are not complete yet. Gives
+    // back who still has no score, because FPL did not give it.
+    public async Task<IReadOnlySet<Guid>> CatchUpAsync(CancellationToken cancellationToken)
+    {
+        var season = await _reader.GetSeasonAsync(cancellationToken);
+        var stillMissing = new HashSet<Guid>();
+
+        foreach (var gameweek in season.FinalGameweeks.Order())
+        {
+            if ((await FindMissingAsync(season.Season, gameweek, cancellationToken)).Count == 0)
+            {
+                continue;
+            }
+
+            await SaveAsync(gameweek, cancellationToken);
+
+            stillMissing.UnionWith(
+                (await FindMissingAsync(season.Season, gameweek, cancellationToken)).Select(member => member.Id));
+        }
+
+        return stillMissing;
+    }
+
+    // After someone came back: in a month that is not finished yet, their saved
+    // scores count from their first gameweek, and earlier ones do not. Finished
+    // months stay as they are.
+    public async Task CountInOpenMonthsAsync(
+        SharksParticipant member, SeasonInfo season, CancellationToken cancellationToken)
+    {
+        var results = await _database.GameweekResults
+            .Where(result => result.Season == season.Season && result.ParticipantId == member.Id)
+            .ToListAsync(cancellationToken);
+
+        foreach (var result in results)
+        {
+            if (await GetClosedAtAsync(season, result.Gameweek, cancellationToken) is null)
+            {
+                result.Month = member.HasJoinedBy(season.Season, result.Gameweek)
+                    ? season.GetMonth(result.Gameweek)
+                    : MonthRules.InNoMonth;
+            }
+        }
+    }
+
+    // When was the month of this gameweek finished? Null: not yet.
+    private async Task<DateTimeOffset?> GetClosedAtAsync(
+        SeasonInfo season, int gameweek, CancellationToken cancellationToken)
+    {
+        var last = season.Months
+            .FirstOrDefault(month => gameweek >= month.FirstGameweek && gameweek <= month.LastGameweek)
+            ?.LastGameweek;
+
+        return await _database.GameweekResults
+            .Where(result => result.Season == season.Season && result.Gameweek == last)
+            .MinAsync(result => (DateTimeOffset?)result.SavedAt, cancellationToken);
     }
 
     // Saves whatever is missing. Scores and pitches that are already saved
@@ -100,15 +160,18 @@ public class ResultSaver
                     .Select(member => member.Id)
                     .ToHashSet();
 
-                _database.GameweekResults.AddRange(
-                    results.Where(result => stillMissing.Contains(result.ParticipantId)));
+                var toSave = results.Where(result => stillMissing.Contains(result.ParticipantId)).ToList();
+                await SetMonthsAsync(toSave, gameweek, season, cancellationToken);
+                _database.GameweekResults.AddRange(toSave);
 
                 await _database.SaveChangesAsync(cancellationToken);
                 await transaction.CommitAsync(cancellationToken);
+                _facts.Changed();
             }
 
             // After the scores, because a pitch must match its saved score.
             await _pitches.SaveMissingAsync(season, gameweek, cancellationToken);
+            _facts.Changed();
 
             return await GetStatusAsync(season.Season, gameweek, cancellationToken);
         }
@@ -159,6 +222,13 @@ public class ResultSaver
 
             await using var transaction = await SaveLock.BeginAsync(_database, gameweek, cancellationToken);
 
+            // A correction changes scores, but not who was in the month table.
+            var oldMonths = await _database.GameweekResults
+                .Where(result => result.Season == season.Season && result.Gameweek == gameweek)
+                .ToDictionaryAsync(result => result.ParticipantId, result => result.Month, cancellationToken);
+            await SetMonthsAsync(fresh, gameweek, season, cancellationToken);
+            fresh.ForEach(result => result.Month = oldMonths.GetValueOrDefault(result.ParticipantId, result.Month));
+
             await _database.GameweekResults
                 .Where(result => result.Season == season.Season && result.Gameweek == gameweek)
                 .ExecuteDeleteAsync(cancellationToken);
@@ -177,6 +247,7 @@ public class ResultSaver
             await transaction.CommitAsync(cancellationToken);
 
             _corrections.Forget();
+            _facts.Changed();
 
             return SaveAgainResult.Saved;
         }
@@ -239,7 +310,6 @@ public class ResultSaver
             {
                 Season = season.Season,
                 Gameweek = gameweek,
-                Month = season.GetMonth(gameweek),
                 ParticipantId = member.Id,
                 Played = week.Played,
                 FplPoints = week.Score.FplPoints!.Value,
@@ -254,6 +324,28 @@ public class ResultSaver
         });
 
         return results.ToList();
+    }
+
+    // Writes in every new score in which month table it counts.
+    private async Task SetMonthsAsync(
+        List<GameweekResult> results, int gameweek, SeasonInfo season, CancellationToken cancellationToken)
+    {
+        var closedAt = await GetClosedAtAsync(season, gameweek, cancellationToken);
+        var ids = results.Select(result => result.ParticipantId).ToList();
+
+        // Read again, because an admin can have removed someone a moment ago.
+        var members = await _database.SharksParticipants
+            .AsNoTracking()
+            .Where(member => ids.Contains(member.Id))
+            .ToDictionaryAsync(member => member.Id, cancellationToken);
+
+        foreach (var result in results)
+        {
+            result.Month = MonthRules.Counts(
+                members[result.ParticipantId], season.Season, gameweek, closedAt)
+                    ? season.GetMonth(gameweek)
+                    : MonthRules.InNoMonth;
+        }
     }
 
     // Who should have a result for this gameweek?

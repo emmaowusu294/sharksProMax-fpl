@@ -86,7 +86,7 @@ test("a design that does not fit becomes the best one", () => {
 });
 
 test("the address and back", () => {
-  const wish = { gameweek: 4, story: "4:goals:124-1-0", team: 5914385, other: 1778291, month: null, deadline: null };
+  const wish = { gameweek: 4, story: "4:goals:124-1-0", team: 99000002, other: 99000001, month: null, deadline: null };
   assert.deepEqual(readAddress(new URLSearchParams(flyerAddress(wish).split("?")[1])), wish);
   assert.equal(flyerAddress({}), "/flyer");
   assert.equal(readAddress(new URLSearchParams("gw=99&for=-1&team=x")).gameweek, null);

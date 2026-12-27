@@ -12,6 +12,8 @@ namespace SharksProMax.Infrastructure.Stories;
 // visitors cost no extra work. It only reads. It never changes the database.
 public class SeasonMemory
 {
+    public const string VersionKey = "season-memory-version";
+
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     private static readonly TimeSpan OneMinute = TimeSpan.FromMinutes(1);
 
@@ -50,7 +52,7 @@ public class SeasonMemory
 
         // No cancellation: the others may be waiting for the same answer.
         return (await _cache.GetAsync(
-            "season-memory-version", FindVersionAsync, _ => OneMinute)).Version;
+            VersionKey, FindVersionAsync, _ => OneMinute)).Version;
     }
 
     public async Task<SeasonMemoryDto?> GetAsync()

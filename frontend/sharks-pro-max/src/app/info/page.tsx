@@ -4,6 +4,7 @@ import CommunityCTA from "@/components/home/CommunityCTA";
 import LeagueCodeHelp from "@/components/home/LeagueCodeHelp";
 import PageContainer from "@/components/layout/PageContainer";
 import PagePanel from "@/components/layout/PagePanel";
+import PhoneSettings from "@/components/phone/PhoneSettings";
 
 export const metadata: Metadata = { title: "Info" };
 
@@ -82,6 +83,8 @@ export default function InfoPage() {
           </Link>
           <LeagueCodeHelp />
         </section>
+
+        <PhoneSettings />
 
         <section>
           <h2 className="text-[28px]">How we count</h2>

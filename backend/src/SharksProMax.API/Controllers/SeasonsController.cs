@@ -12,11 +12,13 @@ public class SeasonsController : ControllerBase
 {
     private readonly SeasonArchive _archive;
     private readonly SeasonMemory _memory;
+    private readonly FactsVersion _facts;
 
-    public SeasonsController(SeasonArchive archive, SeasonMemory memory)
+    public SeasonsController(SeasonArchive archive, SeasonMemory memory, FactsVersion facts)
     {
         _archive = archive;
         _memory = memory;
+        _facts = facts;
     }
 
     // Every winner. Without a season you get the newest one with results.
@@ -32,6 +34,12 @@ public class SeasonsController : ControllerBase
             ? NotFound(new { message = "There are no winners for this season yet." })
             : Ok(winners);
     }
+
+    // Changes after every change of members, entries or saved scores. The website
+    // asks for it on every visit, so it never shows stories from before a change.
+    [HttpGet("facts-version")]
+    public async Task<ActionResult> GetFactsVersion() =>
+        Ok(new { version = await _facts.GetAsync() });
 
     // Last season's top 3. "No content" means that a season is being played.
     [HttpGet("break")]

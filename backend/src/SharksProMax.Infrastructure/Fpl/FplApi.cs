@@ -81,6 +81,21 @@ public class FplApi
             cancellationToken);
     }
 
+    // Is this team in our league, by its own page on FPL? Null when FPL did not
+    // say in which leagues the team is.
+    public async Task<bool?> IsInLeagueAsync(int entryId)
+    {
+        var team = await _cache.GetAsync(
+            $"entry-{entryId}",
+            () => GetAsync<FplEntryResponse>($"api/entry/{entryId}/"),
+            _ => TimeSpan.FromMinutes(5));
+
+        // Every FPL team is in a few leagues, so an empty list is a mistake.
+        return team.Leagues?.Classic is { Count: > 0 } leagues
+            ? leagues.Any(league => league.Id == _leagueId)
+            : null;
+    }
+
     public Task<List<FplFixture>> GetFixturesAsync(
         int gameweek,
         CancellationToken cancellationToken = default)

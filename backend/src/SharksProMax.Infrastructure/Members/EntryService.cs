@@ -3,6 +3,7 @@ using Microsoft.Extensions.Caching.Memory;
 using SharksProMax.Domain.Entities;
 using SharksProMax.Infrastructure.Fpl;
 using SharksProMax.Infrastructure.Persistence;
+using SharksProMax.Infrastructure.Results;
 
 namespace SharksProMax.Infrastructure.Members;
 
@@ -45,7 +46,7 @@ public enum SaveEntriesResult
 // Who is in for each gameweek. Only admins can change this.
 public class EntryService
 {
-    private const string NextKey = "next-entries";
+    public const string NextKey = "next-entries";
 
     // Every open Home page asks for this once a minute. They share one answer,
     // so the database does not have to work for each of them.
@@ -56,19 +57,22 @@ public class EntryService
     private readonly MemberNames _names;
     private readonly IMemoryCache _cache;
     private readonly TimeProvider _clock;
+    private readonly FactsVersion _facts;
 
     public EntryService(
         AppDbContext database,
         FplScoreReader reader,
         MemberNames names,
         IMemoryCache cache,
-        TimeProvider clock)
+        TimeProvider clock,
+        FactsVersion facts)
     {
         _database = database;
         _reader = reader;
         _names = names;
         _cache = cache;
         _clock = clock;
+        _facts = facts;
     }
 
     public async Task<EntryList> GetAsync(
@@ -215,7 +219,7 @@ public class EntryService
         await _database.SaveChangesAsync(cancellationToken);
 
         // The next visitor gets the new list at once.
-        _cache.Remove(NextKey);
+        _facts.Changed();
 
         return SaveEntriesResult.Saved;
     }

@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 
 const KEY = "sharks-my-team";
+// Tells the rest of the page, and the notifications, that the team changed.
+export const TEAM_CHANGED = "sharks-team";
 
 // The team on this phone. null when nobody picked one.
 export function readMyTeam(): number | null {
@@ -12,7 +14,8 @@ export function readMyTeam(): number | null {
   }
 }
 
-// Remembers "This is me" on this phone only. Nothing is sent to our server.
+// Remembers "This is me" on this phone. Our server only knows it when
+// notifications are on.
 export function useMyTeam() {
   const [myTeam, setMyTeam] = useState<number | null>(null);
   // false until we have looked, for a page that wants to load only once.
@@ -21,6 +24,11 @@ export function useMyTeam() {
   useEffect(() => {
     setMyTeam(readMyTeam());
     setHasLooked(true);
+
+    // Another part of the page picked a team.
+    const change = (event: Event) => setMyTeam((event as CustomEvent<number | null>).detail);
+    window.addEventListener(TEAM_CHANGED, change);
+    return () => window.removeEventListener(TEAM_CHANGED, change);
   }, []);
 
   const saveMyTeam = useCallback((entryId: number | null) => {
@@ -35,6 +43,8 @@ export function useMyTeam() {
     } catch {
       // It is remembered until the page closes.
     }
+
+    window.dispatchEvent(new CustomEvent(TEAM_CHANGED, { detail: entryId }));
   }, []);
 
   return { myTeam, hasLooked, saveMyTeam };

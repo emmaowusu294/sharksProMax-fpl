@@ -1,0 +1,197 @@
+/* The small card above the menu. */
+.card {
+  position: fixed;
+  inset: auto 12px calc(78px + env(safe-area-inset-bottom));
+  z-index: 9;
+  max-width: 420px;
+  margin-inline: auto;
+  padding: 16px 18px 12px;
+  border-radius: 6px 32px 6px 6px;
+  background: var(--purple);
+  box-shadow: 0 10px 30px rgb(26 6 71 / 35%);
+  color: #fff;
+  animation: arrive 320ms var(--ease-out);
+}
+
+@keyframes arrive {
+  from {
+    transform: translateY(16px);
+    opacity: 0;
+  }
+}
+
+.card b {
+  font-size: 20px;
+  font-weight: 900;
+  line-height: 1.2;
+}
+
+.card p {
+  margin-top: 4px;
+  font-size: 16px;
+  line-height: 1.35;
+}
+
+.card div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.yes {
+  min-height: 46px;
+  padding-inline: 22px;
+  border-radius: 12px;
+  background: #fff;
+  color: var(--purple);
+  font-weight: 800;
+}
+
+.no {
+  min-height: 46px;
+  padding-inline: 14px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.yes:disabled,
+.no:disabled {
+  opacity: 0.6;
+}
+
+@media (min-width: 900px) {
+  .card {
+    inset: auto 24px 24px auto;
+    width: 380px;
+  }
+}
+
+/* ---- How to install on an iPhone ---- */
+
+.steps {
+  display: grid;
+  gap: 18px;
+  margin-top: 18px;
+}
+
+.steps li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.picture {
+  display: grid;
+  flex: none;
+  width: 56px;
+  height: 56px;
+  place-items: center;
+  border-radius: 14px;
+  background: var(--lilac-deep);
+}
+
+.picture path {
+  fill: none;
+  stroke: var(--purple);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.steps b,
+.steps small {
+  display: block;
+  line-height: 1.3;
+}
+
+.steps small {
+  margin-top: 2px;
+  font-size: 15px;
+}
+
+/* ---- On the Info page ---- */
+
+.rows {
+  margin-top: 12px;
+  overflow: hidden;
+  border-radius: 4px 28px 4px 4px;
+  background: #fff;
+}
+
+.rows button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 58px;
+  padding: 10px 20px;
+  text-align: left;
+}
+
+.rows button + button {
+  border-top: 1px solid var(--line);
+}
+
+.rows span {
+  color: var(--purple-soft);
+  font-weight: 700;
+}
+
+.switches label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+  border-bottom: 1px solid var(--line);
+  font-weight: 600;
+}
+
+.switches input {
+  position: relative;
+  flex: none;
+  width: 50px;
+  height: 30px;
+  border-radius: 15px;
+  background: var(--purple-soft);
+  appearance: none;
+  transition: background 160ms var(--ease-out);
+}
+
+.switches input::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 160ms var(--ease-out);
+}
+
+.switches input:checked {
+  background: var(--purple);
+}
+
+.switches input:checked::after {
+  transform: translateX(20px);
+}
+
+.admin {
+  display: inline-block;
+  margin-bottom: 6px;
+  padding: 2px 12px;
+  border-radius: 8px;
+  background: var(--cyan);
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.count {
+  color: var(--purple-soft);
+  font-size: 15px;
+  font-weight: 700;
+}

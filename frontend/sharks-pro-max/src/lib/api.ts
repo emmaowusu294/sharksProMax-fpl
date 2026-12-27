@@ -35,7 +35,7 @@ class ApiError extends Error {
   }
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let response: Response;
 
   try {
@@ -218,6 +218,11 @@ export function approveMember(id: string, startFresh = false): Promise<void> {
     `/api/admin/members/${id}/approve?startFresh=${startFresh}`,
     { method: "POST" },
   );
+}
+
+// Says no to someone who asked to join. They can ask again.
+export function refuseMember(id: string): Promise<void> {
+  return request<void>(`/api/admin/members/${id}/refuse`, { method: "POST" });
 }
 
 export function removeMember(id: string): Promise<void> {

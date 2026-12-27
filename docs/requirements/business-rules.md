@@ -60,7 +60,8 @@ from FPL's own total, because FPL has already taken transfer costs off it.
 - Removing a member hides them, but keeps their old results and wins.
 - When someone comes back, the admin chooses:
   - **Restore** (the default): they keep their first gameweek and all their old
-    scores. Weeks while they were away count too.
+    scores. Weeks while they were away count too. If they were started fresh
+    before, the weeks before that stay 0.
   - **Start fresh:** they count from the next deadline. Earlier weeks are 0 in
     the month and season tables. Weeks they were in keep their real score in the
     gameweek table, so an old win never moves to someone else.

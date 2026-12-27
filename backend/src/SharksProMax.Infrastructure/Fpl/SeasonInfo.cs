@@ -18,6 +18,13 @@ public record SeasonInfo(
 {
     public int LastFinalGameweek => FinalGameweeks.DefaultIfEmpty(0).Max();
 
+    // The next deadline by the clock of now. NextGameweek can be a few minutes old.
+    public (int Gameweek, DateTimeOffset Deadline)? Next(DateTimeOffset now) => Deadlines
+        .Where(item => item.Value > now)
+        .OrderBy(item => item.Key)
+        .Select(item => ((int, DateTimeOffset)?)(item.Key, item.Value))
+        .FirstOrDefault();
+
     public string GetMonth(int gameweek) =>
         Months.FirstOrDefault(month =>
             gameweek >= month.FirstGameweek && gameweek <= month.LastGameweek)?.Name ?? "";

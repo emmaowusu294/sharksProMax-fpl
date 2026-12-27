@@ -3,7 +3,8 @@ import { useMyTeam } from "@/lib/useMyTeam";
 import BoardNotice from "./BoardNotice";
 import BoardRow from "./BoardRow";
 
-// The month or season leaderboard. Everyone is in this one.
+// The month or season leaderboard. Everyone is in this one. A finished month
+// never changes, so it can also have teams that are no longer members.
 export default function PeriodBoard({ board }: { board: PeriodLeaderboard }) {
   const { myTeam } = useMyTeam();
 
@@ -28,6 +29,7 @@ export default function PeriodBoard({ board }: { board: PeriodLeaderboard }) {
               isMe={entry.entryId === myTeam}
               isLeader={entry.rank === 1}
               note={entry.note}
+              hasLeft={entry.hasLeft}
             />
           ))}
         </ol>

@@ -6,6 +6,7 @@ using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.DependencyInjection;
 using SharksProMax.Domain.Entities;
 using SharksProMax.Infrastructure.Fpl;
+using SharksProMax.Infrastructure.Notifications;
 
 namespace SharksProMax.Integration.Tests;
 
@@ -37,6 +38,26 @@ public class TestApi : WebApplicationFactory<Program>
     // What the Azure setting SeasonStories__Enabled says.
     public string? SeasonStoriesSetting { get; init; }
 
+    // What the Azure setting Notifications__Mode says.
+    public string? PushSetting { get; init; }
+
+    // The fake Google, and the fake website that writes the stories.
+    public FakePush Push { get; init; } = new();
+
+    public FakeWebsite Website { get; } = new();
+
+    // Every line the API writes in its log.
+    public TestLog Log { get; } = new();
+
+    // One minute of the background work, at this time.
+    public async Task RoundAsync(DateTimeOffset? at = null)
+    {
+        Push.Now = Clock.Now = at ?? Clock.Now;
+
+        using var scope = Services.CreateScope();
+        await scope.ServiceProvider.GetRequiredService<Notifier>().RunRoundAsync(default);
+    }
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
@@ -59,6 +80,16 @@ public class TestApi : WebApplicationFactory<Program>
             builder.UseSetting("Fpl:LeagueId", LeagueSetting);
         }
 
+        if (PushSetting is not null)
+        {
+            builder.UseSetting("Notifications:Mode", PushSetting);
+            builder.UseSetting("Notifications:PublicKey", FakePush.PublicKey);
+            builder.UseSetting("Notifications:PrivateKey", FakePush.PrivateKey);
+        }
+
+        // Tests start every round themselves.
+        builder.UseSetting("Notifications:RunAutomatically", "false");
+
         // Tests save results themselves.
         builder.UseSetting("Results:SaveAutomatically", "false");
 
@@ -75,6 +106,13 @@ public class TestApi : WebApplicationFactory<Program>
 
             services.AddHttpClient<FplApi>()
                 .ConfigurePrimaryHttpMessageHandler(() => Fpl);
+
+            // No test can ever reach a real phone or the real website.
+            services.AddHttpClient<PushSender>()
+                .ConfigurePrimaryHttpMessageHandler(() => Push);
+            services.AddHttpClient<StoryDesk>()
+                .ConfigurePrimaryHttpMessageHandler(() => Website);
+            services.AddSingleton<Microsoft.Extensions.Logging.ILoggerProvider>(Log);
         });
     }
 

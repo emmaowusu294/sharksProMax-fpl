@@ -8,7 +8,8 @@ import {
   played,
   pointsDuel,
   pts,
-  seasonPoints,
+  isInMonth,
+  monthPoints,
   unitOf,
   type Duel,
   type Facts,
@@ -619,8 +620,8 @@ function addMonth(f: Facts, withThisWeek: boolean) {
   const weeks = [...f.earlier, ...(withThisWeek ? [f.week] : [])];
 
   for (const week of weeks.filter((item) => item.month === f.week.month)) {
-    for (const entry of week.entries.filter((item) => !item.hasLeft)) {
-      totals.set(entry.entryId, (totals.get(entry.entryId) ?? 0) + seasonPoints(week, entry));
+    for (const entry of week.entries.filter((item) => isInMonth(week, item))) {
+      totals.set(entry.entryId, (totals.get(entry.entryId) ?? 0) + monthPoints(week, entry));
     }
   }
 

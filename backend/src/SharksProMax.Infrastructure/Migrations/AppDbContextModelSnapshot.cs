@@ -194,6 +194,90 @@ namespace SharksProMax.Infrastructure.Migrations
                     b.ToTable("Payments", (string)null);
                 });
 
+            modelBuilder.Entity("SharksProMax.Domain.Entities.PushPhone", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Endpoint")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<int?>("FplEntryId")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("IsAdmin")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("PublicKey")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Secret")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<string>("Stories")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<bool>("WantsAdminNews")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("WantsDeadline")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("WantsFirstPlace")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("WantsTeamsOpen")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("WantsWinner")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("WantsYoureIn")
+                        .HasColumnType("boolean");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Endpoint")
+                        .IsUnique();
+
+                    b.ToTable("PushPhones", (string)null);
+                });
+
+            modelBuilder.Entity("SharksProMax.Domain.Entities.PushSent", b =>
+                {
+                    b.Property<Guid>("PhoneId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Message")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<int?>("FplEntryId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
+                    b.Property<DateTimeOffset>("SentAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("PhoneId", "Message");
+
+                    b.HasIndex("FplEntryId");
+
+                    b.ToTable("PushSent", (string)null);
+                });
+
             modelBuilder.Entity("SharksProMax.Domain.Entities.SavedPick", b =>
                 {
                     b.Property<Guid>("TeamId")

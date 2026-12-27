@@ -283,8 +283,10 @@ public class MemberAndResultTests : IAsyncLifetime
         var row = board.Entries.Single(e => e.EntryId == 9);
         Assert.Equal([9], board.Winners);
         Assert.True(row.HasLeft);
-        Assert.Null(row.Rank);
-        Assert.Equal(1, board.Entries.Single(e => e.EntryId == 8).Rank);
+
+        // The table of that week stays as it was.
+        Assert.Equal(1, row.Rank);
+        Assert.Equal(2, board.Entries.Single(e => e.EntryId == 8).Rank);
 
         var next = await _admin.GetFromJsonAsync<EntryList>("/api/admin/entries/6");
         Assert.Equal([3], next!.People.Where(p => p.IsIn).Select(p => p.EntryId));
@@ -340,8 +342,8 @@ public class MemberAndResultTests : IAsyncLifetime
         Assert.Equal([9], board.Winners);
         Assert.Equal(108, board.Entries.Single(row => row.EntryId == 9).SharksPoints);
 
-        // They were not in for gameweek 4, so that one counts as 0.
-        Assert.Equal(0, (await GetBoardAsync(4)).Entries.Single(row => row.EntryId == 9).SharksPoints);
+        // They were not in for gameweek 4, but its table does not change either.
+        Assert.Equal(59, (await GetBoardAsync(4)).Entries.Single(row => row.EntryId == 9).SharksPoints);
 
         // The win is saved too, so it also stays when FPL is down.
         Assert.Equal((5, 9, 0), await SaveResultsAsync(5));

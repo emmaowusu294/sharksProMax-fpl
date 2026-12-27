@@ -1,4 +1,5 @@
 using SharksProMax.Infrastructure.Fpl;
+using SharksProMax.Infrastructure.Notifications;
 using SharksProMax.Infrastructure.Results;
 
 namespace SharksProMax.API.Setup;
@@ -13,7 +14,12 @@ public class AutomaticResultSaver : BackgroundService
     // let the database sleep.
     private const int MaxTries = 8;
 
+    // One bad try happens. After the second one an admin gets a notification.
+    private const int TriesBeforeNews = 2;
+
     private readonly IServiceScopeFactory _scopes;
+    private readonly SaveReminder _reminder;
+    private readonly PushNews _news;
     private readonly ILogger<AutomaticResultSaver> _logger;
 
     // Remembering this means we do not wake the database up for nothing.
@@ -23,9 +29,13 @@ public class AutomaticResultSaver : BackgroundService
 
     public AutomaticResultSaver(
         IServiceScopeFactory scopes,
+        SaveReminder reminder,
+        PushNews news,
         ILogger<AutomaticResultSaver> logger)
     {
         _scopes = scopes;
+        _reminder = reminder;
+        _news = news;
         _logger = logger;
     }
 
@@ -81,6 +91,13 @@ public class AutomaticResultSaver : BackgroundService
 
         var newest = $"{season.Season}-{season.LastFinalGameweek}";
 
+        // Someone came back, and some of their old scores are not saved yet.
+        if (_reminder.Take())
+        {
+            _lastFinished = null;
+            _trying = null;
+        }
+
         if (newest == _lastFinished)
         {
             return;
@@ -88,18 +105,32 @@ public class AutomaticResultSaver : BackgroundService
 
         var saver = scope.ServiceProvider.GetRequiredService<ResultSaver>();
         var allSaved = true;
+        var failed = 0;
 
         // A missing score also counts as a missing pitch.
         foreach (var status in await saver.GetStatusAsync(cancellationToken))
         {
             if (status.PitchesMissing > 0)
             {
-                allSaved &= await TrySaveAsync(status.GameweekId, cancellationToken);
+                if (!await TrySaveAsync(status.GameweekId, cancellationToken))
+                {
+                    allSaved = false;
+                    failed = status.GameweekId;
+                }
             }
         }
 
         _tries = _trying == newest ? _tries + 1 : 1;
         _trying = newest;
+
+        if (allSaved)
+        {
+            _news.SaveWorked();
+        }
+        else if (_tries == TriesBeforeNews)
+        {
+            _news.SaveFailed(failed);
+        }
 
         if (!allSaved && _tries == MaxTries)
         {

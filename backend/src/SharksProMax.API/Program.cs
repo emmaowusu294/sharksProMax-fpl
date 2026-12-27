@@ -6,6 +6,7 @@ using SharksProMax.API.Security;
 using SharksProMax.API.Setup;
 using SharksProMax.Application;
 using SharksProMax.Infrastructure;
+using SharksProMax.Infrastructure.Notifications;
 using SharksProMax.Infrastructure.Persistence;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -30,6 +31,15 @@ builder.Services.AddExceptionHandler<FriendlyErrorHandler>();
 if (builder.Configuration.GetValue("Results:SaveAutomatically", true))
 {
     builder.Services.AddHostedService<AutomaticResultSaver>();
+}
+
+// Notifications. When the switch is Off, nothing runs in the background at all.
+var pushSettings = new PushSettings(builder.Configuration, builder.Environment.IsDevelopment());
+builder.Services.AddSingleton(pushSettings);
+
+if (pushSettings.Mode != PushMode.Off && builder.Configuration.GetValue("Notifications:RunAutomatically", true))
+{
+    builder.Services.AddHostedService<AutomaticNotifier>();
 }
 
 // Makes answers smaller, so the site loads faster on mobile data.

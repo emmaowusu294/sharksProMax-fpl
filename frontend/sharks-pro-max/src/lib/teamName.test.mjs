@@ -3,10 +3,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { splitLetters, splitName, splitWord } from "./teamName.ts";
 
-const NAMES = ["ingrams_bro1_fc", "Team M", "B1N£Y F.C", "Can U Spell Svolazi", "Supercalifragilistic", "a_b_c", "We United ❤️", "11:11", "x", "FC_a", "The-Very-Long-Name-of-a-Team", "نادي الأسماك"];
+const NAMES = ["rockets_mob7_fc", "Team Q", "K4T£Z F.C", "Can U Smell Victory", "Supercalifragilistic", "a_b_c", "Us Rangers ❤️", "22:22", "x", "FC_a", "The-Very-Long-Name-of-a-Team", "نادي الأسماك"];
 
 test("no part of a name can stand alone with one letter", () => {
-  assert.deepEqual(splitWord("ingrams_bro1_fc"), ["ingrams_", "bro1_fc"]);
+  assert.deepEqual(splitWord("rockets_mob7_fc"), ["rockets_", "mob7_fc"]);
 
   for (const name of NAMES) {
     const words = splitName(name);
@@ -24,6 +24,6 @@ test("no part of a name can stand alone with one letter", () => {
 
 test("a word of a team name stays whole, unless it is long", () => {
   // Every word is on its own, so it goes to the next line before it breaks.
-  assert.deepEqual(splitName("The Blacklist").map((word) => word.map((part) => part.text)), [["The"], ["Black", "list"]]);
-  assert.deepEqual(splitName("Go Eze On Mee").map((word) => word.length), [1, 1, 1, 1]);
+  assert.deepEqual(splitName("The Paperclip").map((word) => word.map((part) => part.text)), [["The"], ["Paper", "clip"]]);
+  assert.deepEqual(splitName("Go Sit On Top").map((word) => word.length), [1, 1, 1, 1]);
 });

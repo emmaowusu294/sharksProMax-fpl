@@ -26,7 +26,7 @@ export async function GET(request: NextRequest) {
     const isShort = about !== null || Boolean(a && b);
 
     const question = JSON.stringify([digest.gameweek, me, isNamed, about, a, b, wanted]);
-    const answer = remember(question, () => ({
+    const answer = remember(digest, question, () => ({
       gameweek: digest.gameweek,
       lastDay: digest.lastDay,
       days: digest.days[digest.days.length - 1] ?? 7,

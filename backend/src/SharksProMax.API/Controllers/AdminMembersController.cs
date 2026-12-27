@@ -23,7 +23,7 @@ public class AdminMembersController : ControllerBase
         Ok(await _memberService.GetAllAsync(cancellationToken));
 
     // Add ?startFresh=true to count a returning member from the next deadline.
-    // Without it, they get their old scores back.
+    // Without it, they count from the same gameweek as before.
     [HttpPost("{id:guid}/approve")]
     public async Task<ActionResult> Approve(
         Guid id,
@@ -37,5 +37,28 @@ public class AdminMembersController : ControllerBase
     public async Task<ActionResult> Remove(
         Guid id,
         CancellationToken cancellationToken) =>
-        await _memberService.RemoveAsync(id, cancellationToken) ? NoContent() : NotFound();
+        await _memberService.RemoveAsync(id, cancellationToken) switch
+        {
+            RemoveResult.Removed => NoContent(),
+            RemoveResult.SaveFirst => Conflict(new
+            {
+                message = "The last gameweek is not saved yet, because FPL is not giving us all the scores. Please try again in a few minutes."
+            }),
+            _ => NotFound()
+        };
+
+    // Only for someone who is waiting. They can ask again later.
+    [HttpPost("{id:guid}/refuse")]
+    public async Task<ActionResult> Refuse(
+        Guid id,
+        CancellationToken cancellationToken) =>
+        await _memberService.RefuseAsync(id, cancellationToken) switch
+        {
+            RefuseResult.Refused => NoContent(),
+            RefuseResult.NotWaiting => Conflict(new
+            {
+                message = "This request was already answered. Please reload the page."
+            }),
+            _ => NotFound()
+        };
 }

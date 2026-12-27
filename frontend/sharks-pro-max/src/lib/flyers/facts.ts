@@ -274,7 +274,7 @@ export interface WeekData {
 // that is not in.
 export function findPlace(entries: LeaderboardEntry[], entry: LeaderboardEntry) {
   const { isIn } = entry;
-  const group = entries.filter((row) => (isIn ? row.isIn : !row.hasLeft));
+  const group = entries.filter((row) => !isIn || row.isIn);
   const placeOf = (row: LeaderboardEntry) => (isIn ? row.entrantRank : row.rank);
   const place = placeOf(entry);
   if (place === null) return null;

@@ -82,7 +82,7 @@ export interface Room {
 // Where a word that is too long may break: nowhere, only after a "_" or a "-",
 // or between any two letters.
 type Breaks = "none" | "parts" | "letters";
-// "ingrams_bro1_fc" gets this much smaller before "ingrams" breaks.
+// "rockets_mob7_fc" gets this much smaller before "rockets" breaks.
 const SMALLER = 0.7;
 
 // Finds the biggest size at which the whole text fits. First it makes the text
@@ -117,7 +117,7 @@ function wrap(pen: Pen, text: string, size: number, weight: number, width: numbe
   const lines: string[] = [];
   let line = "";
 
-  // "Team M": a short last word stays with the word before it.
+  // "Team Q": a short last word stays with the word before it.
   const words = text.split(" ");
   if (words.length > 1 && splitLetters(words[words.length - 1]).length < 3) words.push(words.splice(-2).join(" "));
 
@@ -144,7 +144,7 @@ function wrap(pen: Pen, text: string, size: number, weight: number, width: numbe
   return [...lines, line];
 }
 
-// "ingrams_bro1_fc" is "ingrams_" and "bro1_fc". A word without a good place to
+// "rockets_mob7_fc" is "rockets_" and "mob7_fc". A word without a good place to
 // break is cut between two letters, but never with 1 or 2 letters alone.
 function breakWord(word: string, fits: (part: string) => boolean, breaks: Breaks): string[] | null {
   const lines: string[] = [];
