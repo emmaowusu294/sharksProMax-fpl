@@ -1,6 +1,6 @@
 # Sharks Pro Max
 
-**A phone-first website that runs a private fantasy football league: our own
+**A mobile-first website that runs a private fantasy football league: our own
 scoring rules, live tables, and stories written from the real results.**
 
 **[Open the live site](https://sharkspromax.vercel.app)**
